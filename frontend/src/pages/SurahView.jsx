@@ -447,10 +447,10 @@ export default function SurahView() {
         {/* ── Surah Header ────────────────────────────────── */}
         <div className="sv-header">
           <div className="sv-header-info">
-            <div className="sv-title-row">
-              <h1>{surah.surahName}</h1>
-              <div className="sv-arabic-name arabic" lang="ar" dir="rtl">{surah.arabicName}</div>
-            </div>
+            <h1 className="sv-title-row">
+              <span className="sv-title-en">{surah.surahName}</span>{" "}
+              <span className="sv-arabic-name arabic" lang="ar" dir="rtl">{surah.arabicName}</span>
+            </h1>
             <p className="sv-subtitle text-muted">
               {surah.nameTranslation} · {surah.revelation} · {surah.versesCount}{" "}
               verses

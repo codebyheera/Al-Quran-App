@@ -213,6 +213,11 @@ export const surahSeo = {
     description:
       "Why were we created? Surah Adh-Dhariyat (Az-Zariyat) answers in verse 56. Read the Arabic text with Urdu and English translation and listen to audio.",
   },
+  55: {
+    title: "Surah Ar-Rahman (سورة الرحمن) – Read & Listen | Al-Quran Hub",
+    description:
+      "Read Surah Ar-Rahman (Surah Rehman), chapter 55 with all 78 verses in Arabic and English translation. Listen to audio recitation online free.",
+  },
   56: {
     title: "Surah Al-Waaqia (The Inevitable) - Read, Listen, Benefits & FAQs",
     description:
