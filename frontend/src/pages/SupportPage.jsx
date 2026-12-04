@@ -37,7 +37,7 @@ const TRUST_ITEMS = [
 /* SadaPay official logo from user */
 const SadaPayLogo = () => (
   <img
-    src="https://crystalpng.com/wp-content/uploads/2025/09/Sadapay-Logo.png"
+    src="/images/sadapay-logo.png"
     alt="SadaPay Logo"
     style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '4px' }}
   />

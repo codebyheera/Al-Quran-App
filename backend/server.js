@@ -11,7 +11,7 @@ import * as Sentry from '@sentry/node';
 import { reportError } from './lib/reportError.js';
 import express from 'express';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -22,10 +22,26 @@ const app  = express();
 const PORT = process.env.PORT || 5000;
 
 // ── Middleware ───────────────────────────────────────────────────────────────
+// The API sits behind Cloudflare → Vercel, so req.ip / X-Forwarded-For hold a
+// Cloudflare edge IP shared by every visitor routed through that PoP. Key the
+// limiters on the real visitor IP Cloudflare sends in CF-Connecting-IP instead,
+// otherwise a whole city shares one bucket and everyone gets 429s.
+const clientKey = (req) => {
+  const ip = req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || req.ip || '';
+  return ipKeyGenerator(String(ip).split(',')[0].trim());
+};
+const limiterDefaults = {
+  keyGenerator: clientKey,
+  validate: { xForwardedForHeader: false },
+};
+
 // Rate Limiter configuration
 const limiter = rateLimit({
+  ...limiterDefaults,
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
+  // Per visitor IP. Generous because mobile carriers put many users behind one
+  // IP (CGNAT) and the prayer-times hub alone makes ~12 requests.
+  max: 300,
   message: { message: "Too many requests from this IP, please try again after 15 minutes" },
   // The audio proxy has its own, much more generous limiter below — a single
   // Surah can legitimately need hundreds of ayah audio requests.
@@ -36,6 +52,7 @@ app.use(limiter);
 
 // Audio proxy gets its own generous limiter instead of the general API one.
 const audioProxyLimiter = rateLimit({
+  ...limiterDefaults,
   windowMs: 15 * 60 * 1000,
   max: 2000,
   message: { message: "Too many audio requests from this IP, please try again shortly" }
@@ -44,6 +61,7 @@ const audioProxyLimiter = rateLimit({
 // The AI chatbot calls a paid LLM per request, so it gets a much stricter
 // limiter: 10 messages per hour per IP.
 const chatLimiter = rateLimit({
+  ...limiterDefaults,
   windowMs: 60 * 60 * 1000,
   max: 10,
   standardHeaders: true,
