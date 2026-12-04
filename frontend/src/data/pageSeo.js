@@ -78,6 +78,15 @@ export const pageSeo = {
       'Read Durood-e-Ibrahim in Arabic with transliteration and English translation, and count your daily recitations with our free Durood counter.',
     keywords: 'durood sharif, durood e ibrahim, durood counter, salawat, blessings on the prophet',
   },
+  verseOfDay: {
+    path: '/verse-of-the-day',
+    title: 'Verse of the Day – Daily Quran Ayah with Translation | Al-Quran Hub',
+    description:
+      "Read today's Quran verse with Arabic text, English & Urdu translation and recitation. A new ayah every day — listen, reflect and share it as an image.",
+    keywords: 'verse of the day, quran verse of the day, ayat of the day, daily quran verse, aaj ki ayat, daily ayah, quran quote of the day',
+    ogDescription:
+      'A new ayah from the Holy Quran every day — Arabic, English & Urdu translation, recitation, and a shareable image for WhatsApp Status.',
+  },
   prayerTimesHub: {
     path: '/prayer-times',
     title: 'Namaz & Prayer Times in Pakistan | Al-Quran Hub',

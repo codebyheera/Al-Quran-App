@@ -22,6 +22,8 @@ const ChatWidget          = lazy(() => import('./components/ChatWidget'));
 const SHOW_CHAT_WIDGET = false;
 const DaroodReminderToast = lazy(() => import('./components/DaroodReminderToast'));
 const DuaPill             = lazy(() => import('./components/DuaPill'));
+// Floating dua button switch — false hides it site-wide (its code isn't even loaded).
+const SHOW_DUA_PILL = false;
 const LanguagePrompt      = lazy(() => import('./components/LanguagePrompt'));
 const LoginModal          = lazy(() => import('./components/LoginModal'));
 
@@ -65,6 +67,9 @@ const BlogPost          = lazyWithPreload(() => import('./pages/BlogPost'));
 const PrayerTimesHub    = lazyWithPreload(() => import('./pages/PrayerTimesHub'));
 const PrayerCityPage    = lazyWithPreload(() => import('./pages/PrayerCityPage'));
 const DuroodSharifPage  = lazyWithPreload(() => import('./pages/DuroodSharifPage'));
+const VerseOfDayPage    = lazyWithPreload(() => import('./pages/VerseOfDayPage'));
+const QuranTopicsPage   = lazyWithPreload(() => import('./pages/QuranTopicsPage'));
+const QuranTopicPage    = lazyWithPreload(() => import('./pages/QuranTopicPage'));
 const ProfilePage       = lazyWithPreload(() => import('./pages/ProfilePage'));
 const NotFound          = lazyWithPreload(() => import('./pages/NotFound'));
 
@@ -87,6 +92,9 @@ export const ROUTES = [
   { path: '/prayer-times',         src: 'src/pages/PrayerTimesHub.jsx',    Page: PrayerTimesHub },
   { path: '/prayer-times/:city',   src: 'src/pages/PrayerCityPage.jsx',    Page: PrayerCityPage },
   { path: '/durood-sharif',        src: 'src/pages/DuroodSharifPage.jsx',  Page: DuroodSharifPage },
+  { path: '/verse-of-the-day',     src: 'src/pages/VerseOfDayPage.jsx',    Page: VerseOfDayPage },
+  { path: '/quran-verses',         src: 'src/pages/QuranTopicsPage.jsx',   Page: QuranTopicsPage },
+  { path: '/quran-verses/:topic',  src: 'src/pages/QuranTopicPage.jsx',    Page: QuranTopicPage },
   { path: '/profile',              src: 'src/pages/ProfilePage.jsx',       Page: ProfilePage },
 ];
 
@@ -234,10 +242,13 @@ export default function App() {
         <DaroodReminderToast />
       </Suspense>
 
-      {/* Floating, draggable dua button — tap to open the dua card, frontend-only */}
-      <Suspense fallback={null}>
-        <DuaPill />
-      </Suspense>
+      {/* Floating, draggable dua button — tap to open the dua card, frontend-only.
+          Hidden for now: set SHOW_DUA_PILL to true to bring it back. */}
+      {SHOW_DUA_PILL && (
+        <Suspense fallback={null}>
+          <DuaPill />
+        </Suspense>
+      )}
     </div>
   );
 }

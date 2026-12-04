@@ -25,6 +25,11 @@ import { getSurahSeo } from '../src/data/surahSeo.js';
 import { getJuzSeo } from '../src/data/juzSeo.js';
 import { pageSeo } from '../src/data/pageSeo.js';
 import { buildTasbihSchema } from '../src/data/tasbihFaqs.js';
+import { buildVerseOfDaySchema } from '../src/data/verseOfDaySeo.js';
+import { VOTD_LIST, votdIndexForDate } from '../src/data/verseOfDay.js';
+import {
+  QURAN_TOPICS, TOPICS_HUB_SEO, topicPath, buildTopicsHubSchema, buildTopicSchema,
+} from '../src/data/quranTopics.js';
 import { buildSurahListSchema } from '../src/data/surahListSchema.js';
 import { buildJuzListSchema } from '../src/data/juzListSchema.js';
 
@@ -34,6 +39,9 @@ const distPath = path.resolve(__dirname, '../dist');
 const cacheDir = path.resolve(__dirname, '../src/data/surahs');
 
 const SITE_URL = 'https://alquranhub.org';
+// Verse of the Day data built by scripts/build-verse-of-day.js (committed).
+const votdDir = path.resolve(__dirname, '../public/votd');
+const readTopicData = (theme) => JSON.parse(fs.readFileSync(path.join(votdDir, 'themes', `${theme}.json`), 'utf-8'));
 const API_BASE = process.env.VITE_API_URL || 'https://api.alquranhub.org';
 
 function fetchJson(url) {
@@ -379,6 +387,8 @@ async function run() {
     // gets the equivalent graph from data/juzListSchema.js (static, 1-30).
     const jsonLd = page.route === '/tasbih'
       ? buildTasbihSchema(`${SITE_URL}${page.route}`, page)
+      : page.route === pageSeo.verseOfDay.path
+        ? buildVerseOfDaySchema(`${SITE_URL}${page.route}`, page)
       : page.route === pageSeo.surahList.path
         ? buildSurahListSchema(readCachedSurahList())
         : page.route === pageSeo.juzList.path
@@ -399,6 +409,26 @@ async function run() {
       title: juzSeoData.title,
       description: juzSeoData.description,
       ogType: 'website',
+    });
+  }
+
+  // Quran Verses by Topic: hub + one page per topic. Meta here; the full
+  // snapshots (every verse in the HTML) are rendered further down.
+  console.log(`Prerendering /quran-verses + ${QURAN_TOPICS.length} topic pages (meta)...`);
+  const topicCounts = VOTD_LIST.reduce((acc, e) => ({ ...acc, [e.theme]: (acc[e.theme] || 0) + 1 }), {});
+  writeRoute(template, TOPICS_HUB_SEO.path, {
+    title: TOPICS_HUB_SEO.title,
+    description: TOPICS_HUB_SEO.description,
+    keywords: TOPICS_HUB_SEO.keywords,
+    jsonLd: buildTopicsHubSchema(topicCounts),
+  });
+  for (const topic of QURAN_TOPICS) {
+    const { entries } = readTopicData(topic.theme);
+    writeRoute(template, topicPath(topic), {
+      title: topic.title,
+      description: topic.description,
+      keywords: topic.keywords,
+      jsonLd: buildTopicSchema(topic, entries.map(({ ref, surahName }) => ({ ref, surahName }))),
     });
   }
 
@@ -579,6 +609,94 @@ async function run() {
       process.exit(1);
     }
     fs.writeFileSync(surahListFile, surahListPage);
+  }
+
+  // Snapshot of a page whose meta writeRoute already wrote: render the full App
+  // at `route` (lazy page preloaded first), optionally with build-time data in
+  // window[globalName] (embedded as <script id=scriptId> for the client), check
+  // it, and bake it into #root. Same approach as /surah above.
+  const writeSnapshot = async ({ route, pattern, globalName, scriptId, data, check }) => {
+    let appHtml = '';
+    try {
+      await preloadRoute[pattern || route]();
+      if (globalName) globalThis.window[globalName] = data;
+      appHtml = renderAppAt(route, {});
+    } catch (renderErr) {
+      console.error(`❌ Failed to SSR render ${route} snapshot:`, renderErr);
+      await vite.close();
+      process.exit(1);
+    } finally {
+      if (globalName) delete globalThis.window[globalName];
+    }
+    const problem = appHtml.includes('class="spinner"') ? 'it shows a loading spinner' : check(appHtml);
+    if (problem) {
+      console.error(`❌ ${route} snapshot is incomplete (${problem}) — refusing to ship it.`);
+      await vite.close();
+      process.exit(1);
+    }
+    const file = path.join(distPath, route, 'index.html');
+    let page = fs.readFileSync(file, 'utf-8');
+    if (globalName) {
+      // `<` escaped so the embedded JSON can never close its <script> early.
+      const json = JSON.stringify(data).replace(/</g, '\\u003c');
+      page = page.replace('</head>', () => `  <script id="${scriptId}" type="application/json">${json}</script>\n</head>`);
+    }
+    page = page.replace('<div id="root"></div>', () => `<div id="root" data-prerender="snapshot">${appHtml}</div>`);
+    if (!page.includes('data-prerender="snapshot"')) {
+      console.error(`❌ Could not find an empty #root in dist${route}/index.html.`);
+      await vite.close();
+      process.exit(1);
+    }
+    fs.writeFileSync(file, page);
+  };
+  const countH1 = (html) => (html.match(/<h1[\s>]/g) || []).length;
+  const hasArabic = (html) => /[\u0600-\u06FF]/.test(html);
+
+  // /verse-of-the-day — the build day's verse (the card renders "today" from
+  // the clock, same as here). In the browser the visitor's own today's verse
+  // takes over; the embedded data is used only when it is still today for them.
+  console.log('Prerendering /verse-of-the-day snapshot...');
+  {
+    const votdIndex = votdIndexForDate(new Date());
+    const votd = JSON.parse(fs.readFileSync(path.join(votdDir, `${votdIndex}.json`), 'utf-8'));
+    await writeSnapshot({
+      route: pageSeo.verseOfDay.path,
+      globalName: '__PRELOADED_VOTD__',
+      scriptId: 'preloaded-votd',
+      data: votd,
+      check: (html) => {
+        if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+        if (!hasArabic(html) || !html.includes(votd.surahName)) return 'no verse text';
+        if (!html.includes('Frequently Asked Questions')) return 'no FAQ';
+        return null;
+      },
+    });
+  }
+
+  console.log(`Prerendering /quran-verses + ${QURAN_TOPICS.length} topic snapshots...`);
+  await writeSnapshot({
+    route: TOPICS_HUB_SEO.path,
+    check: (html) => {
+      const cards = (html.match(/class="qt-hub-card"/g) || []).length;
+      if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+      return cards === QURAN_TOPICS.length ? null : `${cards}/${QURAN_TOPICS.length} topic cards`;
+    },
+  });
+  for (const topic of QURAN_TOPICS) {
+    const data = readTopicData(topic.theme);
+    await writeSnapshot({
+      route: topicPath(topic),
+      pattern: '/quran-verses/:topic',
+      globalName: '__PRELOADED_QURAN_TOPIC__',
+      scriptId: 'preloaded-quran-topic',
+      data,
+      check: (html) => {
+        const cards = (html.match(/class="qt-card"/g) || []).length;
+        if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+        if (!hasArabic(html)) return 'no Arabic text';
+        return cards === data.entries.length ? null : `${cards}/${data.entries.length} verses`;
+      },
+    });
   }
 
   // Surah pages are full-App snapshots too (Navbar + SurahView + Footer), so the

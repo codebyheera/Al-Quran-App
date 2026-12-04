@@ -1,0 +1,283 @@
+/* ── Quran Verses by Topic: hub (/quran-verses) + topic pages ── */
+.qt-page {
+  min-height: 80vh;
+  padding: 2rem 0 4rem;
+}
+
+.qt-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.qt-inner > .breadcrumb { margin-bottom: -0.75rem; }
+
+.qt-header h1 { margin: 0; }
+
+.qt-eyebrow {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-urdu);
+  font-size: 1.15rem;
+  color: var(--accent-gold);
+  text-align: left;
+}
+
+.qt-intro {
+  margin: 0.6rem 0 0;
+  color: var(--text-secondary);
+  line-height: 1.75;
+  max-width: 720px;
+}
+
+.qt-meta {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Translation toggle */
+.qt-toolbar {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 72px;
+  z-index: 5;
+  align-self: flex-start;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--bg-glass, var(--bg-card));
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+}
+
+.qt-mode {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.qt-mode--active {
+  background: var(--accent-gold);
+  color: var(--on-accent-gold, #1a1000);
+  font-weight: 600;
+}
+
+.qt-loading { min-height: 240px; display: flex; align-items: center; justify-content: center; }
+.qt-error { color: var(--text-muted); text-align: center; }
+
+/* Verse list */
+.qt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.qt-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 12px);
+  padding: 1.1rem 1.25rem;
+  scroll-margin-top: 140px;
+}
+
+.qt-ref {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.qt-ref a {
+  color: var(--accent-gold);
+  text-decoration: none;
+}
+
+.qt-ref a:hover { text-decoration: underline; }
+
+.qt-arabic {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-arabic);
+  font-size: clamp(1.4rem, 3.4vw, 2.05rem);
+  line-height: 2.1;
+  color: var(--text-arabic);
+  text-align: right;
+  word-spacing: 0.25em;
+}
+
+.qt-nowrap { white-space: nowrap; }
+
+.qt-ayah-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  padding: 0 0.2em;
+  margin: 0 0.15em;
+  border: 1.5px solid var(--accent-gold);
+  border-radius: 50%;
+  color: var(--accent-gold);
+  font-family: var(--font-ui);
+  font-size: 0.5em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.qt-playing {
+  background: color-mix(in srgb, var(--accent-gold) 16%, transparent);
+  border-radius: 8px;
+}
+
+.qt-en {
+  margin: 0 0 0.6rem;
+  color: var(--text-secondary);
+  line-height: 1.75;
+}
+
+.qt-ur {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-urdu);
+  font-size: calc(1.05rem * var(--urdu-scale, 1.6) / 1.35);
+  line-height: calc(var(--urdu-line-height, 2.8) * 0.8);
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.qt-en sup,
+.qt-ur sup {
+  color: var(--accent-gold);
+  font-weight: 700;
+  font-size: 0.7em;
+  margin: 0 3px;
+}
+
+.qt-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.qt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.qt-btn:hover { background: var(--bg-card-hover); border-color: var(--border-hover); }
+.qt-btn--play { border-color: var(--accent-gold); color: var(--accent-gold); font-weight: 600; }
+.qt-btn--active { background: var(--accent-gold); color: var(--on-accent-gold, #1a1000); }
+.qt-btn--active:hover { background: var(--accent-gold); }
+.qt-btn--link { color: var(--accent-gold); }
+
+/* CTA + related topics */
+.qt-cta {
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-lg, 16px);
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-gold) 10%, var(--bg-card)), var(--bg-card));
+}
+
+.qt-cta h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
+.qt-cta p { margin: 0 0 0.9rem; color: var(--text-secondary); }
+
+.qt-related h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
+
+.qt-topic-grid,
+.qt-hub-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.qt-topic-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.qt-hub-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+.qt-topic,
+.qt-hub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: border-color 0.18s, transform 0.18s, background 0.18s;
+}
+
+.qt-topic:hover,
+.qt-hub-card:hover {
+  border-color: var(--accent-gold);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
+}
+
+.qt-topic-ur,
+.qt-hub-ur {
+  font-family: var(--font-urdu);
+  font-weight: 400;
+  color: var(--accent-gold);
+  line-height: 1.8;
+}
+
+.qt-topic-ur { align-self: flex-end; }
+
+.qt-hub-card { padding: 16px 18px; gap: 6px; }
+.qt-hub-ur { font-size: 1.1rem; align-self: flex-end; }
+.qt-hub-title { margin: 0; font-size: 1rem; line-height: 1.4; }
+.qt-hub-count { margin-top: auto; font-size: 0.8rem; color: var(--accent-green); }
+
+.qt-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--accent-gold);
+  color: #111;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  z-index: 1000;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 640px) {
+  .qt-card { padding: 1rem; }
+  .qt-arabic { font-size: clamp(1.3rem, 6vw, 1.7rem); }
+  .qt-toolbar { top: 64px; }
+  .qt-topic-grid { grid-template-columns: repeat(2, 1fr); }
+  .qt-hub-grid { grid-template-columns: 1fr; }
+}

@@ -3,6 +3,7 @@ import webpush  from 'web-push';
 import * as Sentry from '@sentry/node';
 import { supabase } from '../lib/supabase.js';
 import { reportError } from '../lib/reportError.js';
+import { getVerseOfDay, clip } from '../lib/verseOfDay.js';
 
 const router = express.Router();
 
@@ -81,12 +82,28 @@ router.get('/cron', async (req, res) => {
     return res.status(500).json({ error: 'Failed to fetch subscriptions' });
   }
 
-  const msg     = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+  // Today's Verse of the Day (same verse the site shows); the general
+  // reminders are only a fallback if the verse data can't be read.
+  let msg;
+  try {
+    const verse = getVerseOfDay();
+    if (verse) {
+      msg = {
+        title: `📖 Verse of the Day · ${verse.surahName} ${verse.ref}`,
+        body:  clip(verse.en, 140),
+        url:   verse.url,
+      };
+    }
+  } catch (err) {
+    await reportError(err, { route: 'GET /api/notifications/cron (verse of the day)', level: 'warning' });
+  }
+  if (!msg) msg = { ...MESSAGES[Math.floor(Math.random() * MESSAGES.length)], url: '/' };
+
   const payload = JSON.stringify({
     title: msg.title,
     body:  msg.body,
     icon:  '/android-chrome-192x192.png',
-    url:   '/',
+    url:   msg.url,
   });
 
   let sent = 0, failed = 0, deleted = 0;

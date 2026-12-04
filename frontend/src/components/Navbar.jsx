@@ -6,7 +6,7 @@
 
 import { NavLink } from 'react-router-dom';
 import { useState, useRef, useEffect } from 'react';
-import { IconX, IconHome, IconBook, IconBook2, IconRosette, IconBookmark, IconWriting, IconHeart, IconClock, IconMoonStars, IconChevronDown, IconMailbox, IconUserCircle, IconChevronRight } from '@tabler/icons-react';
+import { IconX, IconHome, IconBook, IconBook2, IconRosette, IconBookmark, IconWriting, IconHeart, IconClock, IconMoonStars, IconChevronDown, IconMailbox, IconUserCircle, IconChevronRight, IconSparkles, IconCategory } from '@tabler/icons-react';
 import { useBookmarks } from '../context/BookmarkContext';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
@@ -56,6 +56,24 @@ function MoreDropdown({ bookmarkCount }) {
               <span className="dropdown-option-name">Bookmarks</span>
             </span>
             {bookmarkCount > 0 && <span className="nav-badge">{bookmarkCount}</span>}
+          </NavLink>
+          <NavLink to="/durood-sharif" className="dropdown-option" role="menuitem" onClick={() => setOpen(false)}>
+            <span className="dropdown-option-info">
+              <IconMoonStars size={16} stroke={2} />
+              <span className="dropdown-option-name">Durood Sharif</span>
+            </span>
+          </NavLink>
+          <NavLink to="/verse-of-the-day" className="dropdown-option" role="menuitem" onClick={() => setOpen(false)}>
+            <span className="dropdown-option-info">
+              <IconSparkles size={16} stroke={2} />
+              <span className="dropdown-option-name">Verse of the Day</span>
+            </span>
+          </NavLink>
+          <NavLink to="/quran-verses" className="dropdown-option" role="menuitem" onClick={() => setOpen(false)}>
+            <span className="dropdown-option-info">
+              <IconCategory size={16} stroke={2} />
+              <span className="dropdown-option-name">Verses by Topic</span>
+            </span>
           </NavLink>
           <NavLink to="/support" className="dropdown-option" role="menuitem" onClick={() => setOpen(false)}>
             <span className="dropdown-option-info">
@@ -301,6 +319,16 @@ export default function Navbar() {
           <NavLink to="/durood-sharif" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
             <IconMoonStars className="nav-icon" size={20} stroke={2} />
             <span className="nav-text">Durood Sharif</span>
+          </NavLink>
+
+          <NavLink to="/verse-of-the-day" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+            <IconSparkles className="nav-icon" size={20} stroke={2} />
+            <span className="nav-text">Verse of the Day</span>
+          </NavLink>
+
+          <NavLink to="/quran-verses" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+            <IconCategory className="nav-icon" size={20} stroke={2} />
+            <span className="nav-text">Verses by Topic</span>
           </NavLink>
 
           <NavLink to="/bookmarks" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>

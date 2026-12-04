@@ -184,7 +184,17 @@
 }
 
 /* Clickable surah badge */
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
 .cardBadge {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -196,7 +206,6 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  margin-bottom: 16px;
   transition: border-color 0.18s, background 0.18s;
   font-family: inherit;
 }
@@ -209,7 +218,7 @@
 /* Arabic */
 .arabicText {
   font-family: var(--font-arabic);
-  font-size: clamp(1.35rem, 3.2vw, 2.1rem);
+  font-size: clamp(1.5rem, 3.6vw, 2.3rem);
   color: var(--text-arabic);
   text-align: right;
   line-height: 2.1;
@@ -247,7 +256,7 @@
 }
 
 .translationText {
-  color: var(--accent-gold);
+  color: var(--text-secondary);
   font-size: 1.05rem;
   line-height: 1.75;
   margin: 0;
@@ -392,4 +401,249 @@
 
   .actionRow { gap: 7px; }
   .actionBtn { padding: 7px 12px; font-size: 0.83rem; }
+}
+
+/* ── Additions: theme, script, playback, streak, archive ───── */
+.themeChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-green);
+  background: color-mix(in srgb, var(--accent-green) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-green) 30%, transparent);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+a.themeChip:hover { border-color: var(--accent-green); }
+
+/* Uthmani ayah number marker */
+.ayahNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  padding: 0 0.2em;
+  margin: 0 0.15em;
+  border: 1.5px solid var(--accent-gold);
+  border-radius: 50%;
+  color: var(--accent-gold);
+  font-family: var(--font-ui);
+  font-size: 0.5em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.versePlaying {
+  background: color-mix(in srgb, var(--accent-gold) 16%, transparent);
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+
+.verseSup {
+  font-size: 0.7em;
+  color: var(--accent-gold);
+  font-weight: 700;
+  margin: 0 3px;
+}
+
+.playBtn {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.playBtnActive {
+  background: var(--accent-gold);
+  color: var(--on-accent-gold, #1a1000);
+}
+
+.playBtnActive:hover {
+  background: var(--accent-gold);
+  opacity: 0.9;
+}
+
+.fbColor { color: #1877f2; display: flex; }
+
+.busy {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.streakChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
+  white-space: nowrap;
+}
+
+.exploreBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.linkBtn {
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent-gold);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linkBtn:hover { text-decoration: underline; }
+
+.pastLink {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+  text-decoration: none;
+}
+
+.pastLink:hover { text-decoration: underline; }
+
+.error p { margin: 0 0 12px; }
+
+.archiveList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.archiveBtn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 7.5rem 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s;
+}
+
+.archiveBtn:hover {
+  border-color: var(--accent-gold);
+  background: var(--bg-card-hover);
+}
+
+.archiveDate { color: var(--text-muted); font-size: 0.8rem; }
+.archiveRef { font-weight: 600; }
+.archiveTheme { color: var(--accent-green); font-size: 0.78rem; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .arabicText { font-size: clamp(1.35rem, 6vw, 1.8rem); }
+  .actionBtn { min-height: 40px; }
+  .archiveBtn { grid-template-columns: 1fr auto; }
+  .archiveDate { grid-column: 1 / -1; }
+}
+
+.nowrap { white-space: nowrap; }
+
+/* ── Page variant: sections below the card ─────────────────── */
+.container { scroll-margin-top: 90px; }
+
+.exploreActions {
+  display: inline-flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pageSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.sectionLead {
+  margin: -4px 0 4px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.themeBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s, transform 0.18s;
+}
+
+.themeBtn:hover {
+  border-color: var(--accent-gold);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
+}
+
+.themeBtnActive {
+  border-color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 12%, var(--bg-card));
+}
+
+.themeBtnUr {
+  font-family: var(--font-urdu);
+  font-weight: 400;
+  font-size: 0.95rem;
+  color: var(--accent-gold);
+  line-height: 1.8;
+  align-self: flex-end;
+}
+
+.archiveBtnActive {
+  border-color: var(--accent-gold);
+}
+
+@media (max-width: 640px) {
+  .themeGrid { grid-template-columns: repeat(2, 1fr); }
+  .sectionTitle { font-size: 1.15rem; }
 }
