@@ -15,4 +15,21 @@ const BASE = import.meta.env.VITE_API_URL ?? '';
 
 const api = axios.create({ baseURL: BASE });
 
+// Some networks intermittently reset the TLS connection to the API host, so the
+// first request fails with no response while a moment later the same request
+// works. Retry GETs that got no response at all (never 4xx/5xx) a few times.
+const MAX_RETRIES = 2;
+api.interceptors.response.use(undefined, async (error) => {
+  const config = error.config;
+  const isNetworkError = !error.response && error.code !== 'ERR_CANCELED';
+  const isGet = (config?.method || 'get').toLowerCase() === 'get';
+  if (!config || !isNetworkError || !isGet) throw error;
+
+  config.__retryCount = (config.__retryCount || 0) + 1;
+  if (config.__retryCount > MAX_RETRIES) throw error;
+
+  await new Promise((resolve) => setTimeout(resolve, 400 * config.__retryCount));
+  return api(config);
+});
+
 export default api;
