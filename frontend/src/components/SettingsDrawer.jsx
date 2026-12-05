@@ -1,20 +1,26 @@
 /**
- * components/SettingsDrawer.jsx — Side drawer opened from the header's
- * Settings button. Every control reuses an existing app preference, each of
- * which already persists to localStorage and applies immediately:
- *   - Theme (ThemeContext)            - Translation language (AudioContext)
- *   - Show English/Urdu (AudioContext) - Reciter (QariContext)
+ * components/SettingsDrawer.jsx — Settings panel opened from the header's
+ * Settings button. A right-side drawer on desktop/tablet and a bottom sheet
+ * on phones. Long lists (reciter, Urdu font) open as a sub-view inside the
+ * panel, with a back button.
+ *
+ * Every control reuses an existing app preference, each of which already
+ * persists to localStorage and applies immediately:
+ *   - Theme (ThemeContext)              - Translation audio language (AudioContext)
+ *   - Show English/Urdu (AudioContext)  - Reciter (QariContext)
  *   - Arabic font size (useArabicFontSize, shared with Surah/Juz pages)
  *   - Quran script, Uthmani | IndoPak (useQuranScript, shared with Surah/Juz pages)
+ *   - Urdu font (useUrduFont)
+ *
+ * The size preview is always Uthmani: the IndoPak font may only be used on
+ * Surah & Juz pages (QuranWBW's permission).
  */
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
-  IconX, IconAdjustmentsHorizontal, IconTextSize, IconLanguage, IconBook,
-  IconMicrophone2, IconPalette, IconRefresh, IconCheck, IconPlus, IconMinus, IconAlphabetArabic,
-  IconTypography,
+  IconX, IconChevronRight, IconChevronLeft, IconCheck, IconPlus, IconMinus,
 } from '@tabler/icons-react';
 import { useTheme, DEFAULT_THEME } from '../context/ThemeContext';
 import { useAudio } from '../context/AudioContext';
@@ -25,34 +31,93 @@ import useArabicFontSize, {
 import useQuranScript, { QURAN_SCRIPTS, QURAN_SCRIPT_DEFAULT } from '../hooks/useQuranScript';
 import useUrduFont, { URDU_FONTS, URDU_FONT_DEFAULT } from '../hooks/useUrduFont';
 
-// Quick size presets shown under the slider (values in rem). The middle-left
-// one is this screen's default (2.0 on phones, 2.4 on desktop).
-const presetsFor = (def) => (def > 2.2 ? [2.0, def, 2.8, 3.2] : [1.6, def, 2.6, 3.2]);
-
-// Number scale under the slider.
-const marksFor = (def) => [ARABIC_FONT_MIN, def, 3.0, ARABIC_FONT_MAX];
-
-const pct = (v) => ((v - ARABIC_FONT_MIN) / (ARABIC_FONT_MAX - ARABIC_FONT_MIN)) * 100;
-
-const LANGUAGES = [
-  { id: 'english', label: 'EN', name: 'English' },
-  { id: 'urdu', label: 'UR', name: 'Urdu' },
-];
-
 const DEFAULT_RECITER = 'alafasy';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const PHONE_QUERY = '(max-width: 767px)';
+const SLIDE_MS = 280;
 
-function Toggle({ label, checked, onChange }) {
+const AUDIO_LANGUAGES = [
+  { id: 'english', name: 'English' },
+  { id: 'urdu', name: 'Urdu' },
+];
+
+// Swatch colors per theme: [background, accent] (from styles/global.css).
+const THEME_SWATCH = {
+  dark: ['#0f0f1a', '#c9a84c'],
+  light: ['#f5f2eb', '#c9a84c'],
+  emerald: ['#0a1811', '#d4af37'],
+  sapphire: ['#061121', '#64ffda'],
+  obsidian: ['#000000', '#fbbf24'],
+  sunset: ['#2d1b19', '#ffb347'],
+  amethyst: ['#1a1025', '#e0a96d'],
+};
+
+const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+const URDU_SAMPLE = 'شروع اللہ کا نام لے کر جو بڑا مہربان نہایت رحم والا ہے';
+
+// Font size as a simple level (1 … 14) instead of a rem value.
+const LEVELS = Math.round((ARABIC_FONT_MAX - ARABIC_FONT_MIN) / ARABIC_FONT_STEP) + 1;
+const levelOf = (v) => Math.round((v - ARABIC_FONT_MIN) / ARABIC_FONT_STEP) + 1;
+
+function Segmented({ label, options, value, onChange }) {
+  const index = Math.max(0, options.findIndex((o) => o.id === value));
+  return (
+    <div
+      className="sd-seg"
+      role="radiogroup"
+      aria-label={label}
+      style={{ '--n': options.length, '--i': index }}
+    >
+      <span className="sd-seg-thumb" aria-hidden="true" />
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          aria-checked={value === o.id}
+          className={value === o.id ? 'is-active' : ''}
+          onClick={() => onChange(o.id)}
+        >
+          {o.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SwitchRow({ label, checked, onChange }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className="sd-row" onClick={onChange}>
+      <span className="sd-row-label">{label}</span>
+      <span className={`sd-switch ${checked ? 'is-on' : ''}`} aria-hidden="true"><span /></span>
+    </button>
+  );
+}
+
+function NavRow({ label, value, media, onClick, buttonRef }) {
+  return (
+    <button type="button" className="sd-row sd-row--nav" onClick={onClick} ref={buttonRef}>
+      <span className="sd-row-label">{label}</span>
+      <span className="sd-row-value">
+        {media}
+        <span className="sd-row-value-text">{value}</span>
+        <IconChevronRight size={18} stroke={1.75} aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
+
+function OptionRow({ selected, onClick, children }) {
   return (
     <button
       type="button"
-      role="switch"
-      aria-checked={checked}
-      className="sd-toggle-row"
-      onClick={onChange}
+      role="radio"
+      aria-checked={selected}
+      className={`sd-opt ${selected ? 'is-active' : ''}`}
+      onClick={onClick}
     >
-      <span>{label}</span>
-      <span className={`sd-switch ${checked ? 'on' : ''}`} aria-hidden="true"><span /></span>
+      {children}
+      <IconCheck size={18} stroke={2.25} className="sd-opt-check" aria-hidden="true" />
     </button>
   );
 }
@@ -62,47 +127,84 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
   const { preferredLanguage, setPreferredLanguage, showEn, setShowEn, showUr, setShowUr } = useAudio();
   const { reciter, changeReciter, reciters } = useQari();
   const [arabicSize, setArabicSize] = useArabicFontSize();
-  const fontDefault = getArabicFontDefault();
-  const SIZE_PRESETS = presetsFor(fontDefault);
-  const SCALE_MARKS = marksFor(fontDefault);
   const [quranScript, setQuranScript] = useQuranScript();
-  const isIndopak = quranScript === 'indopak';
   const [urduFont, setUrduFont] = useUrduFont();
+
   const panelRef = useRef(null);
-  const bodyRef = useRef(null);
+  const mainRef = useRef(null);
+  const subRef = useRef(null);
+  const reciterRowRef = useRef(null);
+  const urduRowRef = useRef(null);
+  const dragRef = useRef(null);
+
   const [mounted, setMounted] = useState(false);
+  // 'reciter' | 'urduFont' | null. `subContent` keeps the last sub-view
+  // rendered while it slides out.
+  const [view, setView] = useState(null);
+  const [subContent, setSubContent] = useState(null);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+
+  const fontDefault = getArabicFontDefault();
   const currentLang = preferredLanguage || 'english';
+  const currentReciter = reciters.find((r) => r.id === reciter);
+  const currentUrduFont = URDU_FONTS.find((f) => f.id === urduFont);
 
   useEffect(() => setMounted(true), []);
 
-  // Focus the drawer on open, lock page scroll, restore focus on close.
+  // Lock page scroll without the page jumping sideways, start at the main
+  // view, focus the panel, and give focus back to the Settings button.
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     const returnTo = returnFocusRef?.current;
-    document.body.style.overflow = 'hidden';
-    // Always open at the top, with focus on the panel itself (no ring
-    // on the close button).
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    const { body } = document;
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    const prevOverflow = body.style.overflow;
+    const prevPadding = body.style.paddingRight;
+    body.style.overflow = 'hidden';
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
+
+    setView(null);
+    setDragY(0);
+    if (mainRef.current) mainRef.current.scrollTop = 0;
     panelRef.current?.focus({ preventScroll: true });
+
     return () => {
-      document.body.style.overflow = '';
+      body.style.overflow = prevOverflow;
+      body.style.paddingRight = prevPadding;
       returnTo?.focus();
     };
   }, [open, returnFocusRef]);
+
+  function openSub(name) {
+    setSubContent(name);
+    setView(name);
+    // Move focus into the sub-view once it has slid in.
+    setTimeout(() => subRef.current?.querySelector('.sd-back')?.focus({ preventScroll: true }), SLIDE_MS);
+  }
+
+  function closeSub() {
+    const from = view;
+    setView(null);
+    const row = from === 'reciter' ? reciterRowRef.current : urduRowRef.current;
+    row?.focus({ preventScroll: true });
+  }
 
   function handleKeyDown(e) {
     if (e.key === 'Escape') {
       // Keep Esc from also reaching page-level handlers (e.g. the search page).
       e.stopPropagation();
-      onClose();
+      if (view) closeSub();
+      else onClose();
       return;
     }
     if (e.key !== 'Tab') return;
-    const items = [...panelRef.current.querySelectorAll(FOCUSABLE)];
+    const items = [...panelRef.current.querySelectorAll(FOCUSABLE)]
+      .filter((el) => !el.closest('[inert]'));
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
       e.preventDefault();
       last.focus();
     } else if (!e.shiftKey && document.activeElement === last) {
@@ -111,8 +213,30 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
     }
   }
 
-  // Same behavior as the EN/UR toggles on the Surah page: turning one on
-  // records it as the preference, turning it off only hides the text.
+  // Bottom sheet (phones): drag the handle/header down to close.
+  function onDragStart(e) {
+    if (!window.matchMedia(PHONE_QUERY).matches) return;
+    if (e.target.closest('button')) return;
+    dragRef.current = { y: e.clientY, t: performance.now() };
+    setDragging(true);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  }
+  function onDragMove(e) {
+    if (!dragRef.current) return;
+    setDragY(Math.max(0, e.clientY - dragRef.current.y));
+  }
+  function onDragEnd(e) {
+    if (!dragRef.current) return;
+    const dy = Math.max(0, e.clientY - dragRef.current.y);
+    const speed = dy / Math.max(1, performance.now() - dragRef.current.t);
+    dragRef.current = null;
+    setDragging(false);
+    setDragY(0);
+    if (dy > 110 || (dy > 30 && speed > 0.5)) onClose();
+  }
+
+  // Turning one on records it as the preference, turning it off only hides
+  // the text (same as the EN/UR toggles on the Surah page).
   const toggleEn = () => (showEn ? setShowEn(false) : setPreferredLanguage('english', { applyAudio: false }));
   const toggleUr = () => (showUr ? setShowUr(false) : setPreferredLanguage('urdu', { applyAudio: false }));
 
@@ -129,13 +253,18 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
   // drawer only exists once mounted in the browser.
   if (!mounted) return null;
 
+  const level = levelOf(arabicSize);
+  const inSub = view !== null;
+  const panelStyle = dragY || dragging ? { '--drag': `${dragY}px` } : undefined;
+
   return createPortal(
     <div className={`sd-root ${open ? 'is-open' : ''}`}>
       <div className="sd-overlay" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
         id="settings-drawer"
-        className="sd-panel"
+        className={`sd-panel ${dragging ? 'is-dragging' : ''}`}
+        style={panelStyle}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-drawer-title"
@@ -143,246 +272,183 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
         tabIndex={-1}
         onKeyDown={handleKeyDown}
       >
-        <div className="sd-header">
-          <div className="sd-header-main">
-            <span className="sd-header-icon" aria-hidden="true">
-              <IconAdjustmentsHorizontal size={20} stroke={1.5} />
-            </span>
-            <h2 id="settings-drawer-title" className="sd-title">Settings</h2>
-          </div>
-          <button type="button" className="sd-close" onClick={onClose} aria-label="Close settings">
-            <IconX size={24} />
+        <div
+          className="sd-header"
+          onPointerDown={onDragStart}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragEnd}
+          onPointerCancel={onDragEnd}
+        >
+          <span className="sd-handle" aria-hidden="true" />
+          <h2 id="settings-drawer-title" className="sd-title">Settings</h2>
+          <button type="button" className="sd-icon-btn" onClick={onClose} aria-label="Close settings">
+            <IconX size={20} stroke={1.75} />
           </button>
         </div>
 
-        <div className="sd-body" ref={bodyRef}>
-          <section className="sd-card" style={{ '--i': 0 }}>
-            <div className="sd-card-head">
-              <IconTextSize size={18} stroke={1.5} className="sd-card-icon" />
-              <label className="sd-card-title" htmlFor="sd-arabic-size">Arabic font size</label>
-            </div>
-
-            {/* − [ big number ] + */}
-            <div className="sd-size-stepper">
-              <button
-                type="button"
-                className="sd-step-btn"
-                onClick={() => setArabicSize(arabicSize - ARABIC_FONT_STEP)}
-                disabled={arabicSize <= ARABIC_FONT_MIN + 0.001}
-                aria-label="Decrease Arabic font size"
-              >
-                <IconMinus size={16} stroke={2} />
-              </button>
-              <div className="sd-size-display" aria-live="polite">
-                <span className="sd-size-num">{arabicSize.toFixed(1)}</span>
-                <span className="sd-size-meta">
-                  {Math.round((arabicSize / fontDefault) * 100)}% of default
-                </span>
+        <div className={`sd-views ${inSub ? 'is-sub' : ''}`}>
+          {/* ── Main view ─────────────────────────────────── */}
+          <div className="sd-view sd-view--main" ref={mainRef} inert={inSub ? '' : undefined}>
+            <section className="sd-section" aria-labelledby="sd-h-theme">
+              <h3 className="sd-section-title" id="sd-h-theme">Theme</h3>
+              <div className="sd-themes" role="radiogroup" aria-labelledby="sd-h-theme">
+                {themes.map((t) => {
+                  const [bg, accent] = THEME_SWATCH[t.id] || ['#222', '#c9a84c'];
+                  const active = theme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`sd-theme ${active ? 'is-active' : ''}`}
+                      onClick={() => changeTheme(t.id)}
+                    >
+                      <span className="sd-theme-swatch" style={{ '--sw-bg': bg, '--sw-accent': accent }} aria-hidden="true">
+                        {active && <IconCheck size={14} stroke={3} />}
+                      </span>
+                      <span className="sd-theme-name">{t.name}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <button
-                type="button"
-                className="sd-step-btn"
-                onClick={() => setArabicSize(arabicSize + ARABIC_FONT_STEP)}
-                disabled={arabicSize >= ARABIC_FONT_MAX - 0.001}
-                aria-label="Increase Arabic font size"
-              >
-                <IconPlus size={16} stroke={2} />
+            </section>
+
+            <section className="sd-section" aria-labelledby="sd-h-quran">
+              <h3 className="sd-section-title" id="sd-h-quran">Quran</h3>
+
+              <div className="sd-preview" aria-hidden="true">
+                <p className="sd-preview-ar" dir="rtl" lang="ar" style={{ fontSize: `${arabicSize}rem` }}>
+                  {BISMILLAH}
+                </p>
+              </div>
+
+              <div className="sd-field">
+                <span className="sd-field-label" id="sd-l-script">Script</span>
+                <Segmented
+                  label="Quran script"
+                  options={QURAN_SCRIPTS}
+                  value={quranScript}
+                  onChange={setQuranScript}
+                />
+              </div>
+              {quranScript === 'indopak' && (
+                <p className="sd-note">
+                  IndoPak font by QuranWBW.{' '}
+                  <Link to="/terms-and-conditions" className="sd-link" onClick={onClose}>Credits</Link>
+                </p>
+              )}
+
+              <div className="sd-field sd-field--inline">
+                <span className="sd-field-label" id="sd-l-size">Font size</span>
+                <div className="sd-stepper" role="group" aria-labelledby="sd-l-size">
+                  <button
+                    type="button"
+                    className="sd-step"
+                    onClick={() => setArabicSize(arabicSize - ARABIC_FONT_STEP)}
+                    disabled={level <= 1}
+                    aria-label="Decrease Arabic font size"
+                  >
+                    <IconMinus size={16} stroke={2} />
+                  </button>
+                  <output className="sd-step-value" aria-live="polite" aria-label={`Size ${level} of ${LEVELS}`}>
+                    {level}
+                  </output>
+                  <button
+                    type="button"
+                    className="sd-step"
+                    onClick={() => setArabicSize(arabicSize + ARABIC_FONT_STEP)}
+                    disabled={level >= LEVELS}
+                    aria-label="Increase Arabic font size"
+                  >
+                    <IconPlus size={16} stroke={2} />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className="sd-section" aria-labelledby="sd-h-trans">
+              <h3 className="sd-section-title" id="sd-h-trans">Translation</h3>
+              <SwitchRow label="English" checked={showEn} onChange={toggleEn} />
+              <SwitchRow label="Urdu" checked={showUr} onChange={toggleUr} />
+              <NavRow
+                label="Urdu font"
+                value={currentUrduFont?.name}
+                onClick={() => openSub('urduFont')}
+                buttonRef={urduRowRef}
+              />
+            </section>
+
+            <section className="sd-section" aria-labelledby="sd-h-audio">
+              <h3 className="sd-section-title" id="sd-h-audio">Audio</h3>
+              <NavRow
+                label="Reciter"
+                value={currentReciter?.name}
+                media={currentReciter?.image && (
+                  <img className="sd-avatar sd-avatar--sm" src={currentReciter.image} alt="" width="24" height="24" />
+                )}
+                onClick={() => openSub('reciter')}
+                buttonRef={reciterRowRef}
+              />
+              <div className="sd-field">
+                <span className="sd-field-label">Translation audio</span>
+                <Segmented
+                  label="Translation audio language"
+                  options={AUDIO_LANGUAGES}
+                  value={currentLang}
+                  onChange={(id) => setPreferredLanguage(id)}
+                />
+              </div>
+            </section>
+
+            <div className="sd-reset">
+              <button type="button" className="sd-text-btn" onClick={handleReset}>
+                Reset to defaults
               </button>
             </div>
+          </div>
 
-            {/* Slider with a number scale underneath */}
-            <div className="sd-scale">
-              <input
-                id="sd-arabic-size"
-                className="sd-range"
-                type="range"
-                min={ARABIC_FONT_MIN}
-                max={ARABIC_FONT_MAX}
-                step={ARABIC_FONT_STEP}
-                value={arabicSize}
-                style={{ '--fill': `${pct(arabicSize)}%` }}
-                onChange={(e) => setArabicSize(parseFloat(e.target.value))}
-              />
-              <div className="sd-scale-marks" aria-hidden="true">
-                {SCALE_MARKS.map((v) => (
-                  <span
-                    key={v}
-                    className={`sd-scale-mark${Math.abs(arabicSize - v) < 0.05 ? ' active' : ''}`}
-                    style={{ '--pos': `${pct(v)}%` }}
-                  >
-                    {v.toFixed(1)}
-                  </span>
+          {/* ── Sub-view (reciter / Urdu font) ──────────────── */}
+          <div className="sd-view sd-view--sub" ref={subRef} inert={inSub ? undefined : ''}>
+            <div className="sd-sub-head">
+              <button type="button" className="sd-back" onClick={closeSub}>
+                <IconChevronLeft size={20} stroke={1.75} aria-hidden="true" />
+                <span>Back</span>
+              </button>
+              <h3 className="sd-sub-title">{subContent === 'reciter' ? 'Reciter' : 'Urdu font'}</h3>
+            </div>
+
+            {subContent === 'reciter' && (
+              <div className="sd-opts" role="radiogroup" aria-label="Reciter">
+                {reciters.map((r) => (
+                  <OptionRow key={r.id} selected={reciter === r.id} onClick={() => changeReciter(r.id)}>
+                    {r.image
+                      ? <img className="sd-avatar" src={r.image} alt="" width="40" height="40" loading="lazy" />
+                      : <span className="sd-avatar" aria-hidden="true" />}
+                    <span className="sd-opt-text">{r.name}</span>
+                  </OptionRow>
                 ))}
               </div>
-            </div>
-
-            {/* Quick presets */}
-            <div className="sd-size-presets" role="group" aria-label="Arabic font size presets">
-              {SIZE_PRESETS.map((v) => {
-                const active = Math.abs(arabicSize - v) < 0.05;
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    className={`sd-size-preset${active ? ' active' : ''}`}
-                    aria-pressed={active}
-                    aria-label={`Set Arabic font size to ${v.toFixed(1)}`}
-                    onClick={() => setArabicSize(v)}
-                  >
-                    <span className="sd-size-preset-label">{v.toFixed(1)}</span>
-                    {v === fontDefault && (
-                      <span className="sd-size-preset-num">Default</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="sd-card" style={{ '--i': 1 }}>
-            <div className="sd-card-head">
-              <IconAlphabetArabic size={18} stroke={1.5} className="sd-card-icon" />
-              <h3 className="sd-card-title" id="sd-script-label">Quran script</h3>
-            </div>
-            <div className={`sd-segmented ${isIndopak ? 'second' : ''}`} role="radiogroup" aria-labelledby="sd-script-label">
-              <span className="sd-segmented-thumb" aria-hidden="true" />
-              {QURAN_SCRIPTS.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={quranScript === s.id}
-                  className={quranScript === s.id ? 'active' : ''}
-                  onClick={() => setQuranScript(s.id)}
-                >
-                  {s.name}
-                </button>
-              ))}
-            </div>
-            <p className="sd-hint">Arabic text on Surah &amp; Juz pages.</p>
-            {isIndopak && (
-              <p className="sd-hint">
-                IndoPak font: AlQuran IndoPak by QuranWBW.{' '}
-                <Link to="/terms-and-conditions" className="sd-link" onClick={onClose}>Credits</Link>
-              </p>
             )}
-          </section>
 
-          <section className="sd-card" style={{ '--i': 2 }}>
-            <div className="sd-card-head">
-              <IconLanguage size={18} stroke={1.5} className="sd-card-icon" />
-              <h3 className="sd-card-title" id="sd-lang-label">Language</h3>
-            </div>
-            <div className={`sd-segmented ${currentLang === 'urdu' ? 'second' : ''}`} role="radiogroup" aria-labelledby="sd-lang-label">
-              <span className="sd-segmented-thumb" aria-hidden="true" />
-              {LANGUAGES.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={currentLang === l.id}
-                  className={currentLang === l.id ? 'active' : ''}
-                  onClick={() => setPreferredLanguage(l.id)}
-                >
-                  {l.name}
-                </button>
-              ))}
-            </div>
-            <p className="sd-hint">Translation shown on Surah &amp; Juz pages and used for recitation.</p>
-          </section>
-
-          <section className="sd-card" style={{ '--i': 3 }}>
-            <div className="sd-card-head">
-              <IconBook size={18} stroke={1.5} className="sd-card-icon" />
-              <h3 className="sd-card-title">Translations</h3>
-            </div>
-            <Toggle label="English translation" checked={showEn} onChange={toggleEn} />
-            <Toggle label="Urdu translation" checked={showUr} onChange={toggleUr} />
-          </section>
-
-          <section className="sd-card" style={{ '--i': 4 }}>
-            <div className="sd-card-head">
-              <IconTypography size={18} stroke={1.5} className="sd-card-icon" />
-              <h3 className="sd-card-title" id="sd-urdu-font-label">Urdu font</h3>
-            </div>
-            {/* Preview in the selected font only, so opening Settings
-                doesn't download every font */}
-            <p className="sd-urdu-preview" lang="ur" dir="rtl">
-              شروع اللہ کا نام لے کر جو بڑا مہربان نہایت رحم والا ہے
-            </p>
-            <div className="sd-options" role="radiogroup" aria-labelledby="sd-urdu-font-label">
-              {URDU_FONTS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={urduFont === f.id}
-                  className={`sd-option ${urduFont === f.id ? 'active' : ''}`}
-                  onClick={() => setUrduFont(f.id)}
-                >
-                  <span className="sd-radio" aria-hidden="true" />
-                  <span className="sd-option-text">
-                    {f.name}
-                    <span className="sd-option-sub">{f.style}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="sd-hint">Used for the Urdu translation. All fonts are free (Open Font License).</p>
-          </section>
-
-          <section className="sd-card" style={{ '--i': 5 }}>
-            <div className="sd-card-head">
-              <IconMicrophone2 size={18} stroke={1.5} className="sd-card-icon" />
-              <h3 className="sd-card-title" id="sd-reciter-label">Reciter</h3>
-            </div>
-            <div className="sd-options" role="radiogroup" aria-labelledby="sd-reciter-label">
-              {reciters.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={reciter === r.id}
-                  className={`sd-option ${reciter === r.id ? 'active' : ''}`}
-                  onClick={() => changeReciter(r.id)}
-                >
-                  <span className="sd-radio" aria-hidden="true" />
-                  {r.name}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="sd-card" style={{ '--i': 6 }}>
-            <div className="sd-card-head">
-              <IconPalette size={18} stroke={1.5} className="sd-card-icon" />
-              <h3 className="sd-card-title" id="sd-theme-label">Theme</h3>
-            </div>
-            <div className="sd-theme-grid" role="radiogroup" aria-labelledby="sd-theme-label">
-              {themes.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === t.id}
-                  className={`sd-option ${theme === t.id ? 'active' : ''}`}
-                  onClick={() => changeTheme(t.id)}
-                >
-                  <span aria-hidden="true">{t.icon}</span>
-                  {t.name}
-                </button>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <div className="sd-footer">
-          <button type="button" className="sd-btn sd-btn-outline" onClick={handleReset}>
-            <IconRefresh size={16} stroke={1.75} /> Reset
-          </button>
-          <button type="button" className="sd-btn sd-btn-gold" onClick={onClose}>
-            <IconCheck size={16} stroke={2} /> Done
-          </button>
+            {subContent === 'urduFont' && (
+              <>
+                {/* Preview in the selected font only, so opening this list
+                    doesn't download every font */}
+                <p className="sd-preview sd-preview-ur" lang="ur" dir="rtl">{URDU_SAMPLE}</p>
+                <div className="sd-opts" role="radiogroup" aria-label="Urdu font">
+                  {URDU_FONTS.map((f) => (
+                    <OptionRow key={f.id} selected={urduFont === f.id} onClick={() => setUrduFont(f.id)}>
+                      <span className="sd-opt-text">
+                        {f.name}
+                        <span className="sd-opt-sub">{f.style}</span>
+                      </span>
+                    </OptionRow>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>,
