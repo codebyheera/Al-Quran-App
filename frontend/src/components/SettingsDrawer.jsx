@@ -12,8 +12,9 @@
  *   - Quran script, Uthmani | IndoPak (useQuranScript, shared with Surah/Juz pages)
  *   - Urdu font (useUrduFont)
  *
- * The size preview is always Uthmani: the IndoPak font may only be used on
- * Surah & Juz pages (QuranWBW's permission).
+ * The size preview follows the chosen script: Bismillah as Al-Fatiha 1:1,
+ * always shown with its reference (QuranWBW's permission allows the IndoPak
+ * font only for ayah text with an exact reference).
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -53,6 +54,14 @@ const THEME_SWATCH = {
 };
 
 const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+// IndoPak preview: Al-Fatiha 1:1 with its reference, text copied unmodified
+// from backend/data/surahs/1.json (text_indopak words + indopakEnd, whose
+// Private Use char the font draws as the ayah marker — never strip it).
+const INDOPAK_BISMILLAH = {
+  text: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ',
+  end: '۟',
+};
+const PREVIEW_REF = 'Al-Fatiha 1:1';
 const URDU_SAMPLE = 'شروع اللہ کا نام لے کر جو بڑا مہربان نہایت رحم والا ہے';
 
 // Font size as a simple level (1 … 14) instead of a rem value.
@@ -318,9 +327,22 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
               <h3 className="sd-section-title" id="sd-h-quran">Quran</h3>
 
               <div className="sd-preview" aria-hidden="true">
-                <p className="sd-preview-ar" dir="rtl" lang="ar" style={{ fontSize: `${arabicSize}rem` }}>
-                  {BISMILLAH}
-                </p>
+                {quranScript === 'indopak' ? (
+                  <p
+                    className="sd-preview-ar sd-preview-ar--indopak"
+                    dir="rtl"
+                    lang="ar"
+                    style={{ fontSize: `${arabicSize}rem` }}
+                  >
+                    {INDOPAK_BISMILLAH.text}
+                    <span className="quran-ayah-end">{INDOPAK_BISMILLAH.end}</span>
+                  </p>
+                ) : (
+                  <p className="sd-preview-ar" dir="rtl" lang="ar" style={{ fontSize: `${arabicSize}rem` }}>
+                    {BISMILLAH}
+                  </p>
+                )}
+                <span className="sd-preview-ref">{PREVIEW_REF}</span>
               </div>
 
               <div className="sd-field">

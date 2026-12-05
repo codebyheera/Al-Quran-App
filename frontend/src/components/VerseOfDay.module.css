@@ -1,6 +1,7 @@
 /* ── Container ──────────────────────────────────────────────── */
 .container {
-  background-color: var(--bg-secondary);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
   padding: 20px 24px 20px;
   border-radius: var(--radius-lg, 16px);
   color: var(--text-primary);
@@ -218,7 +219,7 @@
 /* Arabic */
 .arabicText {
   font-family: var(--font-arabic);
-  font-size: clamp(1.5rem, 3.6vw, 2.3rem);
+  font-size: calc(clamp(1.5rem, 3.6vw, 2.3rem) * var(--votd-ar-scale, 1));
   color: var(--text-arabic);
   text-align: right;
   line-height: 2.1;
@@ -395,7 +396,7 @@
 
   .controlRow { margin-bottom: 12px; }
 
-  .arabicText { font-size: clamp(1.2rem, 5vw, 1.6rem); line-height: 2; margin-bottom: 12px; }
+  .arabicText { font-size: calc(clamp(1.2rem, 5vw, 1.6rem) * var(--votd-ar-scale, 1)); line-height: 2; margin-bottom: 12px; }
   .translationText { font-size: 0.95rem; }
   .translationBox.rtl .translationText { font-size: clamp(1.05rem, 5.5vw, 1.3rem); line-height: 1.9; }
 
@@ -474,19 +475,6 @@ a.themeChip:hover { border-color: var(--accent-green); }
   color: var(--text-muted);
 }
 
-.streakChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 100px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--accent-gold);
-  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
-  white-space: nowrap;
-}
-
 .exploreBar {
   display: flex;
   align-items: center;
@@ -560,7 +548,7 @@ a.themeChip:hover { border-color: var(--accent-green); }
 .archiveTheme { color: var(--accent-green); font-size: 0.78rem; font-weight: 600; }
 
 @media (max-width: 640px) {
-  .arabicText { font-size: clamp(1.35rem, 6vw, 1.8rem); }
+  .arabicText { font-size: calc(clamp(1.35rem, 6vw, 1.8rem) * var(--votd-ar-scale, 1)); }
   .actionBtn { min-height: 40px; }
   .archiveBtn { grid-template-columns: 1fr auto; }
   .archiveDate { grid-column: 1 / -1; }

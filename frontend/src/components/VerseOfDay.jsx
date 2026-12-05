@@ -11,13 +11,14 @@
  *   the visitor's script setting.
  * • Translation language follows the visitor's site preference (Urdu if they
  *   chose Urdu), and their choice here is remembered.
- * • Play (recitation), share as text / link / image, copy, a daily streak,
+ * • Play (recitation), share as text / link / image, copy,
  *   and "more verses" to explore beyond today's.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useHijriDate from '../hooks/useHijriDate';
+import useArabicFontSize, { getArabicFontDefault } from '../hooks/useArabicFontSize';
 import { loadPlayableSrc } from '../lib/audioCache';
 import { copyText } from '../lib/verseShare';
 import { getSurah } from '../data/surahIndex';
@@ -101,7 +102,6 @@ const LANG_OPTIONS = [
   { value: 'fr', label: 'Français' },
 ];
 const LANG_KEY = 'votdLang';
-const STREAK_KEY = 'votdStreak';
 
 /** themeId → list indexes, and the themes in order of how many verses they have. */
 const THEME_INDEXES = VOTD_LIST.reduce((acc, e, i) => {
@@ -123,19 +123,6 @@ function initialLang() {
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const toArabicDigits = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
-
-/** Records today's visit; returns { count, best }. A missed day resets to 1. */
-function recordStreak(todayKey, yesterdayKey) {
-  let s = { last: '', count: 0, best: 0 };
-  try { s = { ...s, ...JSON.parse(lsGet(STREAK_KEY) || '{}') }; } catch { /* corrupt → reset */ }
-  if (s.last !== todayKey) {
-    s.count = s.last === yesterdayKey ? s.count + 1 : 1;
-    s.last = todayKey;
-    s.best = Math.max(s.best || 0, s.count);
-    lsSet(STREAK_KEY, JSON.stringify(s));
-  }
-  return { count: s.count, best: s.best };
-}
 
 /**
  * Verse data baked in at build time (scripts/prerender.js) for the
@@ -187,13 +174,21 @@ const VerseOfDay = ({ hijriDate, variant = 'home' }) => {
   const [langOpen, setLangOpen] = useState(false);
   const [playingVerse, setPlayingVerse] = useState(null);
   const [imageBusy, setImageBusy] = useState(false);
-  const [streak, setStreak] = useState(null);
   const [exploreTheme, setExploreTheme] = useState(null);
   const [toast, setToast] = useState({ msg: '', key: 0 });
 
   const { hijri: computedHijri, gregorianShort: gregorianDate } = useHijriDate();
 
   const cardRef = useRef(null);
+
+  /* ── Arabic size follows the Settings drawer: scaled relative to the default
+     size, so the card looks as before until the reader changes it. Set on the
+     DOM node after mount (not via style prop) so the prerendered HTML hydrates
+     without a mismatch. ── */
+  const [arabicSize] = useArabicFontSize();
+  useEffect(() => {
+    cardRef.current?.style.setProperty('--votd-ar-scale', String(arabicSize / getArabicFontDefault()));
+  }, [arabicSize]);
   const shareRef = useRef(null);
   const langRef = useRef(null);
   const toastTimer = useRef(null);
@@ -276,14 +271,6 @@ const VerseOfDay = ({ hijriDate, variant = 'home' }) => {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [index, retry, stopAudio]);
-
-  /* ── Streak: counted once today's verse has been shown ── */
-  useEffect(() => {
-    if (!data || data.index !== todayIndex || streak) return;
-    const y = new Date(today);
-    y.setDate(y.getDate() - 1);
-    setStreak(recordStreak(localDateKey(today), localDateKey(y)));
-  }, [data, todayIndex, today, streak]);
 
   /* ── Close popovers on outside click / Escape ── */
   useEffect(() => {
@@ -417,11 +404,6 @@ const VerseOfDay = ({ hijriDate, variant = 'home' }) => {
       <div className={styles.headerRow}>
         <div className={styles.headerLeft}>
           <h2 className={styles.title}>{cardTitle}</h2>
-          {streak && streak.count >= 2 && (
-            <span className={styles.streakChip} title={`Best: ${streak.best} days`}>
-              🔥 {isRtl ? `مسلسل ${streak.count} دن` : `${streak.count}-day streak`}
-            </span>
-          )}
         </div>
         <span className={styles.dateChip}><MoonIcon /> {hijriDate || computedHijri} · {gregorianDate}</span>
       </div>

@@ -433,6 +433,21 @@
   overflow-wrap: anywhere;
 }
 
+/* IndoPak ayah preview (QuranWBW font, ayah text only) */
+.sd-preview-ar--indopak {
+  font-family: 'AlQuranIndoPak', serif;
+  line-height: 2.4;
+}
+
+.sd-preview-ref {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--hdr-muted, var(--hdr-text));
+  opacity: 0.75;
+}
+
 .sd-preview-ur {
   margin: 16px var(--sd-pad);
   font-family: var(--font-urdu);
