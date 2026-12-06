@@ -60,6 +60,7 @@ const TasbihPage        = lazyWithPreload(() => import('./pages/TasbihPage'));
 const SearchPage        = lazyWithPreload(() => import('./pages/SearchPage'));
 const SupportPage       = lazyWithPreload(() => import('./pages/SupportPage'));
 const ContactPage       = lazyWithPreload(() => import('./pages/ContactPage'));
+const AboutPage         = lazyWithPreload(() => import('./pages/AboutPage'));
 const PrivacyPolicyPage = lazyWithPreload(() => import('./pages/PrivacyPolicyPage'));
 const TermsPage         = lazyWithPreload(() => import('./pages/TermsPage'));
 const BlogArchive       = lazyWithPreload(() => import('./pages/BlogArchive'));
@@ -85,7 +86,8 @@ export const ROUTES = [
   { path: '/search',               src: 'src/pages/SearchPage.jsx',        Page: SearchPage },
   { path: '/support',              src: 'src/pages/SupportPage.jsx',       Page: SupportPage },
   { path: '/contact',              src: 'src/pages/ContactPage.jsx',       Page: ContactPage },
-  { path: '/privacy-policy',       src: 'src/pages/PrivacyPolicyPage.jsx', Page: PrivacyPolicyPage },
+  { path: '/about',                src: 'src/pages/AboutPage.jsx',         Page: AboutPage },
+  { path: '/privacy-policy',      src: 'src/pages/PrivacyPolicyPage.jsx', Page: PrivacyPolicyPage },
   { path: '/terms-and-conditions', src: 'src/pages/TermsPage.jsx',         Page: TermsPage },
   { path: '/blog',                 src: 'src/pages/BlogArchive.jsx',       Page: BlogArchive },
   { path: '/blog/:slug',           src: 'src/pages/BlogPost.jsx',          Page: BlogPost },

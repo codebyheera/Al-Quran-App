@@ -16,6 +16,7 @@ import { BlogCard } from '../components/BlogCard';
 import PrayerTimes from '../components/PrayerTimes';
 import StreakWidget from '../components/StreakWidget';
 import { pageSeo } from '../data/pageSeo';
+import { FOUNDER, buildFounderPerson } from '../data/aboutSchema';
 import { getLastReading } from '../lib/readingProgress';
 import { RevealSection } from '../components/RevealSection';
 import './Home.css';
@@ -208,21 +209,7 @@ export default function Home() {
         publisher: { '@id': 'https://alquranhub.org/#organization' },
         primaryImageOfPage: { '@type': 'ImageObject', url: 'https://alquranhub.org/og-image.png' },
       },
-      {
-        '@type': 'Person',
-        '@id': 'https://alquranhub.org/#founder',
-        name: 'Muhammad Subhan Naeem',
-        jobTitle: 'Founder & Developer',
-        url: 'https://alquranhub.org/',
-        image: 'https://avatars.githubusercontent.com/codebyheera',
-        sameAs: [
-          'https://github.com/codebyheera',
-          'https://www.linkedin.com/in/codebysubhan/',
-          'https://medium.com/@muhammadsubhan189345',
-          'https://about.me/muhammadsubhannaeem',
-        ],
-        worksFor: { '@id': 'https://alquranhub.org/#organization' },
-      },
+      buildFounderPerson(),
     ],
   });
 
@@ -508,13 +495,16 @@ export default function Home() {
             <div className="developer-note-text">
               <div className="developer-note-header">
                 <div className="developer-note-name">Muhammad Subhan Naeem</div>
-                <span className="developer-note-role">Founder & Developer</span>
+                <span className="developer-note-role">{FOUNDER.jobTitle}</span>
               </div>
               <p className="developer-note-message">
                 I built this site on my own so anyone can read and listen to the Quran without ads or distractions.
                 If Al-Quran Hub has benefited you, please remember me and my family in your duas.
               </p>
               <p className="developer-note-dua">May Allah accept this effort. Ameen</p>
+              <Link to={FOUNDER.aboutPath} className="developer-note-about">
+                Read the full story &rarr;
+              </Link>
               <div className="developer-note-socials">
                 <a href="https://github.com/codebyheera" target="_blank" rel="noopener noreferrer"
                   className="developer-note-social-btn" aria-label="GitHub">

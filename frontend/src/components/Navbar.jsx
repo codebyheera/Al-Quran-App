@@ -6,7 +6,7 @@
 
 import { NavLink } from 'react-router-dom';
 import { useState, useRef, useEffect } from 'react';
-import { IconX, IconHome, IconBook, IconBook2, IconRosette, IconBookmark, IconWriting, IconHeart, IconClock, IconMoonStars, IconChevronDown, IconMailbox, IconUserCircle, IconChevronRight, IconSparkles, IconCategory } from '@tabler/icons-react';
+import { IconX, IconHome, IconBook, IconBook2, IconRosette, IconBookmark, IconWriting, IconHeart, IconClock, IconMoonStars, IconChevronDown, IconMailbox, IconUserCircle, IconChevronRight, IconSparkles, IconCategory, IconInfoCircle } from '@tabler/icons-react';
 import { useBookmarks } from '../context/BookmarkContext';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
@@ -79,6 +79,12 @@ function MoreDropdown({ bookmarkCount }) {
             <span className="dropdown-option-info">
               <IconHeart size={16} stroke={2} />
               <span className="dropdown-option-name">Support</span>
+            </span>
+          </NavLink>
+          <NavLink to="/about" className="dropdown-option" role="menuitem" onClick={() => setOpen(false)}>
+            <span className="dropdown-option-info">
+              <IconInfoCircle size={16} stroke={2} />
+              <span className="dropdown-option-name">About</span>
             </span>
           </NavLink>
           <NavLink to="/contact" className="dropdown-option" role="menuitem" onClick={() => setOpen(false)}>
@@ -340,6 +346,11 @@ export default function Navbar() {
           <NavLink to="/blog" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
             <IconWriting className="nav-icon" size={20} stroke={2} />
             <span className="nav-text">Blog</span>
+          </NavLink>
+
+          <NavLink to="/about" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+            <IconInfoCircle className="nav-icon" size={20} stroke={2} />
+            <span className="nav-text">About</span>
           </NavLink>
 
           <NavLink to="/support" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>

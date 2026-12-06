@@ -56,6 +56,12 @@ export const pageSeo = {
     title: 'Contact Al-Quran Hub | Feedback & Suggestions',
     description: 'Get in touch with the Al-Quran Hub team — share feedback, suggestions, or a dua. We would love to hear from you.',
   },
+  about: {
+    path: '/about',
+    title: 'About Al-Quran Hub | Our Story & Mission',
+    description:
+      'Al-Quran Hub began when YouTube ads kept cutting into a Quran recitation. Meet the founder and see why the site stays free and ad-free.',
+  },
   privacyPolicy: {
     path: '/privacy-policy',
     title: 'Privacy Policy | Al-Quran Hub',

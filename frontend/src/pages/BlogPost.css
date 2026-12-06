@@ -471,9 +471,15 @@
 }
 
 .author-name {
+  align-self: flex-start;
   font-size: 1rem;
   font-weight: 700;
   color: var(--text-primary);
+  text-decoration: none;
+  transition: var(--transition);
+}
+.author-name:hover {
+  color: var(--accent-gold);
 }
 
 .author-role {
@@ -491,13 +497,17 @@
   margin-bottom: 0;
 }
 
-.author-bio-sub {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  line-height: 1.55;
-  margin-top: 0.15rem;
-  margin-bottom: 0;
-  font-style: italic;
+.author-about-link {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+  text-decoration: none;
+}
+.author-about-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Social links */
@@ -555,5 +565,10 @@
 
   .author-socials {
     justify-content: center;
+  }
+
+  .author-name,
+  .author-about-link {
+    align-self: center;
   }
 }

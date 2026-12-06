@@ -8,6 +8,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import api from '../lib/api';
 import Breadcrumb from '../components/Breadcrumb';
+import { FOUNDER, FOUNDER_ID, PUBLISHER } from '../data/aboutSchema';
 import './BlogPost.css';
 
 /* ── Helpers ──────────────────────────────────────────────── */
@@ -85,20 +86,18 @@ function AuthorCard() {
       <img
         className="author-avatar"
         src="https://avatars.githubusercontent.com/codebyheera"
-        alt="Muhammad Subhan"
+        alt={FOUNDER.name}
         width={64}
         height={64}
         loading="lazy"
       />
       <div className="author-info">
-        <div className="author-name">Muhammad Subhan Naeem</div>
-        <div className="author-role">Founder, Al-Quran Hub</div>
-        <p className="author-bio">
-          Full-stack developer &amp; founder of Al-Quran Hub — a free, ad-free Quran platform built for the global Muslim Ummah.
-        </p>
-        <p className="author-bio-sub">
-          Mern stack developer, Building technology that serves real people.
-        </p>
+        <Link to={FOUNDER.aboutPath} className="author-name" rel="author">{FOUNDER.name}</Link>
+        <div className="author-role">{FOUNDER.jobTitle}</div>
+        <p className="author-bio">{FOUNDER.bio}</p>
+        <Link to={FOUNDER.aboutPath} className="author-about-link">
+          Why I built Al-Quran Hub &rarr;
+        </Link>
         <div className="author-socials">
           {/* GitHub */}
           <a href="https://github.com/codebyheera" target="_blank" rel="noopener noreferrer"
@@ -197,23 +196,26 @@ export default function BlogPost() {
   }
 
   /* ── JSON-LD Article Schema ── */
+  const postUrl = `https://alquranhub.org/blog/${blog.slug}`;
+  const isFounderAuthor = !blog.author || blog.author.trim().toLowerCase() === FOUNDER.name.toLowerCase();
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type':    'Article',
     headline:   blog.meta_title   || blog.title,
     description: blog.meta_description || blog.excerpt,
-    author: {
-      '@type': 'Person',
-      name: blog.author || 'Al-Quran Hub',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name:    'Al-Quran Hub',
-      url:     'https://alquranhub.org',
-    },
+    // Every post shows the founder's author card, so the author is the founder
+    // unless the post names someone else. @id + url tie it to the Person on
+    // /about and the homepage, so Google sees one author, not two.
+    author: isFounderAuthor
+      ? { '@type': 'Person', '@id': FOUNDER_ID, name: FOUNDER.name, url: `https://alquranhub.org${FOUNDER.aboutPath}` }
+      : { '@type': 'Person', name: blog.author.trim() },
+    publisher: PUBLISHER,
     datePublished: blog.created_at,
+    dateModified:  blog.updated_at || blog.created_at,
     image:         blog.cover_image || 'https://alquranhub.org/og-image.png',
-    url:           `https://alquranhub.org/blog/${blog.slug}`,
+    url:           postUrl,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl },
+    inLanguage:    'en',
   });
 
   /* ── FAQ JSON-LD Schema ── */
@@ -252,9 +254,8 @@ export default function BlogPost() {
           <meta property="og:image" content={blog.cover_image} />
         )}
         <meta property="article:published_time" content={blog.created_at} />
-        {blog.author && (
-          <meta property="article:author" content={blog.author} />
-        )}
+        <meta property="article:author" content={blog.author?.trim() || FOUNDER.name} />
+        <meta property="article:modified_time" content={blog.updated_at || blog.created_at} />
         {(blog.tags || []).map((tag) => (
           <meta key={tag} property="article:tag" content={tag} />
         ))}

@@ -26,6 +26,7 @@ const DEFAULT_QUICK_LINKS = [
   { label: 'Juz', to: '/juz' },
   { label: 'Tasbih Counter', to: '/tasbih' },
   { label: 'Prayer Times', to: '/prayer-times' },
+  { label: 'About', to: '/about' },
   { label: 'Contact', to: '/contact' },
 ];
 

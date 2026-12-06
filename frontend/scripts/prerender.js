@@ -32,6 +32,7 @@ import {
 } from '../src/data/quranTopics.js';
 import { buildSurahListSchema } from '../src/data/surahListSchema.js';
 import { buildJuzListSchema } from '../src/data/juzListSchema.js';
+import { buildAboutSchema } from '../src/data/aboutSchema.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -391,6 +392,8 @@ async function run() {
         ? buildVerseOfDaySchema(`${SITE_URL}${page.route}`, page)
       : page.route === pageSeo.surahList.path
         ? buildSurahListSchema(readCachedSurahList())
+        : page.route === pageSeo.about.path
+          ? buildAboutSchema()
         : page.route === pageSeo.juzList.path
           ? buildJuzListSchema()
           : undefined;
@@ -483,6 +486,11 @@ async function run() {
     server: { middlewareMode: true },
     appType: 'custom',
     root: path.resolve(__dirname, '..'),
+    // Prerender only uses ssrLoadModule, so the browser dependency optimizer has
+    // nothing to do here. Left on, it scans and re-bundles in the background and
+    // could reload modules mid-render: the first run after a code change
+    // sometimes failed with "Cannot read properties of null (reading 'useState')".
+    optimizeDeps: { noDiscovery: true, include: [] },
     ssr: {
       // Externalize React ecosystem so Node loads them natively (avoids CJS/ESM issues)
       external: ['react', 'react-dom', 'react-dom/server', 'react-router-dom', 'react-helmet-async', 'axios'],
@@ -698,6 +706,16 @@ async function run() {
       },
     });
   }
+
+  // /about — static text, so crawlers get the full story in the initial HTML.
+  console.log('Prerendering /about snapshot...');
+  await writeSnapshot({
+    route: pageSeo.about.path,
+    check: (html) => {
+      if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+      return html.includes('about-founder') && html.includes('about-stats') ? null : 'missing founder/stats';
+    },
+  });
 
   // Surah pages are full-App snapshots too (Navbar + SurahView + Footer), so the
   // client's first render matches them — previously only SurahView was rendered,
