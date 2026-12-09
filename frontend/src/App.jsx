@@ -23,7 +23,7 @@ const SHOW_CHAT_WIDGET = false;
 const DaroodReminderToast = lazy(() => import('./components/DaroodReminderToast'));
 const DuaPill             = lazy(() => import('./components/DuaPill'));
 // Floating dua button switch — false hides it site-wide (its code isn't even loaded).
-const SHOW_DUA_PILL = false;
+const SHOW_DUA_PILL = true;
 const LanguagePrompt      = lazy(() => import('./components/LanguagePrompt'));
 const LoginModal          = lazy(() => import('./components/LoginModal'));
 

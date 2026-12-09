@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconPray, IconX, IconArrowRight } from '@tabler/icons-react';
-import DUA_PROMPTS, { PINNED_DUA_ID, DUA_REQUESTS } from '../data/duaPrompts';
+import DUA_PROMPTS, { PINNED_DUA_ID, DUA_REQUESTS, PINNED_WITH_REQUESTS } from '../data/duaPrompts';
 import { useAudio } from '../context/AudioContext';
 import './DuaPill.css';
 
@@ -58,13 +58,13 @@ function pickPrompt() {
   const t = today();
   // Several requests can be active at once — show the next one on each visit
   // (round-robin) so every visitor sees all of them over time.
-  // The pinned (founder) dua always stays in the rotation alongside them.
+  // The pinned (founder) dua joins the rotation only if PINNED_WITH_REQUESTS.
   const pinned = PINNED_DUA_ID && DUA_PROMPTS.find((p) => p.id === PINNED_DUA_ID);
   const active = DUA_REQUESTS
     .filter((r) => r.from <= t && t <= r.until)
     .map((r) => ({ special: true, eyebrow: 'Dua Request', ...r }));
   if (active.length) {
-    const pool = pinned ? [...active, pinned] : active;
+    const pool = pinned && PINNED_WITH_REQUESTS ? [...active, pinned] : active;
     // pick once per page load (React StrictMode calls this twice in dev)
     if (reqPick === null) {
       reqPick = (Number(lsGet(REQ_IDX_KEY)) || 0) % pool.length;

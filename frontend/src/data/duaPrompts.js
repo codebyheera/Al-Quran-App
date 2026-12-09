@@ -196,37 +196,20 @@ export const PINNED_DUA_ID = 'special-subhan'; // special request (no ayah)
  */
 export const DUA_REQUESTS = [
   {
-    id: 'req-2026-11-zaheer-abbas',
-    from: '2026-11-25',
-    until: '2026-11-30',
+    id: 'req-2026-12-zaheer-abbas',
+    from: '2026-12-10',
+    until: '2026-12-16',
     title: 'A Dua for Zaheer Abbas',
-    highlight: 'Rana Muhammad Zaheer Abbas',
-    note: 'O Allah, bless the parents of Rana Muhammad Zaheer Abbas and grant them a life in which they feel proud of their sons. Accept his dua.',
-  },
-  {
-    id: 'req-2026-11-muhammad-hassan',
-    from: '2026-11-25',
-    until: '2026-11-30',
-    title: 'A Dua for Muhammad Hassan',
-    highlight: 'Muhammad Hassan',
-    note: 'O Allah, forgive Muhammad Hassan and bless him with good health, strong faith, peace and halal rizq, with success in this life and the Hereafter. Have mercy on his parents and siblings, and grant us all the ability to understand and follow the Quran. Accept his dua.',
-  },
-  {
-    id: 'req-2026-11-haris-asif',
-    from: '2026-11-21',
-    until: '2026-11-28',
-    title: 'A Dua for Haris Asif',
-    highlight: 'Haris Asif',
-    note: 'O Allah, bless the parents of Haris Asif and grant them a life in which they feel proud of their sons, Haris and Hamza. Accept his dua.',
-  },
-  {
-    id: 'req-2026-11-ammar-babbar',
-    from: '2026-11-14',
-    until: '2026-11-20',
-    title: 'A Dua for Ammar Babbar',
-    highlight: 'Ammar Babbar',
-    note: 'O Allah, grant Ammar Babbar the blessing of visiting Your House, the Holy Kaaba, with his family. Fulfil his heartfelt wish to work in Saudi Arabia and to spend the rest of his life there. Accept his dua.',
+    highlight: 'Muhammad Zaheer Abbas',
+    note: 'O Allah, keep the parents of Muhammad Zaheer Abbas happy, give them a long and healthy life full of blessings, make every difficulty easy for them, and have mercy on them in this life and the next.',
   },
 ];
+
+/**
+ * Should the pinned founder dua also rotate alongside active dua requests?
+ * false = while any request is active only the requests are shown; the
+ * founder dua comes back by itself once no request is active.
+ */
+export const PINNED_WITH_REQUESTS = false;
 
 export default DUA_PROMPTS;
