@@ -33,6 +33,7 @@ import {
 import { buildSurahListSchema } from '../src/data/surahListSchema.js';
 import { buildJuzListSchema } from '../src/data/juzListSchema.js';
 import { buildAboutSchema } from '../src/data/aboutSchema.js';
+import { BLOG_PAGE_SIZE, blogListJsonPath, blogPostJsonPath, pickRelated } from '../src/lib/blogShared.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -446,7 +447,12 @@ async function run() {
   // per-post title/description, independent of how long the client-side
   // fetch takes.
   console.log('Prerendering blog post pages...');
+  // Kept for the full snapshots of /blog and each post further down.
+  const blogPosts = [];
+  let blogListPage1 = null;
   try {
+    // Exactly what BlogArchive requests for page 1, so it can use it as-is.
+    blogListPage1 = await fetchJsonWithRetry(`${API_BASE}/api/blogs?page=1&limit=${BLOG_PAGE_SIZE}`);
     let allBlogs = [];
     let page = 1;
     while (true) {
@@ -461,6 +467,7 @@ async function run() {
     for (const b of allBlogs) {
       try {
         const full = await fetchJsonWithRetry(`${API_BASE}/api/blogs/${b.slug}`);
+        blogPosts.push(full);
         writeRoute(template, `/blog/${full.slug}`, {
           title: `${full.meta_title || full.title} | Al-Quran Hub Blog`,
           description: full.meta_description || full.excerpt || '',
@@ -475,6 +482,25 @@ async function run() {
       console.error(`❌ ${blogPrerenderFailures}/${allBlogs.length} blog posts failed to prerender.`);
       process.exit(1);
     }
+
+    // Each post's "Read next" cards (list-sized entries, not full posts), so
+    // they're in its HTML and static JSON too.
+    for (const post of blogPosts) post.related = pickRelated(allBlogs, post);
+
+    // Static JSON copies of every /blog page and post (see blogShared.js), so
+    // in-app navigation gets them from the CDN instead of waiting on the API.
+    const writeJson = (urlPath, data) => {
+      const file = path.join(distPath, decodeURIComponent(urlPath));
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(data));
+    };
+    const listPages = Math.max(1, blogListPage1.totalPages || 1);
+    writeJson(blogListJsonPath(1), blogListPage1);
+    for (let p = 2; p <= listPages; p++) {
+      writeJson(blogListJsonPath(p), await fetchJsonWithRetry(`${API_BASE}/api/blogs?page=${p}&limit=${BLOG_PAGE_SIZE}`));
+    }
+    for (const post of blogPosts) writeJson(blogPostJsonPath(post.slug), post);
+    console.log(`Wrote ${listPages} blog list + ${blogPosts.length} post JSON files to /blog-data.`);
   } catch (err) {
     console.error(`❌ Could not fetch blog list from ${API_BASE}/api/blogs: ${err.message}`);
     process.exit(1);
@@ -623,12 +649,15 @@ async function run() {
   // at `route` (lazy page preloaded first), optionally with build-time data in
   // window[globalName] (embedded as <script id=scriptId> for the client), check
   // it, and bake it into #root. Same approach as /surah above.
-  const writeSnapshot = async ({ route, pattern, globalName, scriptId, data, check }) => {
+  // withHelmet: also bake the page's own <Helmet> tags (meta, JSON-LD) into
+  // <head>, as the Surah pages do, for tags writeRoute can't know about.
+  const writeSnapshot = async ({ route, pattern, globalName, scriptId, data, check, withHelmet = false }) => {
     let appHtml = '';
+    const helmetContext = {};
     try {
       await preloadRoute[pattern || route]();
       if (globalName) globalThis.window[globalName] = data;
-      appHtml = renderAppAt(route, {});
+      appHtml = renderAppAt(route, helmetContext);
     } catch (renderErr) {
       console.error(`❌ Failed to SSR render ${route} snapshot:`, renderErr);
       await vite.close();
@@ -650,6 +679,7 @@ async function run() {
       page = page.replace('</head>', () => `  <script id="${scriptId}" type="application/json">${json}</script>\n</head>`);
     }
     page = page.replace('<div id="root"></div>', () => `<div id="root" data-prerender="snapshot">${appHtml}</div>`);
+    if (withHelmet) page = injectHelmet(page, helmetContext.helmet);
     if (!page.includes('data-prerender="snapshot"')) {
       console.error(`❌ Could not find an empty #root in dist${route}/index.html.`);
       await vite.close();
@@ -716,6 +746,41 @@ async function run() {
       return html.includes('about-founder') && html.includes('about-stats') ? null : 'missing founder/stats';
     },
   });
+
+  // /blog and every post — full snapshots like a server-rendered WordPress
+  // page: the cards / the whole article are in the initial HTML, and the data
+  // is embedded so the page shows at once instead of waiting on the API
+  // (which took 2–5 s). The pages refresh from the API in the background, so
+  // edits made since this build still show up.
+  console.log(`Prerendering /blog + ${blogPosts.length} blog post snapshots...`);
+  await writeSnapshot({
+    route: pageSeo.blogArchive.path,
+    globalName: '__PRELOADED_BLOG_LIST__',
+    scriptId: 'preloaded-blog-list',
+    data: blogListPage1,
+    check: (html) => {
+      const cards = (html.match(/class="blog-card"/g) || []).length;
+      if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+      return cards === blogListPage1.blogs.length ? null : `${cards}/${blogListPage1.blogs.length} cards`;
+    },
+  });
+  for (const post of blogPosts) {
+    await writeSnapshot({
+      route: `/blog/${post.slug}`,
+      pattern: '/blog/:slug',
+      globalName: '__PRELOADED_BLOG_POST__',
+      scriptId: 'preloaded-blog-post',
+      data: post,
+      withHelmet: true,
+      check: (html) => {
+        if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+        if (!html.includes('class="post-content"')) return 'no article body';
+        if (html.includes('post-404')) return 'rendered as not found';
+        if (post.related.length && !html.includes('post-related')) return 'no "Read next"';
+        return null;
+      },
+    });
+  }
 
   // Surah pages are full-App snapshots too (Navbar + SurahView + Footer), so the
   // client's first render matches them — previously only SurahView was rendered,

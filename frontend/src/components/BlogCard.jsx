@@ -1,76 +1,89 @@
 import { Link } from 'react-router-dom';
+import { coverSources } from '../lib/blogShared';
+import { prefetchPost } from '../lib/blogData';
 import './BlogCard.css';
 
 export function formatDate(dateStr) {
   return new Date(dateStr).toLocaleDateString('en-US', {
-    year: 'numeric', month: 'long', day: 'numeric',
+    year: 'numeric', month: 'short', day: 'numeric',
   });
 }
 
-export const CATEGORY_GRADIENTS = {
-  Tafsir:      'linear-gradient(135deg, #1a1a3e 0%, #3d2a6e 100%)',
-  Hadith:      'linear-gradient(135deg, #0a2018 0%, #1a5c3a 100%)',
-  Fiqh:        'linear-gradient(135deg, #1a2a0a 0%, #3a5c1a 100%)',
-  Seerah:      'linear-gradient(135deg, #2a1a0a 0%, #6e4a1a 100%)',
-  Spirituality:'linear-gradient(135deg, #1a0a2a 0%, #4a1a6e 100%)',
-  default:     'linear-gradient(135deg, #0f0f1a 0%, #1a2a4a 100%)',
-};
-
-export function categoryGradient(category) {
-  return CATEGORY_GRADIENTS[category] || CATEGORY_GRADIENTS.default;
-}
-
-export function optimizeCloudinaryUrl(url) {
-  if (!url || typeof url !== 'string') return url;
-  if (!url.includes('res.cloudinary.com') || url.includes('/upload/f_auto')) return url;
-  // Automatically serve WebP/AVIF, compress quality, and scale down width for cards
-  return url.replace('/upload/', '/upload/f_auto,q_auto,w_600/');
-}
+/* Cover images are 3:2. Cloudinary crops to exactly that ratio around the
+   subject (g_auto) and serves WebP/AVIF at the width the browser asks for. */
+const COVER = { widths: [400, 600, 900], fallbackWidth: 600, crop: true };
+const COVER_SIZES = '(max-width: 640px) calc(100vw - 2rem), (max-width: 1024px) 50vw, 380px';
 
 export function SkeletonCard() {
   return (
     <div className="blog-card skeleton-card" aria-hidden="true">
-      <div className="blog-card-img skeleton-block" />
+      <div className="blog-card-media skeleton-block" />
       <div className="blog-card-body">
-        <div className="skeleton-block sk-badge" />
+        <div className="skeleton-block sk-meta" />
         <div className="skeleton-block sk-title" />
+        <div className="skeleton-block sk-title short" />
+        <div className="skeleton-block sk-excerpt" />
         <div className="skeleton-block sk-excerpt" />
         <div className="skeleton-block sk-excerpt short" />
-        <div className="skeleton-block sk-date" />
+        <div className="blog-card-footer">
+          <div className="skeleton-block sk-button" />
+        </div>
       </div>
     </div>
   );
 }
 
-export function BlogCard({ blog }) {
+/**
+ * priority   — load the cover eagerly (first cards above the fold)
+ * headingTag — 'h2' on /blog, 'h3' where the section already has an h2
+ */
+export function BlogCard({ blog, priority = false, headingTag: Heading = 'h2' }) {
+  const cover = coverSources(blog.cover_image, COVER);
+  const excerpt = blog.excerpt?.trim();
+  const category = blog.category?.trim();
+  const slug = blog.slug.trim();
+  // Start loading the post as soon as a click looks likely, so it opens at once.
+  const prefetch = () => prefetchPost(slug);
+
   return (
-    <Link to={`/blog/${blog.slug}`} className="blog-card" aria-label={blog.title}>
-      {/* Cover */}
-      <div
-        className="blog-card-img"
-        style={
-          blog.cover_image
-            ? { backgroundImage: `url(${optimizeCloudinaryUrl(blog.cover_image)})` }
-            : { background: categoryGradient(blog.category) }
-        }
-      >
-        {!blog.cover_image && (
-          <span className="blog-card-img-icon">📖</span>
+    <Link
+      to={`/blog/${slug}`}
+      className="blog-card"
+      onMouseEnter={prefetch}
+      onFocus={prefetch}
+      onTouchStart={prefetch}
+    >
+      <div className="blog-card-media">
+        {cover ? (
+          <img
+            src={cover.src}
+            srcSet={cover.srcSet}
+            sizes={cover.srcSet ? COVER_SIZES : undefined}
+            width="1200"
+            height="800"
+            alt=""
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+            {...(priority ? { fetchpriority: 'high' } : {})}
+          />
+        ) : (
+          <div className="blog-card-fallback" />
         )}
-        {blog.category && (
-          <span className="blog-card-category">{blog.category}</span>
-        )}
+        {category && <span className="blog-card-category">{category}</span>}
       </div>
 
-      {/* Body */}
       <div className="blog-card-body">
-        <h2 className="blog-card-title">{blog.title}</h2>
-        {blog.excerpt && (
-          <p className="blog-card-excerpt">{blog.excerpt}</p>
-        )}
-        <div className="blog-card-meta">
-          {blog.author && <span className="blog-card-author">by {blog.author}</span>}
-          <span className="blog-card-date">{formatDate(blog.created_at)}</span>
+        <p className="blog-card-meta">
+          <time dateTime={blog.created_at}>{formatDate(blog.created_at)}</time>
+          {blog.reading_time && <span>{blog.reading_time} min read</span>}
+        </p>
+        <Heading className="blog-card-title">{blog.title.trim()}</Heading>
+        {excerpt && <p className="blog-card-excerpt">{excerpt}</p>}
+
+        <div className="blog-card-footer">
+          <span className="blog-card-button" aria-hidden="true">
+            Read Article <span className="blog-card-arrow">→</span>
+          </span>
         </div>
       </div>
     </Link>

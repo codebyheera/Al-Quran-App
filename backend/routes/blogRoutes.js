@@ -1,14 +1,28 @@
 /**
  * routes/blogRoutes.js — Blog endpoints (ESM)
- * GET /api/blogs          — paginated published blogs
+ * GET /api/blogs          — paginated published blogs (+ reading_time in minutes)
  * GET /api/blogs/:slug    — single published blog by slug
  */
 
 import express from 'express';
 import { supabase } from '../lib/supabase.js';
 import { reportError } from '../lib/reportError.js';
+import { setPublicCache } from '../lib/upstream.js';
 
 const router = express.Router();
+
+// Blog responses took 2–5 s uncached (serverless cold start + Supabase).
+// Vercel's CDN keeps a copy for 5 min and then serves it while it fetches a
+// fresh one in the background, so visitors get it in ~0.1 s and a published
+// or edited post shows up within about 5 min. Browsers keep it 1 min.
+const BLOG_CACHE = { maxAge: 60, sMaxAge: 300, swr: 86400 };
+
+/** Same estimate as BlogPost.jsx (words / 200 wpm) so card and post agree */
+function readingTime(htmlContent) {
+  if (!htmlContent) return 1;
+  const words = htmlContent.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+  return Math.max(1, Math.round(words / 200));
+}
 
 /**
  * GET /api/blogs
@@ -25,7 +39,7 @@ router.get('/', async (req, res) => {
     const { data: blogs, error, count } = await supabase
       .from('blogs')
       .select(
-        'id, title, slug, excerpt, cover_image, category, tags, author, created_at',
+        'id, title, slug, excerpt, cover_image, category, tags, author, created_at, content',
         { count: 'exact' }
       )
       .eq('is_published', true)
@@ -34,8 +48,15 @@ router.get('/', async (req, res) => {
 
     if (error) throw error;
 
+    // content is fetched only to measure it; the list response stays small
+    const list = (blogs || []).map(({ content, ...blog }) => ({
+      ...blog,
+      reading_time: readingTime(content),
+    }));
+
+    setPublicCache(res, BLOG_CACHE);
     res.json({
-      blogs:      blogs || [],
+      blogs:      list,
       total:      count  || 0,
       page,
       limit,
@@ -66,6 +87,7 @@ router.get('/:slug', async (req, res) => {
       return res.status(404).json({ error: 'Blog post not found.' });
     }
 
+    setPublicCache(res, BLOG_CACHE);
     res.json(blog);
   } catch (err) {
     await reportError(err, { route: 'GET /api/blogs/:slug', extra: { slug: req.params.slug } });

@@ -79,8 +79,10 @@ export async function cachedBuild(key, build) {
  * the CDN serves one cached copy to every origin, and a copy first cached for a
  * request without an Origin header (crawler, curl) must not lack the CORS header
  * the site needs.
+ * The defaults suit data that almost never changes (Quran text); pass shorter
+ * times for content that is edited, such as blog posts.
  */
-export function setPublicCache(res) {
+export function setPublicCache(res, { maxAge = 3600, sMaxAge = 86400, swr = 604800 } = {}) {
   res.set('Access-Control-Allow-Origin', '*');
-  res.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+  res.set('Cache-Control', `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`);
 }

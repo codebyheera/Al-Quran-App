@@ -425,10 +425,10 @@ export default function Home() {
               <h2>Newest Articles</h2>
               <Link to="/blog" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>View All →</Link>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.75rem' }}>
+            <div className="blog-grid">
               {recentBlogs.map((blog, idx) => (
                 <div key={blog.id} className={`reveal reveal-fade-up stagger-${(idx % 6) + 1} reveal-visible`}>
-                  <BlogCard blog={blog} />
+                  <BlogCard blog={blog} headingTag="h3" />
                 </div>
               ))}
             </div>
