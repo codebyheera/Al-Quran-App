@@ -146,3 +146,15 @@
   }
 }
 
+
+/* Juz links in the subtitle ("· Juz 30") */
+.sv-juz-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}
+.sv-juz-link:hover {
+  color: var(--accent-gold);
+  text-decoration-color: currentColor;
+}

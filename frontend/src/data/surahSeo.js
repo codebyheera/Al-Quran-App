@@ -242,7 +242,7 @@ export function getSurahSeo(surahNum, surah) {
   if (override) return override;
   if (!surah) return null;
   return {
-    title: `Surah ${surah.surahName} (${surah.nameTranslation}) - ${surah.arabicName} - Read Online`,
-    description: `Read and listen to Surah ${surah.surahName} (${surah.nameTranslation}). Contains ${surah.versesCount} verses. Revealed in ${surah.revelation}. Arabic text, translation and audio available.`,
+    title: `Surah ${surah.surahName} (${surah.nameTranslation}) - Arabic, English & Urdu Translation`,
+    description: `Read Surah ${surah.surahName} (${surah.nameTranslation}), Chapter ${surahNum} of the Quran: a ${surah.revelation} Surah with ${surah.versesCount} verses. Arabic text, English and Urdu translation and audio recitation, free.`,
   };
 }

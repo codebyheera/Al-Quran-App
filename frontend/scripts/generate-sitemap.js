@@ -66,29 +66,14 @@ async function main() {
 
   let sitemap = readFileSync(SITEMAP_PATH, 'utf-8');
 
-  // Inject/update lastmod for Surah pages
-  const currentDate = new Date().toISOString().slice(0, 10);
+  // No lastmod on Surah / Juz pages. This used to stamp every one of them with
+  // the build date on each deploy, whether or not the page changed — Google
+  // then learns this sitemap's lastmod can't be trusted and ignores it. Its
+  // guidance is to omit lastmod rather than send an inaccurate one. Strip any
+  // left over from earlier builds.
   sitemap = sitemap.replace(
-    /<!-- Surah Pages -->([\s\S]*?)<!-- Juz Pages/g,
-    (match, p1) => {
-      const updated = p1.replace(
-        /<url><loc>(https:\/\/alquranhub\.org\/surah\/[^<]+)<\/loc>(?:<lastmod>[^<]+<\/lastmod>)?<\/url>/g,
-        (m, loc) => `<url><loc>${loc}</loc><lastmod>${currentDate}</lastmod></url>`
-      );
-      return `<!-- Surah Pages -->${updated}<!-- Juz Pages`;
-    }
-  );
-
-  // Inject/update lastmod for Juz pages
-  sitemap = sitemap.replace(
-    /<!-- Juz Pages \(1–30\) -->([\s\S]*?)<\/urlset>/g,
-    (match, p1) => {
-      const updated = p1.replace(
-        /<url><loc>(https:\/\/alquranhub\.org\/juz\/[^<]+)<\/loc>(?:<lastmod>[^<]+<\/lastmod>)?<\/url>/g,
-        (m, loc) => `<url><loc>${loc}</loc><lastmod>${currentDate}</lastmod></url>`
-      );
-      return `<!-- Juz Pages (1–30) -->${updated}</urlset>`;
-    }
+    /(<url><loc>https:\/\/alquranhub\.org\/(?:surah|juz)\/[^<]+<\/loc>)<lastmod>[^<]+<\/lastmod>(<\/url>)/g,
+    '$1$2'
   );
 
   // Remove previously injected blog URLs so re-runs don't duplicate
@@ -104,7 +89,7 @@ async function main() {
   );
 
   writeFileSync(SITEMAP_PATH, sitemap, 'utf-8');
-  console.log(`✅ sitemap.xml updated with ${blogs.length} blog URL(s) and current lastmod dates.`);
+  console.log(`✅ sitemap.xml updated with ${blogs.length} blog URL(s).`);
 }
 
 main();

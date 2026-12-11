@@ -23,6 +23,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import { getSurahSeo } from '../src/data/surahSeo.js';
 import { getJuzSeo } from '../src/data/juzSeo.js';
+import { getJuzContent } from '../src/data/juz-content.js';
 import { pageSeo } from '../src/data/pageSeo.js';
 import { buildTasbihSchema } from '../src/data/tasbihFaqs.js';
 import { buildVerseOfDaySchema } from '../src/data/verseOfDaySeo.js';
@@ -406,6 +407,7 @@ async function run() {
     writeRoute(template, page.route, { ...page, jsonLd, robots });
   }
 
+  // Meta + lazy-chunk links here; the full snapshots are rendered further down.
   console.log('Prerendering Juz pages (1-30)...');
   for (let juzNum = 1; juzNum <= 30; juzNum++) {
     const juzSeoData = getJuzSeo(juzNum);
@@ -735,6 +737,86 @@ async function run() {
         return cards === data.entries.length ? null : `${cards}/${data.entries.length} verses`;
       },
     });
+  }
+
+  // Juz pages — full snapshots like the Surah pages. They used to be meta-only
+  // (empty #root), so crawlers saw no verses and no intro, and Google left most
+  // of them "Crawled – currently not indexed". The data is built from the
+  // committed Surah cache exactly as backend/routes/juz.js buildLocalJuz() does
+  // (Alafasy audio, which is what the cache holds), and embedded so the page
+  // shows at once without the API call.
+  console.log('Prerendering Juz snapshots (1-30)...');
+  {
+    const surahsByNumber = new Map();
+    for (const f of fs.readdirSync(cacheDir).filter((name) => name.endsWith('.json'))) {
+      const s = JSON.parse(fs.readFileSync(path.join(cacheDir, f), 'utf-8'));
+      surahsByNumber.set(s.surahNumber, s);
+    }
+    if (surahsByNumber.size !== 114) {
+      console.error(`❌ Expected 114 cached Surahs in ${cacheDir}, found ${surahsByNumber.size}.`);
+      await vite.close();
+      process.exit(1);
+    }
+
+    const juzData = Array.from({ length: 30 }, (_, i) => ({
+      juzNumber: i + 1, preloadedReciter: 'alafasy', verses: [],
+    }));
+    for (let n = 1; n <= 114; n++) {
+      const surah = surahsByNumber.get(n);
+      for (const v of surah.verses) {
+        const juz = juzData[v.juz - 1];
+        if (!juz) {
+          console.error(`❌ ${surah.surahName}:${v.number} has no valid juz (${v.juz}).`);
+          await vite.close();
+          process.exit(1);
+        }
+        juz.verses.push({
+          number:          v.number,
+          globalNumber:    v.globalNumber,
+          surahNumber:     surah.surahNumber,
+          surahName:       surah.surahName,
+          arabicSurahName: surah.arabicName,
+          arabic:          v.arabic,
+          translation:     v.translation,
+          urduTranslation: v.urduTranslation,
+          audioUrl:        v.audioUrl,
+          englishAudioUrl: v.englishAudioUrl,
+          urduAudioUrl:    v.urduAudioUrl,
+          words:           v.words,
+          indopakEnd:      v.indopakEnd,
+          juz:             v.juz,
+          page:            v.page,
+          sajda:           v.sajda,
+        });
+      }
+    }
+    const totalVerses = juzData.reduce((sum, j) => sum + j.verses.length, 0);
+    if (totalVerses !== 6236) {
+      console.error(`❌ Juz data has ${totalVerses}/6236 verses.`);
+      await vite.close();
+      process.exit(1);
+    }
+
+    for (const juz of juzData) {
+      juz.totalVerses = juz.verses.length;
+      const content = getJuzContent(juz.juzNumber);
+      await writeSnapshot({
+        route: `/juz/${juz.juzNumber}`,
+        pattern: '/juz/:id',
+        globalName: '__PRELOADED_JUZ_DATA__',
+        scriptId: 'preloaded-juz-data',
+        data: juz,
+        withHelmet: true,
+        check: (html) => {
+          const cards = (html.match(/class="verse-card /g) || []).length;
+          if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+          if (!hasArabic(html)) return 'no Arabic text';
+          if (content?.intro?.length && !html.includes('surah-intro__para')) return 'no intro';
+          if (!html.includes('href="/surah/')) return 'no Surah links';
+          return cards === juz.totalVerses ? null : `${cards}/${juz.totalVerses} verses`;
+        },
+      });
+    }
   }
 
   // /about — static text, so crawlers get the full story in the initial HTML.

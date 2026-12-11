@@ -6,7 +6,7 @@
  */
 
 import { Fragment, useEffect, useState, useRef, useMemo } from "react";
-import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import api from "../lib/api";
 import { useBookmarks } from "../context/BookmarkContext";
 import ReadingToolbar from "../components/ReadingToolbar";
@@ -35,7 +35,6 @@ import "./SurahView.css";
 export default function SurahView() {
   useReadingTimer(); // counts active time on this page toward the daily reading streak
   const { id } = useParams();
-  const navigate = useNavigate();
   const location = useLocation();
   const [surah, setSurah] = useState(() => {
     const activeReciter = (typeof localStorage !== "undefined" && localStorage.getItem('selectedReciter')) || 'alafasy';
@@ -385,6 +384,15 @@ export default function SurahView() {
 
   const surahContentData = getSurahContent(surah.surahName);
 
+  // One URL per Surah: /surah/105, /surah/al-fil and /surah/Al-Fil all render
+  // this page (shared and "Continue Reading" links use the number), so every
+  // URL signal points at the slug the prerendered page lives at.
+  const canonicalPath = `/surah/${surah.surahName}`;
+  const canonicalUrl = `https://alquranhub.org${canonicalPath}`;
+
+  // Juz this Surah falls in (Al-Baqara spans 1–3), linked under the title.
+  const surahJuz = [...new Set(verses.map((v) => v.juz).filter(Boolean))];
+
   // Both FAQ sections that render on this page (SurahIntro's + SurahFaqSection's)
   // go into ONE FAQPage node — Google expects at most one FAQPage per page.
   const schemaFaqs = [
@@ -410,16 +418,16 @@ export default function SurahView() {
         <Helmet encodeSpecialCharacters={false}>
           <title>{cleanTitle}</title>
           <meta name="description" content={cleanDescription} />
-          <link rel="canonical" href={`https://alquranhub.org/surah/${id}`} />
+          <link rel="canonical" href={canonicalUrl} />
           <meta property="og:title" content={cleanTitle} />
           <meta property="og:description" content={cleanDescription} />
-          <meta property="og:url" content={`https://alquranhub.org/surah/${id}`} />
+          <meta property="og:url" content={canonicalUrl} />
           <meta property="og:type" content="website" />
         </Helmet>
         <SurahSchema
           surah={{
             number: surahNum,
-            slug: id,
+            slug: surah.surahName,
             englishName: surah.surahName,
             englishTranslation: surah.nameTranslation,
             arabicName: surah.arabicName,
@@ -441,7 +449,7 @@ export default function SurahView() {
         <Breadcrumb schema={false} crumbs={[
           { label: 'Home', href: '/' },
           { label: 'Surahs', href: '/surah' },
-          { label: surah?.surahName || `Surah ${id}`, href: `/surah/${id}` },
+          { label: surah.surahName, href: canonicalPath },
         ]} />
 
         {/* ── Surah Header ────────────────────────────────── */}
@@ -454,6 +462,17 @@ export default function SurahView() {
             <p className="sv-subtitle text-muted">
               {surah.nameTranslation} · {surah.revelation} · {surah.versesCount}{" "}
               verses
+              {surahJuz.length > 0 && (
+                <>
+                  {" · "}
+                  {surahJuz.map((j, i) => (
+                    <Fragment key={j}>
+                      {i > 0 && ", "}
+                      <Link to={`/juz/${j}`} className="sv-juz-link">Juz {j}</Link>
+                    </Fragment>
+                  ))}
+                </>
+              )}
             </p>
           </div>
           <div className="sv-header-actions">
@@ -499,7 +518,7 @@ export default function SurahView() {
           faqs={surahContentData?.faqs}
           related={surahContentData?.related}
           surahName={surah.surahName}
-          pageUrl={`https://alquranhub.org/surah/${id}`}
+          pageUrl={canonicalUrl}
           schema={false}
         >
         {/* ── Verse list ──────────────────────────────────── */}
@@ -631,24 +650,25 @@ export default function SurahView() {
             items={faqItems}
           />
         )}
+        {/* Real links (not onClick buttons) so crawlers can follow Surah to Surah */}
         <div className="sv-nav">
-          <button
-            className="btn btn-secondary"
-            onClick={() => navigate(`/surah/${surah.prevSurahSlug}`)}
-            disabled={surah.surahNumber <= 1}
-          >
-            ← Previous Surah
-          </button>
+          {surah.surahNumber > 1 && surah.prevSurahSlug ? (
+            <Link to={`/surah/${surah.prevSurahSlug}`} className="btn btn-secondary">
+              ← Previous Surah
+            </Link>
+          ) : (
+            <button className="btn btn-secondary" disabled>← Previous Surah</button>
+          )}
           <Link to="/surah" className="btn btn-ghost">
             All Surahs
           </Link>
-          <button
-            className="btn btn-secondary"
-            onClick={() => navigate(`/surah/${surah.nextSurahSlug}`)}
-            disabled={surah.surahNumber >= 114}
-          >
-            Next Surah →
-          </button>
+          {surah.surahNumber < 114 && surah.nextSurahSlug ? (
+            <Link to={`/surah/${surah.nextSurahSlug}`} className="btn btn-secondary">
+              Next Surah →
+            </Link>
+          ) : (
+            <button className="btn btn-secondary" disabled>Next Surah →</button>
+          )}
         </div>
       </div>
     </div>

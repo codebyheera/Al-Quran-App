@@ -4,7 +4,7 @@
  */
 
 import { Fragment, useEffect, useState, useRef, useMemo } from 'react';
-import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import api from '../lib/api';
 import { useBookmarks } from '../context/BookmarkContext';
@@ -14,7 +14,7 @@ import { useQari } from '../context/QariContext';
 import Breadcrumb from '../components/Breadcrumb';
 import SurahIntro from '../components/SurahIntro';
 import { getJuzContent } from '../data/juz-content';
-import { getJuzSeo } from '../data/juzSeo';
+import { getJuzSeo, getParaName } from '../data/juzSeo';
 import { useReadingTimer } from '../hooks/useReadingTimer';
 import { useReadingProgress } from '../hooks/useReadingProgress';
 import useArabicFontSize from '../hooks/useArabicFontSize';
@@ -24,15 +24,38 @@ import VerseActions from '../components/VerseActions';
 import VerseToolbar from '../components/VerseToolbar';
 import './JuzView.css';
 
+// Build-time Juz data (scripts/prerender.js): window.__PRELOADED_JUZ_DATA__
+// during the prerender itself, then the #preloaded-juz-data script in the page.
+// Only used when it is this Juz and the visitor's reciter (the embedded audio
+// is Alafasy's) — otherwise the page fetches as usual.
+function readPreloadedJuz(juzNum) {
+  const reciter = (typeof localStorage !== 'undefined' && localStorage.getItem('selectedReciter')) || 'alafasy';
+  const matches = (data) => data?.juzNumber === juzNum && (data.preloadedReciter || 'alafasy') === reciter;
+  if (typeof window !== 'undefined' && matches(window.__PRELOADED_JUZ_DATA__)) {
+    return window.__PRELOADED_JUZ_DATA__;
+  }
+  if (typeof document !== 'undefined') {
+    const el = document.getElementById('preloaded-juz-data');
+    if (el) {
+      try {
+        const data = JSON.parse(el.textContent);
+        if (matches(data)) return data;
+      } catch (e) {
+        console.error('Error parsing preloaded Juz data', e);
+      }
+    }
+  }
+  return null;
+}
+
 export default function JuzView() {
   useReadingTimer(); // counts active time on this page toward the daily reading streak
   const { id } = useParams();
   const juzNum = parseInt(id);
-  const navigate = useNavigate();
   const location = useLocation();
 
-  const [juz, setJuz] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [juz, setJuz] = useState(() => readPreloadedJuz(juzNum));
+  const [loading, setLoading] = useState(() => !juz);
   const [error, setError] = useState(null);
 
   // Powers the homepage "Continue Reading" card — tracks which ayah the
@@ -103,9 +126,17 @@ export default function JuzView() {
   // Track currently playing word audio to prevent overlaps
   const wordAudioRef = useRef(null);
 
+  const isInitialMount = useRef(true);
+
   useEffect(() => {
     const isJuzChange = prevJuzRef.current !== juzNum;
     prevJuzRef.current = juzNum;
+
+    // Landed on a prerendered Juz with matching data: it is already on screen.
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      if (juz && juz.juzNumber === juzNum && (juz.preloadedReciter || 'alafasy') === reciter) return;
+    }
 
     if (isJuzChange || !juz) {
       setLoading(true);
@@ -338,7 +369,9 @@ export default function JuzView() {
             <div className="jv-title-row">
               <h1>Juz {juzNum}</h1>
             </div>
-            <p className="jv-subtitle text-muted">{juz.totalVerses} verses</p>
+            <p className="jv-subtitle text-muted">
+              {getParaName(juzNum) ? `Para ${juzNum} (${getParaName(juzNum)}) · ` : ''}{juz.totalVerses} verses
+            </p>
           </div>
           <button
             className={`btn jv-play-btn ${isPlaying && juz?.verses.some(v => v.surahNumber === currentVerse?.surahNumber && v.number === currentVerse?.number) ? 'btn-secondary' : 'btn-primary'}`}
@@ -498,11 +531,15 @@ export default function JuzView() {
           onClose={() => setActiveMenu(null)}
         />
 
-        {/* Prev/Next */}
+        {/* Prev/Next — real links (not onClick buttons) so crawlers can follow them */}
         <div className="sv-nav">
-          <button className="btn btn-secondary" onClick={() => navigate(`/juz/${juzNum - 1}`)} disabled={juzNum <= 1}>← Previous Juz</button>
+          {juzNum > 1
+            ? <Link to={`/juz/${juzNum - 1}`} className="btn btn-secondary">← Previous Juz</Link>
+            : <button className="btn btn-secondary" disabled>← Previous Juz</button>}
           <Link to="/juz" className="btn btn-ghost">All Juz</Link>
-          <button className="btn btn-secondary" onClick={() => navigate(`/juz/${juzNum + 1}`)} disabled={juzNum >= 30}>Next Juz →</button>
+          {juzNum < 30
+            ? <Link to={`/juz/${juzNum + 1}`} className="btn btn-secondary">Next Juz →</Link>
+            : <button className="btn btn-secondary" disabled>Next Juz →</button>}
         </div>
       </div>
 
