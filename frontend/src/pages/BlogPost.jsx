@@ -222,6 +222,9 @@ export default function BlogPost() {
       <div className="blog-post page-enter">
         <Helmet>
           <title>Article Not Found | Al-Quran Hub Blog</title>
+          {/* Unknown slugs are served the app shell with a 200 (posts published
+              after the last build must still open), so keep this out of the index. */}
+          <meta name="robots" content="noindex, follow" />
         </Helmet>
         <div className="post-shell post-404">
           <div className="post-404-icon">📭</div>

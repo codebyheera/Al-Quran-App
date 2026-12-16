@@ -45,6 +45,12 @@ const JUZ_START = [
   [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1],
 ];
 
+// Where a Juz starts: { surah: Surah object from surahIndex, verse }.
+export function getJuzStart(juzNum) {
+  const start = JUZ_START[juzNum - 1];
+  return start ? { surah: getSurah(start[0]), verse: start[1] } : null;
+}
+
 export function getParaName(juzNum) {
   return PARA_NAMES[juzNum - 1] || null;
 }

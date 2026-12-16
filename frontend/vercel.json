@@ -1,4 +1,5 @@
 {
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/app-shell.html",
@@ -93,14 +94,46 @@
       "destination": "https://alquranhub.org/:path*",
       "permanent": true
     },
-    { "source": "/surah/Al-Fatihah", "destination": "/surah/Al-Faatiha", "permanent": true },
-    { "source": "/surah/Al-Baqarah", "destination": "/surah/Al-Baqara", "permanent": true },
-    { "source": "/surah/Ya-Sin", "destination": "/surah/Yaseen", "permanent": true },
-    { "source": "/surah/Ar-Rahman", "destination": "/surah/Ar-Rahmaan", "permanent": true },
-    { "source": "/surah/Al-Waqi'ah", "destination": "/surah/Al-Waaqia", "permanent": true },
-    { "source": "/surah/Al-Waqi%27ah", "destination": "/surah/Al-Waaqia", "permanent": true },
-    { "source": "/surah/Al-Ikhlas", "destination": "/surah/Al-Ikhlaas", "permanent": true },
-    { "source": "/surah/An-Nas", "destination": "/surah/An-Naas", "permanent": true }
+    {
+      "source": "/surah/Al-Fatihah",
+      "destination": "/surah/Al-Faatiha",
+      "permanent": true
+    },
+    {
+      "source": "/surah/Al-Baqarah",
+      "destination": "/surah/Al-Baqara",
+      "permanent": true
+    },
+    {
+      "source": "/surah/Ya-Sin",
+      "destination": "/surah/Yaseen",
+      "permanent": true
+    },
+    {
+      "source": "/surah/Ar-Rahman",
+      "destination": "/surah/Ar-Rahmaan",
+      "permanent": true
+    },
+    {
+      "source": "/surah/Al-Waqi'ah",
+      "destination": "/surah/Al-Waaqia",
+      "permanent": true
+    },
+    {
+      "source": "/surah/Al-Waqi%27ah",
+      "destination": "/surah/Al-Waaqia",
+      "permanent": true
+    },
+    {
+      "source": "/surah/Al-Ikhlas",
+      "destination": "/surah/Al-Ikhlaas",
+      "permanent": true
+    },
+    {
+      "source": "/surah/An-Nas",
+      "destination": "/surah/An-Naas",
+      "permanent": true
+    }
   ],
   "rewrites": [
     {
@@ -148,7 +181,19 @@
       "destination": "/blog/:slug/index.html"
     },
     {
-      "source": "/((?!api/|\\.well-known/).*)",
+      "source": "/surah/:path*",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/juz/:path*",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/profile",
       "destination": "/app-shell.html"
     }
   ]

@@ -19,7 +19,7 @@ import Breadcrumb from '../components/Breadcrumb';
 import QiblaCompass from '../components/QiblaCompass';
 import PrayerFaqSection from '../components/PrayerFaqSection';
 import { RevealSection } from '../components/RevealSection';
-import { CITY_MAP, CITIES } from '../data/prayerCities';
+import { CITY_MAP, getCitySeo } from '../data/prayerCities';
 import api from '../lib/api';
 import './PrayerCityPage.css';
 
@@ -187,10 +187,11 @@ export default function PrayerCityPage() {
   }
 
   // ── Computed values ────────────────────────────────────────────
-  const canonicalUrl   = `https://alquranhub.org/prayer-times/${slug}`;
-  const pageTitle      = `Prayer Times in ${name} Today | Al-Quran Hub`;
-  const metaDesc       = `Accurate ${name} prayer times today — Fajr, Dhuhr, Asr, Maghrib & Isha with Qibla direction. Updated daily, Hanafi method.`;
-  const gregorianDate  = formatGregorianDate(dateInfo);
+  const canonicalUrl   = `https://alquranhub.org/prayer-times/${cityData.slug}`;
+  const { title: pageTitle, description: metaDesc } = getCitySeo(cityData);
+  // Shown once today's timings arrive. The page is prerendered at build time
+  // (scripts/prerender.js), and a date rendered then would be stale in the HTML.
+  const gregorianDate  = dateInfo ? formatGregorianDate(dateInfo) : null;
   const hijriDate      = formatHijriDate(dateInfo);
 
   const nearbyCities = (nearby || [])
@@ -240,7 +241,7 @@ export default function PrayerCityPage() {
                 Prayer Times in <span className="text-gold">{name}</span> Today
               </h1>
               <div className="pt-city-hero__dates">
-                <span className="pt-city-hero__greg">{gregorianDate}</span>
+                {gregorianDate && <span className="pt-city-hero__greg">{gregorianDate}</span>}
                 {hijriDate && (
                   <span className="pt-city-hero__hijri">
                     <span className="pt-city-hero__hijri-sep">·</span>

@@ -34,6 +34,7 @@ import {
 import { buildSurahListSchema } from '../src/data/surahListSchema.js';
 import { buildJuzListSchema } from '../src/data/juzListSchema.js';
 import { buildAboutSchema } from '../src/data/aboutSchema.js';
+import { CITIES, getCitySeo } from '../src/data/prayerCities.js';
 import { BLOG_PAGE_SIZE, blogListJsonPath, blogPostJsonPath, pickRelated } from '../src/lib/blogShared.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -407,6 +408,15 @@ async function run() {
     writeRoute(template, page.route, { ...page, jsonLd, robots });
   }
 
+  // Prayer-times city pages had no file of their own: they were served the
+  // app shell, i.e. the homepage's title and a canonical pointing at the
+  // homepage, so Google treated all of them as duplicates of "/". Meta here;
+  // the full snapshots are rendered further down.
+  console.log(`Prerendering ${CITIES.length} prayer-times city pages (meta)...`);
+  for (const city of CITIES) {
+    writeRoute(template, `/prayer-times/${city.slug}`, getCitySeo(city));
+  }
+
   // Meta + lazy-chunk links here; the full snapshots are rendered further down.
   console.log('Prerendering Juz pages (1-30)...');
   for (let juzNum = 1; juzNum <= 30; juzNum++) {
@@ -531,7 +541,7 @@ async function run() {
   const { BookmarkProvider } = await vite.ssrLoadModule('/src/context/BookmarkContext.jsx');
   const { AudioProvider } = await vite.ssrLoadModule('/src/context/AudioContext.jsx');
   const { QariProvider } = await vite.ssrLoadModule('/src/context/QariContext.jsx');
-  const { default: App, preloadRoute, findRoute } = await vite.ssrLoadModule('/src/App.jsx');
+  const { default: App, preloadRoute, findRoute, getRoutePreload } = await vite.ssrLoadModule('/src/App.jsx');
 
   console.log('Linking lazy page chunks into prerendered routes...');
   for (const route of writtenRoutes) {
@@ -584,10 +594,18 @@ async function run() {
     }
     const indexPath = path.join(distPath, 'index.html');
     const shellHtml = fs.readFileSync(indexPath, 'utf-8');
-    // Empty-root copy for vercel.json's SPA catch-all rewrite — routes without
-    // their own prerendered file (e.g. /prayer-times/:city, 404s) must not
-    // flash the homepage snapshot or serve it to crawlers.
-    fs.writeFileSync(path.join(distPath, 'app-shell.html'), shellHtml);
+    // Empty-root copy for vercel.json's app-shell rewrites — routes without
+    // their own prerendered file (other spellings of /surah/…, posts published
+    // after this build, /profile) must not flash the homepage snapshot or serve
+    // it to crawlers. Without the homepage's canonical, too: each page's own
+    // <Helmet> sets the right one, and until then none beats one pointing at "/".
+    const appShellHtml = shellHtml.replace(/\s*<link\s+(?:data-rh="true"\s+)?rel="canonical"[^>]*\/>/, '');
+    if (appShellHtml.includes('rel="canonical"')) {
+      console.error('❌ Could not remove the homepage canonical from app-shell.html.');
+      await vite.close();
+      process.exit(1);
+    }
+    fs.writeFileSync(path.join(distPath, 'app-shell.html'), appShellHtml);
     // Home's JSON-LD (WebSite/Organization/WebPage/Person) lives in its <Helmet>,
     // so bake those script tags into the initial HTML for crawlers. Title/meta/
     // canonical are already set by injectMeta above. Helmet renders them with
@@ -602,6 +620,46 @@ async function run() {
       .replace('</head>', () => `  ${homeScriptHtml}\n</head>`)
       .replace('<div id="root"></div>', () => `<div id="root" data-prerender="snapshot">${homeAppHtml}</div>`);
     fs.writeFileSync(indexPath, indexHtml);
+
+    // dist/404.html — Vercel serves it, with a real 404 status, for every URL
+    // that matches no file and no rewrite. It used to be a bare "404" page, and
+    // unknown URLs got the app shell with a 200 instead (soft 404s). Now it is
+    // the site's own Not Found page (Navbar, links back into the site, Footer),
+    // marked noindex and without a canonical.
+    console.log('Prerendering 404 page...');
+    const notFoundPath = '/404';
+    await getRoutePreload(notFoundPath)();
+    let notFoundAppHtml = '';
+    try {
+      notFoundAppHtml = renderAppAt(notFoundPath, {});
+    } catch (renderErr) {
+      console.error('❌ Failed to SSR render the 404 page:', renderErr);
+      await vite.close();
+      process.exit(1);
+    }
+    // The pill showing the requested path would read "/404" until the JS runs;
+    // the client renders it with the real path.
+    notFoundAppHtml = notFoundAppHtml.replace(/<div class="not-found-url-pill"[^>]*>[\s\S]*?<\/div>/, '');
+    if (!notFoundAppHtml.includes('not-found-code')) {
+      console.error('❌ 404 snapshot is missing the Not Found page — refusing to ship it.');
+      await vite.close();
+      process.exit(1);
+    }
+    const notFoundHtml = injectMeta(appShellHtml, {
+      title: '404 — Page Not Found | Al-Quran Hub',
+      description: "The page you're looking for doesn't exist. Read the Quran, find prayer times or browse all 114 Surahs on Al-Quran Hub.",
+      url: SITE_URL,
+      robots: 'noindex, follow',
+    })
+      .replace(/\s*<link\s+(?:data-rh="true"\s+)?rel="canonical"[^>]*\/>/, '')
+      .replace('</head>', () => `  ${lazyPageHeadLinks(manifest, 'src/pages/NotFound.jsx', template)}\n</head>`)
+      .replace('<div id="root"></div>', () => `<div id="root" data-prerender="snapshot">${notFoundAppHtml}</div>`);
+    if (notFoundHtml.includes('rel="canonical"') || !notFoundHtml.includes('noindex')) {
+      console.error('❌ 404 page must be noindex and have no canonical.');
+      await vite.close();
+      process.exit(1);
+    }
+    fs.writeFileSync(path.join(distPath, '404.html'), notFoundHtml);
   }
 
   // /surah snapshot — same approach as the homepage, so the intro text and all
@@ -828,6 +886,57 @@ async function run() {
       return html.includes('about-founder') && html.includes('about-stats') ? null : 'missing founder/stats';
     },
   });
+
+  // Pages that used to ship meta only (empty #root): crawlers got a title and
+  // no content — /tasbih even had FAQPage schema with no visible FAQ, which
+  // Google's structured-data guidelines don't allow. Full snapshots now.
+  console.log('Prerendering /juz, /tasbih, /durood-sharif, /support, /contact snapshots...');
+  const hasText = (...needles) => (html) => {
+    if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+    const missing = needles.find((n) => !html.includes(n));
+    return missing ? `missing "${missing}"` : null;
+  };
+  await writeSnapshot({
+    route: pageSeo.juzList.path,
+    check: (html) => {
+      const cards = (html.match(/class="juz-card /g) || []).length;
+      if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+      return cards === 30 ? null : `${cards}/30 Juz cards`;
+    },
+  });
+  await writeSnapshot({ route: '/tasbih', check: hasText('What is a Tasbih Counter?', 'Frequently Asked Questions') });
+  await writeSnapshot({
+    route: '/durood-sharif',
+    check: (html) => hasText('Continue Your Worship')(html) || (hasArabic(html) ? null : 'no Arabic text'),
+  });
+  await writeSnapshot({ route: '/support', check: hasText('Send Your Donation') });
+  await writeSnapshot({ route: '/contact', check: hasText('Send Us a Message') });
+
+  // Prayer times: the hub and one page per city. Timings are not baked in —
+  // they change every day and the HTML is only rebuilt on deploy, so the
+  // snapshots carry the city's heading, Qibla, nearby cities and FAQ, and the
+  // browser fills in today's times.
+  console.log(`Prerendering /prayer-times + ${CITIES.length} city snapshots...`);
+  await writeSnapshot({
+    route: pageSeo.prayerTimesHub.path,
+    check: (html) => {
+      const cards = (html.match(/class="pt-hub-city-card /g) || []).length;
+      if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+      return cards === CITIES.length ? null : `${cards}/${CITIES.length} city cards`;
+    },
+  });
+  for (const city of CITIES) {
+    await writeSnapshot({
+      route: `/prayer-times/${city.slug}`,
+      pattern: '/prayer-times/:city',
+      withHelmet: true,
+      check: (html) => {
+        const problem = hasText('pt-city-qibla', 'pt-faq', 'pt-city-nearby')(html);
+        if (problem) return problem;
+        return new RegExp(`<h1[^>]*>[\\s\\S]*?${city.name}[\\s\\S]*?</h1>`).test(html) ? null : 'H1 without the city name';
+      },
+    });
+  }
 
   // /blog and every post — full snapshots like a server-rendered WordPress
   // page: the cards / the whole article are in the initial HTML, and the data

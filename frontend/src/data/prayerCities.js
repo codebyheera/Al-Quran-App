@@ -103,6 +103,19 @@ export const CITIES = [
 /** Lookup by slug — O(1) via Map */
 export const CITY_MAP = new Map(CITIES.map((c) => [c.slug, c]));
 
+/**
+ * Title + description of /prayer-times/<slug>. Shared by PrayerCityPage.jsx
+ * (runtime <Helmet>) and scripts/prerender.js (static HTML), so both match.
+ * Titles stay under 60 characters; "Namaz Timings" is how most people in
+ * Pakistan search for them.
+ */
+export function getCitySeo(city) {
+  return {
+    title: `${city.name} Prayer Times Today – Namaz Timings | Al-Quran Hub`,
+    description: `Today's prayer times in ${city.name}: Fajr, Dhuhr, Asr, Maghrib & Isha namaz timings, with Qibla direction and a monthly timetable. Hanafi method.`,
+  };
+}
+
 /** Kaaba coordinates (Masjid al-Haram, Mecca) */
 export const KAABA = { lat: 21.4225, lng: 39.8262 };
 
