@@ -5,6 +5,7 @@ import { Helmet } from 'react-helmet-async';
 import ScrollToTop from './components/ScrollToTop';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import RouteErrorBoundary, { QuietBoundary } from './components/RouteErrorBoundary';
 import { useAudio } from './context/AudioContext';
 import { useBookmarks } from './context/BookmarkContext';
 import { useAuth } from './context/AuthContext';
@@ -35,10 +36,16 @@ import Home from './pages/Home';
 // landing page before the first render (and prerender.js before the build-time
 // render), and App prefetches common pages when idle, so <PageLoader /> only
 // shows for a page that genuinely hasn't downloaded yet.
+//
+// A failed download (flaky connection) is forgotten, so an idle prefetch that
+// failed doesn't break the page later: the next load() downloads it again.
 function lazyWithPreload(factory) {
   let loaded = null;
   let promise = null;
-  const load = () => (promise ||= factory().then((mod) => { loaded = mod; return mod; }));
+  const load = () => (promise ||= factory().then(
+    (mod) => { loaded = mod; return mod; },
+    (err) => { promise = null; throw err; },
+  ));
   const LazyPage = lazy(load);
   // Chosen once per mount: switching from LazyPage to the loaded component
   // mid-life (e.g. after an idle prefetch) would remount the page and lose its state.
@@ -119,6 +126,14 @@ export function getRoutePreload(pathname) {
 // renders instantly instead of showing <PageLoader />.
 const PREFETCH_PAGES = [SurahList, SurahView, JuzList, JuzView, TasbihPage, PrayerTimesHub, BlogArchive, BookmarksPage];
 
+// A lazy, optional widget (player, chat, popups): renders nothing while its
+// code downloads, and nothing if that download or the widget itself fails.
+const OptionalWidget = ({ children }) => (
+  <QuietBoundary>
+    <Suspense fallback={null}>{children}</Suspense>
+  </QuietBoundary>
+);
+
 // ── Lightweight loader ───────────────────────────────────────────────────────
 // Same spinner as the pages' own loading states, in the active theme's colors;
 // fades in after a short delay (see .page-loader) so a quick load shows nothing.
@@ -188,15 +203,17 @@ export default function App() {
 
       <main>
         {/* Suspense wraps only the routes — Navbar/Footer load instantly */}
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            {ROUTES.map(({ path, Page }) => (
-              <Route key={path} path={path} element={<Page />} />
-            ))}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+        <RouteErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              {ROUTES.map(({ path, Page }) => (
+                <Route key={path} path={path} element={<Page />} />
+              ))}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       {/* Global toast notification */}
@@ -204,52 +221,52 @@ export default function App() {
 
       {/* Persistent bottom audio player */}
       <Footer />
-      <Suspense fallback={null}>
+      <OptionalWidget>
         <BottomPlayer />
-      </Suspense>
+      </OptionalWidget>
 
       {/* Optional login dialog — its code only downloads when opened */}
       {loginOpen && (
-        <Suspense fallback={null}>
+        <OptionalWidget>
           <LoginModal />
-        </Suspense>
+        </OptionalWidget>
       )}
 
       {/* Global Support Popup */}
-      <Suspense fallback={null}>
+      <OptionalWidget>
         <SupportPopup />
-      </Suspense>
+      </OptionalWidget>
 
       {/* Floating back-to-top arrow — site-wide, appears past 300px of scroll */}
 
       {/* First-visit translation language prompt — desktop only, dismissible */}
-      <Suspense fallback={null}>
+      <OptionalWidget>
         <LanguagePrompt />
-      </Suspense>
+      </OptionalWidget>
 
       {/* Push notification permission banner */}
-      <Suspense fallback={null}>
+      <OptionalWidget>
         <NotificationBanner />
-      </Suspense>
+      </OptionalWidget>
 
       {/* Global AI chat assistant */}
       {SHOW_CHAT_WIDGET && (
-        <Suspense fallback={null}>
+        <OptionalWidget>
           <ChatWidget currentSurahSlug={currentSurahSlug} />
-        </Suspense>
+        </OptionalWidget>
       )}
 
       {/* Daily Durood reminder toast — delayed, dismissible, site-wide */}
-      <Suspense fallback={null}>
+      <OptionalWidget>
         <DaroodReminderToast />
-      </Suspense>
+      </OptionalWidget>
 
       {/* Floating, draggable dua button — tap to open the dua card, frontend-only.
           Hidden for now: set SHOW_DUA_PILL to true to bring it back. */}
       {SHOW_DUA_PILL && (
-        <Suspense fallback={null}>
+        <OptionalWidget>
           <DuaPill />
-        </Suspense>
+        </OptionalWidget>
       )}
     </div>
   );

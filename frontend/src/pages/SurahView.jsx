@@ -6,8 +6,10 @@
  */
 
 import { Fragment, useEffect, useState, useRef, useMemo } from "react";
-import { useParams, Link, useLocation } from "react-router-dom";
+import { useParams, Link, useLocation, Navigate } from "react-router-dom";
 import api from "../lib/api";
+import { resolveSurahSlug } from "../lib/surahSlug";
+import NotFound from "./NotFound";
 import { useBookmarks } from "../context/BookmarkContext";
 import ReadingToolbar from "../components/ReadingToolbar";
 import { useAudio } from "../context/AudioContext";
@@ -32,7 +34,22 @@ import VerseToolbar from "../components/VerseToolbar";
 import { scrollToVerse } from "../lib/scrollToVerse";
 import "./SurahView.css";
 
+// /surah/:id accepts any spelling of a Surah (old links and Google results
+// use /surah/Ar-Rahman, /surah/Ya-Sin, /surah/55 …) and sends it to the
+// canonical URL (/surah/Ar-Rahmaan), keeping the #verse hash. A name that
+// matches no Surah gets the 404 page instead of a failed API call.
 export default function SurahView() {
+  const { id } = useParams();
+  const location = useLocation();
+  const slug = resolveSurahSlug(id);
+  if (!slug) return <NotFound />;
+  if (slug !== id) {
+    return <Navigate replace to={{ pathname: `/surah/${slug}`, search: location.search, hash: location.hash }} />;
+  }
+  return <SurahReader />;
+}
+
+function SurahReader() {
   useReadingTimer(); // counts active time on this page toward the daily reading streak
   const { id } = useParams();
   const location = useLocation();
@@ -62,6 +79,8 @@ export default function SurahView() {
   });
   const [loading, setLoading] = useState(!surah);
   const [error, setError] = useState(null);
+  // Bumped by the "Try again" button to rerun the fetch effect.
+  const [retryCount, setRetryCount] = useState(0);
 
   // We'll use the ID from the URL for the API call,
   // and use surah.surahNumber for numeric logic once loaded.
@@ -161,7 +180,12 @@ export default function SurahView() {
     // A new Surah shows the loader and stops recitation. A reciter change on
     // the same Surah refetches quietly in the background instead: the page
     // stays as it is and the current ayah keeps playing.
-    const isReload = isIdChange || !surah;
+    // After a failed load (or a reciter change while a new Surah was still
+    // loading) the previous Surah may still be in state: only a loaded copy
+    // of *this* Surah allows the quiet background refetch.
+    const showsThisSurah = !!surah && !error &&
+      (String(surah.surahNumber) === id || surah.surahName.toLowerCase() === id.toLowerCase());
+    const isReload = isIdChange || !showsThisSurah;
     if (isReload) {
       setLoading(true);
       setError(null);
@@ -176,20 +200,14 @@ export default function SurahView() {
       wordAudioRef.current = null;
     }
 
-    const fetchWithRetry = async (url, retries = 3, delay = 1000) => {
-      for (let i = 0; i < retries; i++) {
-        try {
-          return await api.get(url);
-        } catch (err) {
-          if (i === retries - 1) throw err;
-          await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, i)));
-        }
-      }
-    };
-
-    fetchWithRetry(`/api/surah/${id}?reciter=${reciter}`)
+    // lib/api.js already times out and retries network failures. Leaving the
+    // page or switching Surah/reciter cancels this request, so a slow answer
+    // for an earlier Surah can never replace the one now open.
+    const controller = new AbortController();
+    api.get(`/api/surah/${id}?reciter=${reciter}`, { signal: controller.signal })
       .then(({ data }) => {
         setSurah(data);
+        setError(null);
         setLoading(false);
         if (isIdChange && !location.hash) {
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -199,12 +217,14 @@ export default function SurahView() {
         if (!isIdChange) syncPlaylist(data, audioLanguage);
       })
       .catch((err) => {
+        if (controller.signal.aborted) return;
         console.error("Failed to load Surah:", err);
         // A failed background refresh keeps the page that is already shown.
-        if (isReload) setError("Failed to load Surah.");
+        if (isReload) setError("Couldn't load this Surah. Please check your connection and try again.");
         setLoading(false);
       });
-  }, [id, reciter]);
+    return () => controller.abort();
+  }, [id, reciter, retryCount]);
 
   // Recitation language: every verse already carries its Arabic, English and
   // Urdu audio, so nothing is refetched — only the playing playlist is
@@ -362,6 +382,9 @@ export default function SurahView() {
           <link rel="canonical" href={`https://alquranhub.org/surah/${id}`} />
         </Helmet>
         <p style={{ color: "var(--error)" }}>{error}</p>
+        <button type="button" className="btn btn-primary" onClick={() => setRetryCount((n) => n + 1)}>
+          Try again
+        </button>
       </div>
     );
 

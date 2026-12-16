@@ -218,6 +218,10 @@ export default function ChatWidget({ currentSurahSlug = null }) {
         message: trimmed,
         currentSurahSlug: currentSurahSlug || undefined,
         history,
+      }, {
+        // An answer that falls back to web search can take a while; the
+        // shared 25s API timeout would cut it off.
+        timeout: 60000,
       });
 
       setMessages((prev) => [

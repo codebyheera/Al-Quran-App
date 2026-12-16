@@ -172,13 +172,42 @@ Object.keys(englishNamesToIds).forEach(key => {
   normalizedSurahMapping[norm] = englishNamesToIds[key];
 });
 
+// Step 3: looser keys for other spellings in old links and search results
+// (Ar-Rahman, Ya-Sin, Al-Waqi'ah, An-Nas, Al-Fatihah …): doubled letters,
+// "ee"/"oo" and a final "h" are ignored, and the leading article is optional.
+// A key that fits more than one Surah is dropped. Keep looseKey() in step
+// with frontend/src/lib/surahSlug.js.
+const ARTICLE = /^(al|an|ar|as|at|ad|adh|az|ash)[-\s_]+/i;
+
+function looseKey(text) {
+  return String(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/ee/g, 'i')
+    .replace(/oo/g, 'u')
+    .replace(/(.)\1+/g, '$1')
+    .replace(/(.{3,})h$/, '$1');
+}
+
+const looseCandidates = new Map(); // key → Set of Surah numbers
+for (const [name, id] of [...Object.entries(surahMapping), ...Object.entries(englishNamesToIds)]) {
+  for (const key of [looseKey(name), looseKey(name.replace(ARTICLE, ''))]) {
+    if (!looseCandidates.has(key)) looseCandidates.set(key, new Set());
+    looseCandidates.get(key).add(id);
+  }
+}
+const looseSurahMapping = {};
+for (const [key, ids] of looseCandidates) {
+  if (ids.size === 1) looseSurahMapping[key] = [...ids][0];
+}
+
 export function getSurahId(slugOrId) {
   if (!slugOrId) return null;
-  
+
   // 1. If it's already a number, return it
   const num = parseInt(slugOrId);
   if (!isNaN(num)) return num;
-  
+
   // 2. Decode URI component (e.g. %27 -> ')
   let decoded;
   try {
@@ -186,13 +215,19 @@ export function getSurahId(slugOrId) {
   } catch (e) {
     decoded = slugOrId;
   }
-  
+  decoded = decoded.replace(/^surah[-\s_]+(?=.)/i, ''); // "surah-yasin"
+
   // 3. Try exact EnglishName match
   if (englishNamesToIds[decoded]) return englishNamesToIds[decoded];
-  
+
   // 4. Try normalized match (removes dashes, quotes, spaces, etc.)
   const normalized = decoded.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return normalizedSurahMapping[normalized] || null;
+  if (normalizedSurahMapping[normalized]) return normalizedSurahMapping[normalized];
+
+  // 5. Loose match for other spellings
+  return looseSurahMapping[looseKey(decoded)]
+    || looseSurahMapping[looseKey(decoded.replace(ARTICLE, ''))]
+    || null;
 }
 
 export function getSurahSlug(id) {

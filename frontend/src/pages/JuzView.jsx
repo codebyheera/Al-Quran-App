@@ -4,9 +4,10 @@
  */
 
 import { Fragment, useEffect, useState, useRef, useMemo } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
+import { useParams, Link, useLocation, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import api from '../lib/api';
+import NotFound from './NotFound';
 import { useBookmarks } from '../context/BookmarkContext';
 import ReadingToolbar from '../components/ReadingToolbar';
 import { useAudio } from '../context/AudioContext';
@@ -48,15 +49,30 @@ function readPreloadedJuz(juzNum) {
   return null;
 }
 
+// /juz/:id is /juz/1 … /juz/30. Other forms that carry the number
+// (/juz/01, /juz/para-5, /juz/juz-30) go to that URL, keeping the #verse
+// hash; anything else gets the 404 page instead of a failed API call.
 export default function JuzView() {
-  useReadingTimer(); // counts active time on this page toward the daily reading streak
   const { id } = useParams();
-  const juzNum = parseInt(id);
+  const location = useLocation();
+  const digits = String(id).match(/\d+/);
+  const juzNum = digits ? Number(digits[0]) : NaN;
+  if (!(juzNum >= 1 && juzNum <= 30)) return <NotFound />;
+  if (String(juzNum) !== id) {
+    return <Navigate replace to={{ pathname: `/juz/${juzNum}`, search: location.search, hash: location.hash }} />;
+  }
+  return <JuzReader juzNum={juzNum} />;
+}
+
+function JuzReader({ juzNum }) {
+  useReadingTimer(); // counts active time on this page toward the daily reading streak
   const location = useLocation();
 
   const [juz, setJuz] = useState(() => readPreloadedJuz(juzNum));
   const [loading, setLoading] = useState(() => !juz);
   const [error, setError] = useState(null);
+  // Bumped by the "Try again" button to rerun the fetch effect.
+  const [retryCount, setRetryCount] = useState(0);
 
   // Powers the homepage "Continue Reading" card — tracks which ayah the
   // user is currently viewing and saves it as their last reading position.
@@ -138,7 +154,11 @@ export default function JuzView() {
       if (juz && juz.juzNumber === juzNum && (juz.preloadedReciter || 'alafasy') === reciter) return;
     }
 
-    if (isJuzChange || !juz) {
+    // A reciter change on the same Juz refetches quietly (no loader, audio
+    // keeps playing); a new Juz, or one that failed or hasn't loaded yet,
+    // shows the loader.
+    const isReload = isJuzChange || !juz || juz.juzNumber !== juzNum || !!error;
+    if (isReload) {
       setLoading(true);
       setError(null);
       stop(); // Stop audio only on juz change
@@ -149,21 +169,26 @@ export default function JuzView() {
       wordAudioRef.current.pause();
       wordAudioRef.current = null;
     }
-    
-    // A reciter change on the same Juz refetches quietly (no loader, audio
-    // keeps playing); only a new Juz shows the loader.
-    const isReload = isJuzChange || !juz;
-    api.get(`/api/juz/${juzNum}?reciter=${reciter}`)
+
+    // lib/api.js already times out and retries network failures. Leaving the
+    // page or switching Juz/reciter cancels this request, so a slow answer for
+    // an earlier Juz can never replace the one now open.
+    const controller = new AbortController();
+    api.get(`/api/juz/${juzNum}?reciter=${reciter}`, { signal: controller.signal })
       .then(({ data }) => {
         setJuz(data);
+        setError(null);
         setLoading(false);
         if (!isJuzChange) syncPlaylist(data, audioLanguage);
       })
-      .catch(() => {
-        if (isReload) setError('Failed to load Juz.');
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('Failed to load Juz:', err);
+        if (isReload) setError("Couldn't load this Juz. Please check your connection and try again.");
         setLoading(false);
       });
-  }, [juzNum, reciter]);
+    return () => controller.abort();
+  }, [juzNum, reciter, retryCount]);
 
   // Recitation language: every verse already has its Arabic, English and Urdu
   // audio, so nothing is refetched — only the playing playlist is updated.
@@ -287,6 +312,9 @@ export default function JuzView() {
         <link rel="canonical" href={`https://alquranhub.org/juz/${juzNum}`} />
       </Helmet>
       <p style={{ color: 'var(--error)' }}>{error}</p>
+      <button type="button" className="btn btn-primary" onClick={() => setRetryCount((n) => n + 1)}>
+        Try again
+      </button>
     </div>
   );
 
