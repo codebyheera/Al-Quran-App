@@ -27,6 +27,7 @@ import { getJuzContent } from '../src/data/juz-content.js';
 import { pageSeo } from '../src/data/pageSeo.js';
 import { buildTasbihSchema } from '../src/data/tasbihFaqs.js';
 import { buildVerseOfDaySchema } from '../src/data/verseOfDaySeo.js';
+import { buildAskSchema } from '../src/data/askNoorSeo.js';
 import { VOTD_LIST, votdIndexForDate } from '../src/data/verseOfDay.js';
 import {
   QURAN_TOPICS, TOPICS_HUB_SEO, topicPath, buildTopicsHubSchema, buildTopicSchema,
@@ -393,6 +394,8 @@ async function run() {
       ? buildTasbihSchema(`${SITE_URL}${page.route}`, page)
       : page.route === pageSeo.verseOfDay.path
         ? buildVerseOfDaySchema(`${SITE_URL}${page.route}`, page)
+      : page.route === pageSeo.ask.path
+        ? buildAskSchema(`${SITE_URL}${page.route}`, page)
       : page.route === pageSeo.surahList.path
         ? buildSurahListSchema(readCachedSurahList())
         : page.route === pageSeo.about.path
@@ -911,6 +914,14 @@ async function run() {
   });
   await writeSnapshot({ route: '/support', check: hasText('Send Your Donation') });
   await writeSnapshot({ route: '/contact', check: hasText('Send Us a Message') });
+
+  // /islamic-ai-chatbot (Ask Noor) — the chat itself only works in the browser, but its intro, starter
+  // questions, "How Noor answers" and FAQ are static: crawlers get all of it.
+  console.log('Prerendering /islamic-ai-chatbot snapshot...');
+  await writeSnapshot({
+    route: pageSeo.ask.path,
+    check: hasText('Ask <span class="text-gold">Noor</span>', 'How Noor answers your questions', 'Frequently Asked Questions', 'ask-chip'),
+  });
 
   // Prayer times: the hub and one page per city. Timings are not baked in —
   // they change every day and the HTML is only rebuilt on deploy, so the

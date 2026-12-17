@@ -88,6 +88,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import prayerTimesRoutes  from './routes/prayerTimes.js';
 import audioProxyRoutes   from './routes/audioProxy.js';
 import chatRoutes         from './routes/chat.js';
+import askRoutes          from './routes/ask.js';
 
 app.use('/api/surah',         surahRoutes);
 app.use('/api/juz',           juzRoutes);
@@ -98,6 +99,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/prayer-times',  prayerTimesRoutes);
 app.use('/api/audio-proxy',   audioProxyLimiter, audioProxyRoutes);
 app.use('/api/chat',          chatLimiter, chatRoutes);
+// Ask Noor: its limit is per visitor per day (lib/askQuota.js), not per IP.
+app.use('/api/ask',           askRoutes);
 
 // Health-check
 app.get('/', (_req, res) => {

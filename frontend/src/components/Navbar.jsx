@@ -6,7 +6,7 @@
 
 import { NavLink } from 'react-router-dom';
 import { useState, useRef, useEffect } from 'react';
-import { IconX, IconHome, IconBook, IconBook2, IconRosette, IconBookmark, IconWriting, IconHeart, IconClock, IconMoonStars, IconChevronDown, IconMailbox, IconUserCircle, IconChevronRight, IconSparkles, IconCategory, IconInfoCircle } from '@tabler/icons-react';
+import { IconX, IconHome, IconBook, IconBook2, IconRosette, IconBookmark, IconWriting, IconHeart, IconClock, IconMoonStars, IconChevronDown, IconMailbox, IconUserCircle, IconChevronRight, IconSparkles, IconCategory, IconInfoCircle, IconMessageQuestion } from '@tabler/icons-react';
 import { useBookmarks } from '../context/BookmarkContext';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
@@ -188,6 +188,7 @@ export default function Navbar() {
             <NavLink to="/" end className={({ isActive }) => 'navbar-link' + (isActive ? ' active' : '')}>Home</NavLink>
             <NavLink to="/surah" className={({ isActive }) => 'navbar-link' + (isActive ? ' active' : '')}>Surahs</NavLink>
             <NavLink to="/juz" className={({ isActive }) => 'navbar-link' + (isActive ? ' active' : '')}>Juz</NavLink>
+            <NavLink to="/islamic-ai-chatbot" className={({ isActive }) => 'navbar-link' + (isActive ? ' active' : '')}>Ask Noor</NavLink>
             <NavLink to="/tasbih" className={({ isActive }) => 'navbar-link' + (isActive ? ' active' : '')}>Tasbih</NavLink>
             <NavLink to="/prayer-times" className={({ isActive }) => 'navbar-link' + (isActive ? ' active' : '')}>Prayer Times</NavLink>
             <NavLink to="/blog" className={({ isActive }) => 'navbar-link' + (isActive ? ' active' : '')}>Blog</NavLink>
@@ -310,6 +311,11 @@ export default function Navbar() {
           <NavLink to="/juz" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
             <IconBook2 className="nav-icon" size={20} stroke={2} />
             <span className="nav-text">Juz</span>
+          </NavLink>
+
+          <NavLink to="/islamic-ai-chatbot" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>
+            <IconMessageQuestion className="nav-icon" size={20} stroke={2} />
+            <span className="nav-text">Ask Noor (AI)</span>
           </NavLink>
 
           <NavLink to="/tasbih" className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`} onClick={closeSidebar}>

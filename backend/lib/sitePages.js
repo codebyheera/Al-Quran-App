@@ -49,6 +49,7 @@ const STATIC_PAGES = [
   { path: '/tasbih', label: 'Tasbih Counter', crawlable: true, changefreq: 'monthly', priority: '0.8' },
   { path: '/durood-sharif', label: 'Durood Sharif', crawlable: true, changefreq: 'monthly', priority: '0.8' },
   { path: '/verse-of-the-day', label: 'Verse of the Day', crawlable: true, changefreq: 'daily', priority: '0.8' },
+  { path: '/islamic-ai-chatbot', label: 'Ask Noor – Islamic AI Chatbot', crawlable: true, changefreq: 'monthly', priority: '0.8' },
   { path: '/prayer-times', label: 'Prayer Times', crawlable: true, changefreq: 'daily', priority: '0.9' },
   { path: '/blog', label: 'Blog', crawlable: true, changefreq: 'weekly', priority: '0.8' },
   { path: '/support', label: 'Support / Donate', crawlable: true, changefreq: 'monthly', priority: '0.5' },

@@ -1,63 +1,203 @@
 /**
- * lib/groqClient.js — Reusable Groq chat-completion client (ESM)
+ * lib/groqClient.js — Reusable chat-completion client with failover (ESM)
  *
- * Thin wrapper around Groq's OpenAI-compatible REST API
- * (https://api.groq.com/openai/v1/chat/completions). Any feature that needs
- * an LLM call (chatbot, blog summaries, etc.) should go through this module
- * instead of hitting the API directly, so the key handling, timeout, and
- * error shape stay consistent across the app.
+ * Every LLM call in the app (Ask Noor, the chatbot, …) goes through
+ * getChatCompletion(), so key handling, timeouts and failover live in one place.
  *
- * Requires GROQ_API_KEY in the environment (see backend/.env.example).
- * GROQ_API_KEY_BACKUP is optional — if the primary key's request fails
- * (rate limit, quota, auth, transient 5xx), it's retried once on the
- * backup key before giving up.
- * Model defaults to GROQ_MODEL if set — check console.groq.com/docs/models
- * for the current list of supported models, since it changes over time.
+ * Failover order, first answer wins:
+ *   1. Groq, main model (GROQ_MODEL), on every Groq key in turn
+ *   2. Groq, smaller fallback model (GROQ_FALLBACK_MODEL), on every key
+ *   3. Google Gemini (GEMINI_API_KEY), if set
+ *
+ * Groq keys, in this order (duplicates and blanks ignored):
+ *   GROQ_API_KEY, GROQ_API_KEY_BACKUP, then GROQ_API_KEYS (comma-separated).
+ *   Groq's limits apply per account (organization), not per key: keys of the
+ *   SAME account share one limit, so only keys of separate accounts add room.
+ *
+ * A key that hits its rate limit (429) is skipped for the time Groq's
+ * retry-after asks for, so later requests go straight to a key that works
+ * instead of waiting on one that's known to be out. That memory is per server
+ * instance, which is fine: a skipped key is only an optimisation.
+ *
+ * When nothing can answer, throws AIUnavailableError — callers show a friendly
+ * "busy, try again in a minute" message instead of an error.
  */
 
 import axios from 'axios';
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-// Avoid the `groq/compound*` models here — they can call tools like live web
-// search, which would undermine "answer only from the provided context".
-const DEFAULT_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+// Gemini's OpenAI-compatible endpoint: same request/response shape as Groq.
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 
-async function callGroq(apiKey, payload) {
-  const { data } = await axios.post(GROQ_API_URL, payload, {
+// Avoid the `groq/compound*` models as defaults — they can call tools like live
+// web search, which would undermine "answer only from the provided context".
+// Model names change over time: check console.groq.com/docs/models.
+const DEFAULT_MODEL  = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+// Each Groq model has its own free limits, so a smaller model still answers
+// when the main one is rate limited on every key.
+const FALLBACK_MODEL = process.env.GROQ_FALLBACK_MODEL || 'openai/gpt-oss-20b';
+const GEMINI_MODEL   = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
+const CALL_TIMEOUT_MS = 20000;
+// Whole failover chain must finish inside this, or the serverless function
+// (and the visitor) would wait on one slow attempt after another.
+const DEFAULT_DEADLINE_MS = 28000;
+
+const DEFAULT_COOLDOWN_MS = 60 * 1000;
+const MAX_COOLDOWN_MS = 60 * 60 * 1000;
+const BAD_KEY_COOLDOWN_MS = 60 * 60 * 1000;
+
+export class AIUnavailableError extends Error {
+  constructor(message = 'All AI providers are busy or unavailable.') {
+    super(message);
+    this.name = 'AIUnavailableError';
+    this.code = 'AI_UNAVAILABLE';
+  }
+}
+
+function groqKeys() {
+  const raw = [process.env.GROQ_API_KEY, process.env.GROQ_API_KEY_BACKUP, process.env.GROQ_API_KEYS];
+  const keys = raw
+    .filter(Boolean)
+    .flatMap((value) => value.split(','))
+    .map((key) => key.trim())
+    .filter(Boolean);
+  return [...new Set(keys)];
+}
+
+// "provider|model|key" → epoch ms until which that combination is skipped.
+const cooldowns = new Map();
+
+const coolKey = (attempt) => `${attempt.provider}|${attempt.model}|${attempt.apiKey}`;
+
+function isCooling(attempt) {
+  const until = cooldowns.get(coolKey(attempt));
+  if (!until) return false;
+  if (Date.now() >= until) {
+    cooldowns.delete(coolKey(attempt));
+    return false;
+  }
+  return true;
+}
+
+function retryAfterMs(err) {
+  const header = err.response?.headers?.['retry-after'];
+  const seconds = Number.parseFloat(header);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return Math.min(seconds * 1000, MAX_COOLDOWN_MS);
+  }
+  return DEFAULT_COOLDOWN_MS;
+}
+
+// Short, key-free label for logs: never print the key itself.
+function label(attempt) {
+  const index = attempt.keyIndex === undefined ? '' : ` key#${attempt.keyIndex + 1}`;
+  return `${attempt.provider}:${attempt.model}${index}`;
+}
+
+function buildAttempts(options) {
+  const keys = groqKeys();
+  // A caller that names its model (e.g. the chatbot's web-search model) gets
+  // only that model; switching it would change what the call can do.
+  const models = options.model ? [options.model] : [...new Set([DEFAULT_MODEL, FALLBACK_MODEL])];
+
+  const attempts = [];
+  for (const model of models) {
+    keys.forEach((apiKey, keyIndex) => {
+      attempts.push({ provider: 'groq', url: GROQ_API_URL, model, apiKey, keyIndex });
+    });
+  }
+  if (!options.model && process.env.GEMINI_API_KEY) {
+    attempts.push({ provider: 'gemini', url: GEMINI_API_URL, model: GEMINI_MODEL, apiKey: process.env.GEMINI_API_KEY });
+  }
+  return attempts;
+}
+
+function buildPayload(attempt, messages, { temperature, maxTokens, reasoningEffort }) {
+  const payload = { model: attempt.model, messages, temperature, max_tokens: maxTokens };
+  // gpt-oss models think before answering, and that thinking counts toward
+  // max_tokens; "low" keeps it short so the answer itself isn't cut off.
+  // Other models reject the parameter, so it's only sent to gpt-oss.
+  if (reasoningEffort && attempt.provider === 'groq' && attempt.model.startsWith('openai/gpt-oss')) {
+    payload.reasoning_effort = reasoningEffort;
+  }
+  return payload;
+}
+
+async function callProvider(attempt, payload, timeout) {
+  const { data } = await axios.post(attempt.url, payload, {
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${attempt.apiKey}`,
       'Content-Type': 'application/json',
     },
-    timeout: 20000,
+    timeout,
   });
-  return data?.choices?.[0]?.message?.content?.trim() || '';
+  const text = data?.choices?.[0]?.message?.content || '';
+  // Some reasoning models put their thinking inline; it's never part of the answer.
+  return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
 
 /**
  * @param {Array<{role: 'system'|'user'|'assistant', content: string}>} messages
- * @param {{ model?: string, temperature?: number, maxTokens?: number }} [options]
- * @returns {Promise<string>} the assistant's reply text (empty string if none)
+ * @param {{
+ *   model?: string,            // pin one model (no model/provider fallback)
+ *   temperature?: number,
+ *   maxTokens?: number,
+ *   reasoningEffort?: 'low'|'medium'|'high', // gpt-oss models only
+ *   deadlineMs?: number,       // budget for the whole failover chain
+ * }} [options]
+ * @returns {Promise<string>} the reply text ('' only if every provider answered empty)
+ * @throws {AIUnavailableError} when no provider could answer
  */
 export async function getChatCompletion(messages, options = {}) {
-  const primaryKey = process.env.GROQ_API_KEY;
-  const backupKey = process.env.GROQ_API_KEY_BACKUP;
+  const { temperature = 0.4, maxTokens = 500, reasoningEffort, deadlineMs = DEFAULT_DEADLINE_MS } = options;
 
-  if (!primaryKey && !backupKey) {
-    throw new Error('GROQ_API_KEY is missing from environment variables.');
+  const attempts = buildAttempts(options);
+  if (!attempts.length) {
+    throw new Error('No AI key configured: set GROQ_API_KEY (or GROQ_API_KEYS / GEMINI_API_KEY).');
   }
 
-  const { model = DEFAULT_MODEL, temperature = 0.4, maxTokens = 500 } = options;
-  const payload = { model, messages, temperature, max_tokens: maxTokens };
+  const startedAt = Date.now();
+  let lastError = null;
+  let gotEmptyReply = false;
+  const failedModels = new Set(); // "provider|model" rejected as a bad request
 
-  if (!primaryKey) {
-    return callGroq(backupKey, payload);
+  for (const attempt of attempts) {
+    if (isCooling(attempt) || failedModels.has(`${attempt.provider}|${attempt.model}`)) continue;
+
+    const remaining = deadlineMs - (Date.now() - startedAt);
+    if (remaining < 3000) break;
+
+    try {
+      const text = await callProvider(
+        attempt,
+        buildPayload(attempt, messages, { temperature, maxTokens, reasoningEffort }),
+        Math.min(CALL_TIMEOUT_MS, remaining),
+      );
+      if (text) return text;
+      // An empty answer (e.g. the model spent its tokens thinking): the next
+      // provider may still produce one.
+      gotEmptyReply = true;
+    } catch (err) {
+      lastError = err;
+      const status = err.response?.status;
+
+      if (status === 429) {
+        cooldowns.set(coolKey(attempt), Date.now() + retryAfterMs(err));
+      } else if (status === 401 || status === 403) {
+        // Revoked/invalid key: no point retrying it on every request.
+        cooldowns.set(coolKey(attempt), Date.now() + BAD_KEY_COOLDOWN_MS);
+      } else if (status === 400 || status === 404) {
+        // Our request itself is wrong for this model (bad parameter, model
+        // renamed): the same model fails on every key, other models may not.
+        failedModels.add(`${attempt.provider}|${attempt.model}`);
+      }
+      // 413 (request too big for this key's per-minute token limit), 5xx and
+      // timeouts: just move on to the next attempt.
+      console.warn(`[ai] ${label(attempt)} failed: ${status ?? err.code ?? err.message}`);
+    }
   }
 
-  try {
-    return await callGroq(primaryKey, payload);
-  } catch (err) {
-    if (!backupKey || backupKey === primaryKey) throw err;
-    console.warn('[groqClient] Primary key failed, retrying on backup key:', err.message);
-    return callGroq(backupKey, payload);
-  }
+  if (gotEmptyReply) return '';
+  throw new AIUnavailableError(lastError ? `All AI providers failed; last error: ${lastError.message}` : undefined);
 }

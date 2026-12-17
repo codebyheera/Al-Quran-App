@@ -33,6 +33,7 @@ const DEFAULT_QUICK_LINKS = [
 const DEFAULT_MORE_LINKS = [
   { label: 'Bookmarks', to: '/bookmarks' },
   { label: 'Durood Sharif', to: '/durood-sharif' },
+  { label: 'Islamic AI Chatbot', to: '/islamic-ai-chatbot' },
   { label: 'Verse of the Day', to: '/verse-of-the-day' },
   { label: 'Quran Verses by Topic', to: '/quran-verses' },
   { label: 'Blog', to: '/blog' },

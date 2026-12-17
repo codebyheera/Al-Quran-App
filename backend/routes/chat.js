@@ -592,6 +592,60 @@ Context for this conversation:
 ${contextBlock || '(No relevant content was found on the site for this question.)'}`;
 }
 
+// ── Shared with Ask Noor (routes/ask.js) ─────────────────────────────────
+
+export { isGreeting, extractReadIntentLink, normalizeSurahSlug };
+
+/**
+ * Everything the site itself knows that's relevant to a question: the same
+ * retrieval the chatbot route below runs, packaged for routes/ask.js.
+ * Resolves to the Context block for the system prompt, plus the raw pieces
+ * (so the caller can build source links) and the best "read more" link.
+ */
+export async function gatherSiteContext({ message, surahSlug = null, includeKnownPages = true }) {
+  const currentSurahNum = surahSlug ? getSurahId(surahSlug) : null;
+  const keywords = extractKeywords(message);
+  const verseReference = extractVerseReference(message, currentSurahNum);
+
+  const [siteFacts, knownPagesText, currentSurah, searchedSurahs, searchedFaqs, blogs, verseRef, searchedVerses] =
+    await Promise.all([
+      getSiteFacts(),
+      // The full page list is a third of the prompt; skip it when the caller
+      // builds its own links (every token counts against the AI rate limit).
+      includeKnownPages ? getKnownSitePagesText() : Promise.resolve(''),
+      fetchCurrentSurah(surahSlug),
+      searchSurahIntros(keywords, surahSlug),
+      searchSurahFaqs(keywords, surahSlug),
+      searchBlogs(keywords),
+      verseReference ? getVerseByRef(verseReference.surah, verseReference.ayah) : Promise.resolve(null),
+      verseReference ? Promise.resolve([]) : searchVerseTranslations(keywords),
+    ]);
+
+  const contextBlock = buildContextBlock({
+    siteFacts,
+    knownPagesText,
+    verseRef,
+    currentSurah,
+    searchedSurahs,
+    searchedFaqs,
+    searchedVerses,
+    blogs,
+  });
+
+  const mentionedSlug = extractMentionedSurahSlug(message, null);
+  const mentionedJuz = mentionedSlug ? null : extractMentionedJuzNumber(message);
+  const link =
+    (mentionedSlug && { label: `Read Surah ${mentionedSlug.replace(/-/g, ' ')}`, url: `/surah/${mentionedSlug}` }) ||
+    (mentionedJuz && { label: `Read Juz ${mentionedJuz}`, url: `/juz/${mentionedJuz}` }) ||
+    extractFeatureLink(message) ||
+    // Not pickContextSurahLink: a keyword match ("roza" → Al-Maaida) is often
+    // unrelated to the answer, and the verses the answer cites get links anyway.
+    null;
+
+  const verses = [verseRef, ...searchedVerses].filter(Boolean);
+  return { contextBlock, verses, blogs, link };
+}
+
 // ── Route ────────────────────────────────────────────────────────────────
 
 router.post('/', async (req, res) => {

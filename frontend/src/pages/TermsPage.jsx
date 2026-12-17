@@ -19,7 +19,7 @@ import { pageSeo } from '../data/pageSeo';
 import './LegalPage.css';
 
 const PAGE_URL = `https://alquranhub.org${pageSeo.terms.path}`;
-const LAST_UPDATED = '7th November 2026';
+const LAST_UPDATED = '17th December 2026';
 
 export default function TermsPage() {
   return (
@@ -197,11 +197,13 @@ export default function TermsPage() {
             These are third-party calculations, not our own religious rulings.
           </p>
 
-          <h3>D. AI Chatbot</h3>
+          <h3>D. AI Assistant (Ask Noor)</h3>
           <p>
-            Where available, our AI-assisted chatbot is powered by a third-party AI service (Groq). Its answers
-            are generated automatically and are not a substitute for a qualified Islamic scholar — see Section 4
-            below.
+            Ask Noor and our AI-assisted chatbot are powered by third-party AI services (Groq, with Google
+            Gemini as a backup). Their answers are generated automatically, can contain mistakes, and are not a
+            fatwa or a substitute for a qualified Islamic scholar — see Section 4 below. Each visitor can ask a
+            limited number of questions per day; please don&apos;t try to get around this limit or use the
+            service automatically.
           </p>
 
           <h3>E. Website Design &amp; Original Content (OUR COPYRIGHT)</h3>

@@ -93,6 +93,16 @@ export const pageSeo = {
     ogDescription:
       'A new ayah from the Holy Quran every day — Arabic, English & Urdu translation, recitation, and a shareable image for WhatsApp Status.',
   },
+  ask: {
+    path: '/islamic-ai-chatbot',
+    // Title ≤60 and description ~150 characters, so Google shows them whole.
+    title: 'Islamic AI Chatbot – Ask About Islam Free | Al-Quran Hub',
+    description:
+      'Have a question about Islam? Ask Noor, our free Islamic AI chatbot, and get clear answers with Quran verses linked. No sign-up, 10 questions a day.',
+    keywords: 'islamic ai chatbot, islamic chatbot, islamic ai, ask about islam, ask islamic question, islamic questions and answers, quran ai, muslim ai assistant, chatgpt for islam, ask noor',
+    ogDescription:
+      'Ask anything about Islam and get a clear answer in seconds, with every Quran verse linked so you can read it in context. Free, 10 questions a day.',
+  },
   prayerTimesHub: {
     path: '/prayer-times',
     title: 'Namaz & Prayer Times in Pakistan | Al-Quran Hub',

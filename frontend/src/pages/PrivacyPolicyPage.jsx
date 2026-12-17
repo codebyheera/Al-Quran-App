@@ -12,7 +12,7 @@ import { pageSeo } from '../data/pageSeo';
 import './LegalPage.css';
 
 const PAGE_URL = `https://alquranhub.org${pageSeo.privacyPolicy.path}`;
-const LAST_UPDATED = '21st November 2026';
+const LAST_UPDATED = '17th December 2026';
 
 export default function PrivacyPolicyPage() {
   return (
@@ -137,6 +137,32 @@ export default function PrivacyPolicyPage() {
             <em>Delete my account</em>. Your profile, photo and all synced data are permanently removed from
             our servers straight away.
           </p>
+
+          <h2>Ask Noor (AI Questions)</h2>
+          <p>
+            Ask Noor works without an account. To keep it free for everyone, each visitor can ask a limited
+            number of questions a day.
+          </p>
+          <ul>
+            <li>
+              <strong>Daily limit:</strong> your browser keeps a random ID that we create, which contains nothing
+              about you. With it we count how many questions were asked today. We don&apos;t use your IP address
+              for this.
+            </li>
+            <li>
+              <strong>Your questions:</strong> to write an answer, your question and the last few messages of the
+              conversation are sent to our AI provider (Groq, with Google Gemini as a backup).
+            </li>
+            <li>
+              <strong>Saved answers:</strong> the first question of a conversation and its answer are saved
+              without your name, ID or any account details, so the same question can be answered instantly next
+              time. Saved answers are kept for about 30 days.
+            </li>
+            <li>
+              <strong>Your chat history</strong> stays in your own browser. <em>New chat</em> clears it.
+            </li>
+          </ul>
+          <p>Please don&apos;t include personal details, such as names or phone numbers, in your questions.</p>
 
           <h2>How We Protect Your Information</h2>
           <ul>

@@ -24,7 +24,7 @@ const SHOW_CHAT_WIDGET = false;
 const DaroodReminderToast = lazy(() => import('./components/DaroodReminderToast'));
 const DuaPill             = lazy(() => import('./components/DuaPill'));
 // Floating dua button switch — false hides it site-wide (its code isn't even loaded).
-const SHOW_DUA_PILL = true;
+const SHOW_DUA_PILL = false;
 const LanguagePrompt      = lazy(() => import('./components/LanguagePrompt'));
 const LoginModal          = lazy(() => import('./components/LoginModal'));
 
@@ -78,6 +78,7 @@ const DuroodSharifPage  = lazyWithPreload(() => import('./pages/DuroodSharifPage
 const VerseOfDayPage    = lazyWithPreload(() => import('./pages/VerseOfDayPage'));
 const QuranTopicsPage   = lazyWithPreload(() => import('./pages/QuranTopicsPage'));
 const QuranTopicPage    = lazyWithPreload(() => import('./pages/QuranTopicPage'));
+const AskPage           = lazyWithPreload(() => import('./pages/AskPage'));
 const ProfilePage       = lazyWithPreload(() => import('./pages/ProfilePage'));
 const NotFound          = lazyWithPreload(() => import('./pages/NotFound'));
 
@@ -104,6 +105,7 @@ export const ROUTES = [
   { path: '/verse-of-the-day',     src: 'src/pages/VerseOfDayPage.jsx',    Page: VerseOfDayPage },
   { path: '/quran-verses',         src: 'src/pages/QuranTopicsPage.jsx',   Page: QuranTopicsPage },
   { path: '/quran-verses/:topic',  src: 'src/pages/QuranTopicPage.jsx',    Page: QuranTopicPage },
+  { path: '/islamic-ai-chatbot',   src: 'src/pages/AskPage.jsx',           Page: AskPage },
   { path: '/profile',              src: 'src/pages/ProfilePage.jsx',       Page: ProfilePage },
 ];
 
