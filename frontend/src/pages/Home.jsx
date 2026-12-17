@@ -22,6 +22,7 @@ import { RevealSection } from '../components/RevealSection';
 import './Home.css';
 import './SurahList.css';
 import SurahCard from '../components/SurahCard';
+import AskNoorPromo from '../components/AskNoorPromo';
 
 const VerseOfDay    = lazy(() => import('../components/VerseOfDay'));
 const TasbihCounter = lazy(() => import('../components/TasbihCounter'));
@@ -378,6 +379,11 @@ export default function Home() {
               </Link>
             ))}
           </div>
+        </RevealSection>
+
+        {/* ── Ask Noor (Islamic AI chatbot) ──────────────────── */}
+        <RevealSection className="home-section">
+          <AskNoorPromo />
         </RevealSection>
 
         {/* ── Prayer Times ──────────────────────────────────── */}

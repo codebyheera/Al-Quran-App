@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   IconMoonStars,
@@ -89,19 +89,54 @@ function timeUntil(iso) {
   return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
-function MessageText({ text }) {
-  const urdu = ARABIC_SCRIPT.test(text);
+// `urdu` can be given from the full answer, so a half-typed one keeps its direction.
+function MessageText({ text, urdu = ARABIC_SCRIPT.test(text), caret = false }) {
+  const paragraphs = text.split(/\n\s*\n/);
   return (
     <div className={`ask-msg-text${urdu ? ' ask-msg-text--urdu' : ''}`} dir="auto">
-      {text.split(/\n\s*\n/).map((paragraph, i) => (
-        <p key={i}>{paragraph}</p>
+      {paragraphs.map((paragraph, i) => (
+        <p key={i}>
+          {paragraph}
+          {caret && i === paragraphs.length - 1 && <span className="ask-caret" aria-hidden="true" />}
+        </p>
       ))}
     </div>
   );
 }
 
-function AssistantMessage({ message }) {
+const TYPE_TICK_MS = 18;
+const TYPE_MAX_TICKS = 400; // a long answer types faster, so none takes much over 7s
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Reveals `text` a few characters at a time while `active`; shows it whole otherwise.
+function useTypewriter(text, active, onDone) {
+  const [shown, setShown] = useState(0);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
+  useEffect(() => {
+    if (!active) return undefined;
+    const step = Math.max(2, Math.ceil(text.length / TYPE_MAX_TICKS));
+    let count = 0;
+    const id = setInterval(() => {
+      count = Math.min(text.length, count + step);
+      setShown(count);
+      if (count >= text.length) {
+        clearInterval(id);
+        onDoneRef.current?.();
+      }
+    }, TYPE_TICK_MS);
+    return () => clearInterval(id);
+  }, [text, active]);
+
+  return active ? text.slice(0, shown) : text;
+}
+
+function AssistantMessage({ message, typing = false, onTyped }) {
   const [copied, setCopied] = useState(false);
+  const text = useTypewriter(message.content, typing, onTyped);
 
   async function copy() {
     try {
@@ -117,8 +152,8 @@ function AssistantMessage({ message }) {
     <div className="ask-msg ask-msg--assistant">
       <span className="ask-avatar" aria-hidden="true"><IconMoonStars size={17} stroke={1.8} /></span>
       <div className="ask-bubble">
-        <MessageText text={message.content} />
-        {message.sources?.length > 0 && (
+        <MessageText text={text} urdu={ARABIC_SCRIPT.test(message.content)} caret={typing} />
+        {!typing && message.sources?.length > 0 && (
           <div className="ask-sources">
             <span className="ask-sources-label">Read on Al-Quran Hub</span>
             <div className="ask-sources-list">
@@ -131,12 +166,14 @@ function AssistantMessage({ message }) {
             </div>
           </div>
         )}
-        <div className="ask-msg-actions">
-          <button type="button" className="ask-icon-btn" onClick={copy} aria-label="Copy answer">
-            {copied ? <IconCheck size={15} stroke={2} /> : <IconCopy size={15} stroke={2} />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
-          </button>
-        </div>
+        {!typing && (
+          <div className="ask-msg-actions">
+            <button type="button" className="ask-icon-btn" onClick={copy} aria-label="Copy answer">
+              {copied ? <IconCheck size={15} stroke={2} /> : <IconCopy size={15} stroke={2} />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -182,14 +219,18 @@ function Notice({ notice, quota, onRetry }) {
 }
 
 export default function AskPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const autoAskRef = useRef(null);
   const [items, setItems] = useState([]);
   const [hydrated, setHydrated] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [quota, setQuota] = useState(null);
   const [, setTick] = useState(0);
+  const [typingId, setTypingId] = useState(null);
   const logRef = useRef(null);
+  const scrollToIdRef = useRef(null);
   const inputRef = useRef(null);
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -199,10 +240,21 @@ export default function AskPage() {
 
   // Saved chat, a ?q= prefill and today's allowance: browser-only, so after mount.
   useEffect(() => {
-    setItems(loadChat());
+    const saved = loadChat();
+    setItems(saved);
     setHydrated(true);
+    scrollToIdRef.current = [...saved].reverse().find((m) => m.role === 'user')?.id ?? null;
     const prefill = searchParams.get('q');
-    if (prefill) setInput(prefill.slice(0, MAX_LENGTH));
+    if (prefill && location.state?.autoAsk) {
+      // Sent from the Home page's Ask Noor box: ask it straight away, and drop
+      // ?q= so a reload or the back button doesn't ask it a second time.
+      autoAskRef.current = prefill.slice(0, MAX_LENGTH);
+      const rest = new URLSearchParams(searchParams);
+      rest.delete('q');
+      setSearchParams(rest, { replace: true });
+    } else if (prefill) {
+      setInput(prefill.slice(0, MAX_LENGTH));
+    }
 
     api
       .get('/api/ask/quota', { headers: { 'X-Device-Id': getDeviceId() } })
@@ -215,11 +267,20 @@ export default function AskPage() {
     if (hydrated) saveChat(items);
   }, [items, hydrated]);
 
-  // Keep the newest message in view inside the chat box (not the whole page).
+  // Once, when a question is sent (or the saved chat loads): bring that
+  // question to the top of the chat box, so its answer starts just below it
+  // and is read from the beginning. Nothing scrolls while the answer types:
+  // the reader scrolls down at their own pace.
   useEffect(() => {
+    const id = scrollToIdRef.current;
     const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [items, loading]);
+    if (!id || !log) return;
+    scrollToIdRef.current = null;
+    const el = log.querySelector(`[data-msg-id="${id}"]`);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 12;
+    log.scrollTop = Math.max(0, top);
+  }, [items]);
 
   // The "comes back in 5h 12m" countdown, refreshed each minute.
   useEffect(() => {
@@ -252,6 +313,8 @@ export default function AskPage() {
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+    // A scrollbar only once the text outgrows the box, never for the placeholder.
+    el.style.overflowY = el.scrollHeight > 160 ? 'auto' : 'hidden';
   };
 
   useEffect(resizeInput, [input]);
@@ -261,7 +324,9 @@ export default function AskPage() {
     if (!question || loading) return;
 
     const history = historyForApi(itemsRef.current);
-    setItems((prev) => [...prev.filter((i) => i.role !== 'notice'), { id: newId(), role: 'user', content: question }]);
+    const questionId = newId();
+    scrollToIdRef.current = questionId;
+    setItems((prev) => [...prev.filter((i) => i.role !== 'notice'), { id: questionId, role: 'user', content: question }]);
     setInput('');
     setLoading(true);
 
@@ -271,7 +336,9 @@ export default function AskPage() {
         { message: question, history, surah },
         { headers: { 'X-Device-Id': getDeviceId() }, timeout: 45000 },
       );
-      setItems((prev) => [...prev, { id: newId(), role: 'assistant', content: data.reply, sources: data.sources || [] }]);
+      const answerId = newId();
+      setItems((prev) => [...prev, { id: answerId, role: 'assistant', content: data.reply, sources: data.sources || [] }]);
+      setTypingId(prefersReducedMotion() ? null : answerId);
       if (data.quota) setQuota(data.quota);
     } catch (err) {
       const status = err.response?.status;
@@ -290,6 +357,14 @@ export default function AskPage() {
       setLoading(false);
     }
   }, [loading, surah]);
+
+  // A question handed over by the Home page, once the saved chat is loaded.
+  useEffect(() => {
+    if (!hydrated || !autoAskRef.current) return;
+    const question = autoAskRef.current;
+    autoAskRef.current = null;
+    ask(question);
+  }, [hydrated, ask]);
 
   function retry(notice) {
     // Drop the unanswered question and the notice, then ask it again.
@@ -372,7 +447,7 @@ export default function AskPage() {
             </div>
           </div>
 
-          <div className={`ask-log${isEmpty && !loading ? ' ask-log--empty' : ''}`} ref={logRef} role="log" aria-live="polite" aria-busy={loading}>
+          <div className={`ask-log${isEmpty && !loading ? ' ask-log--empty' : ''}`} ref={logRef} role="log" aria-live="polite" aria-busy={loading || typingId !== null}>
             {isEmpty ? (
               <div className="ask-empty">
                 <p className="ask-empty-title">Assalamu alaikum! What would you like to know?</p>
@@ -395,12 +470,21 @@ export default function AskPage() {
               items.map((item) => {
                 if (item.role === 'user') {
                   return (
-                    <div key={item.id} className="ask-msg ask-msg--user">
+                    <div key={item.id} className="ask-msg ask-msg--user" data-msg-id={item.id}>
                       <div className="ask-bubble"><MessageText text={item.content} /></div>
                     </div>
                   );
                 }
-                if (item.role === 'assistant') return <AssistantMessage key={item.id} message={item} />;
+                if (item.role === 'assistant') {
+                  return (
+                    <AssistantMessage
+                      key={item.id}
+                      message={item}
+                      typing={item.id === typingId}
+                      onTyped={() => setTypingId(null)}
+                    />
+                  );
+                }
                 return <Notice key={item.id} notice={item} quota={quota} onRetry={retry} />;
               })
             )}
@@ -433,7 +517,7 @@ export default function AskPage() {
                 maxLength={MAX_LENGTH}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={limitReached ? 'Your questions come back tomorrow, in sha Allah' : 'Ask a question about Islam…'}
+                placeholder={limitReached ? 'Ask again tomorrow' : 'Ask about Islam…'}
                 disabled={limitReached}
                 dir="auto"
                 enterKeyHint="send"

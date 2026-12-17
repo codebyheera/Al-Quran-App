@@ -1,0 +1,111 @@
+/* ── Home: "Ask Noor" section ─────────────────────────────────
+   Same card as the other Home sections (.card / .mode-card in
+   global.css and Home.css), full width. Theme variables only. */
+
+.noor-promo {
+  padding: 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.noor-promo-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.noor-promo-head h3 { font-size: 1rem; margin-bottom: 0.15rem; }
+.noor-promo-head p  { font-size: 0.8rem; color: var(--text-muted); }
+
+.noor-promo-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 5px 5px 5px 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  transition: var(--transition);
+}
+
+.noor-promo-form:focus-within {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-gold);
+}
+
+.noor-promo-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  /* 16px+ stops iOS Safari from zooming in on focus */
+  font-size: 1rem;
+}
+
+.noor-promo-form input::placeholder {
+  color: var(--text-muted);
+}
+
+.noor-promo-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  color: var(--on-accent-gold, #1a1000);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.noor-promo-send:hover {
+  background: var(--accent-gold-light);
+}
+
+.noor-promo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.noor-promo-chip {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  transition: var(--transition);
+}
+
+.noor-promo-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-gold);
+  background: var(--bg-card-hover);
+}
+
+.noor-promo-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Phones: two suggestions, so the card stays short */
+@media (max-width: 600px) {
+  .noor-promo-chip:nth-child(n + 3) {
+    display: none;
+  }
+}
