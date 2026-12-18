@@ -24,6 +24,7 @@ import { Helmet } from 'react-helmet-async';
 import Breadcrumb from '../components/Breadcrumb';
 import { BlogCard } from '../components/BlogCard';
 import PostShare from '../components/blog/PostShare';
+import PostFeedback from '../components/blog/PostFeedback';
 import { PostTocSidebar, PostTocMobile } from '../components/blog/PostToc';
 import ReadingProgress from '../components/blog/ReadingProgress';
 import { FOUNDER, FOUNDER_ID, PUBLISHER } from '../data/aboutSchema';
@@ -383,8 +384,10 @@ export default function BlogPost() {
             </div>
           )}
 
+          <PostFeedback slug={blog.slug.trim()} />
+
           <div className="post-end-share">
-            <p>Did this article help you? Share it with your family and friends so they can benefit too.</p>
+            <p>Share this article with your family and friends so they can benefit too.</p>
             <PostShare url={postUrl} title={title} />
           </div>
 

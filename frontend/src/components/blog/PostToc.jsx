@@ -44,17 +44,74 @@ function useActiveSection(ids) {
   return active;
 }
 
+/**
+ * For a list taller than the screen (it scrolls inside, with no scrollbar):
+ * flags which edges have headings past them, for the CSS fades, and keeps
+ * the active heading in view as the article is read.
+ */
+function useTocListScroll(listRef, active, headingsKey) {
+  const [edges, setEdges] = useState({ above: false, below: false });
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    const update = () => {
+      const above = list.scrollTop > 1;
+      const below = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
+      setEdges((prev) => (prev.above === above && prev.below === below ? prev : { above, below }));
+    };
+    update();
+    list.addEventListener('scroll', update, { passive: true });
+    // The list's height follows the window's; its content's, the web font.
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    if (resize) {
+      resize.observe(list);
+      for (const li of list.children) resize.observe(li);
+    } else {
+      window.addEventListener('resize', update);
+    }
+    return () => {
+      list.removeEventListener('scroll', update);
+      if (resize) resize.disconnect();
+      else window.removeEventListener('resize', update);
+    };
+  }, [listRef, headingsKey]);
+
+  const firstFollow = useRef(true);
+  useEffect(() => {
+    const list = listRef.current;
+    const link = list && active ? list.querySelector('a.is-active') : null;
+    if (!link || list.scrollHeight <= list.clientHeight) return;
+    // Scroll only the list, never the page (which scrollIntoView would do).
+    // Re-centre only once the link nears the faded edges.
+    const margin = 56;
+    const top = link.offsetTop;
+    const bottom = top + link.offsetHeight;
+    if (top >= list.scrollTop + margin && bottom <= list.scrollTop + list.clientHeight - margin) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({
+      top: top - (list.clientHeight - link.offsetHeight) / 2,
+      behavior: firstFollow.current || reduceMotion ? 'auto' : 'smooth',
+    });
+    firstFollow.current = false;
+  }, [listRef, active]);
+
+  return [edges.above && 'has-more-above', edges.below && 'has-more-below'].filter(Boolean).join(' ');
+}
+
 export function PostTocSidebar({ toc }) {
   const key = toc.map((t) => t.id).join('|');
   // Same array while the headings are the same, so the scroll listener isn't re-attached.
   const ids = useMemo(() => (key ? key.split('|') : []), [key]);
   const active = useActiveSection(ids);
+  const listRef = useRef(null);
+  const edgeClasses = useTocListScroll(listRef, active, key);
 
   if (!toc.length) return null;
   return (
     <nav className="post-toc-sidebar" aria-label="Table of contents">
       <p className="post-toc-heading">In this article</p>
-      <ol className="post-toc-list">
+      <ol className={edgeClasses ? `post-toc-list ${edgeClasses}` : 'post-toc-list'} ref={listRef}>
         {toc.map((item) => (
           <li key={item.id}>
             <a

@@ -2,6 +2,7 @@
  * routes/blogRoutes.js — Blog endpoints (ESM)
  * GET /api/blogs          — paginated published blogs (+ reading_time in minutes)
  * GET /api/blogs/:slug    — single published blog by slug
+ * POST /api/blogs/:slug/feedback — "Was this helpful?" vote
  */
 
 import express from 'express';
@@ -92,6 +93,61 @@ router.get('/:slug', async (req, res) => {
   } catch (err) {
     await reportError(err, { route: 'GET /api/blogs/:slug', extra: { slug: req.params.slug } });
     res.status(500).json({ error: 'Failed to fetch blog post.' });
+  }
+});
+
+/**
+ * POST /api/blogs/:slug/feedback — "Was this helpful?" (see
+ * scripts/blog_feedback_setup.sql). Header X-Device-Id (frontend
+ * lib/deviceId.js); body { helpful: boolean, comment?: string }.
+ * One vote per device per post: voting again changes it, and a comment sent
+ * after the vote is added to it. Returns { ok: true }.
+ */
+const DEVICE_ID_RE = /^[a-zA-Z0-9-]{16,64}$/;
+const SLUG_RE = /^[a-z0-9-]{1,200}$/;
+const MAX_COMMENT = 500;
+
+router.post('/:slug/feedback', async (req, res) => {
+  const { slug } = req.params;
+  const deviceKey = String(req.headers['x-device-id'] || '').trim();
+  const { helpful, comment } = req.body || {};
+
+  if (!SLUG_RE.test(slug)) return res.status(404).json({ error: 'Blog post not found.' });
+  if (!DEVICE_ID_RE.test(deviceKey)) return res.status(400).json({ error: 'Missing or invalid X-Device-Id header.' });
+  if (typeof helpful !== 'boolean') return res.status(400).json({ error: '"helpful" must be true or false.' });
+  if (comment !== undefined && comment !== null && typeof comment !== 'string') {
+    return res.status(400).json({ error: '"comment" must be text.' });
+  }
+  const text = typeof comment === 'string' ? comment.trim() : '';
+  if (text.length > MAX_COMMENT) {
+    return res.status(400).json({ error: `Comment is too long (max ${MAX_COMMENT} characters).` });
+  }
+
+  try {
+    const { data: blog, error: findError } = await supabase
+      .from('blogs')
+      .select('id')
+      .eq('slug', slug)
+      .eq('is_published', true)
+      .maybeSingle();
+    if (findError) throw findError;
+    if (!blog) return res.status(404).json({ error: 'Blog post not found.' });
+
+    const row = { blog_id: blog.id, device_key: deviceKey, helpful, updated_at: new Date().toISOString() };
+    // Only columns sent are updated on a repeat vote, so a vote without a
+    // comment keeps the comment the visitor left before.
+    if (text) row.comment = text;
+
+    const { error } = await supabase
+      .from('blog_feedback')
+      .upsert(row, { onConflict: 'blog_id,device_key' });
+    if (error) throw error;
+
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true });
+  } catch (err) {
+    await reportError(err, { route: 'POST /api/blogs/:slug/feedback', extra: { slug } });
+    res.status(500).json({ error: 'Could not save your feedback. Please try again.' });
   }
 });
 

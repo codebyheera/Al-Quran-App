@@ -69,6 +69,17 @@ const chatLimiter = rateLimit({
   message: { error: "You've reached the chat limit (10 messages per hour). Please try again later." },
 });
 
+// "Was this helpful?" votes write to the database, so a visitor (IP) gets 30
+// per 15 min: plenty for voting and commenting on several posts.
+const feedbackLimiter = rateLimit({
+  ...limiterDefaults,
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many feedback requests. Please try again later.' },
+});
+
 // CORS configuration
 app.use(cors({
   origin: process.env.NODE_ENV === 'production'
@@ -94,6 +105,7 @@ app.use('/api/surah',         surahRoutes);
 app.use('/api/juz',           juzRoutes);
 app.use('/api/bookmarks',     bookmarkRoutes);
 app.use('/api/search',        searchRoutes);
+app.post('/api/blogs/:slug/feedback', feedbackLimiter);
 app.use('/api/blogs',         blogRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/prayer-times',  prayerTimesRoutes);

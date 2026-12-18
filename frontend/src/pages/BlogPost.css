@@ -205,15 +205,25 @@ a.post-author-name:hover {
   min-width: 0;
 }
 
+/* Sticky, at most the screen's height. Only the list inside scrolls (no
+   visible scrollbar), so "In this article" stays put above it. */
 .post-aside {
   position: sticky;
   top: 96px; /* below the sticky navbar */
   max-height: calc(100vh - 120px);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.post-toc-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 /* Sidebar contents */
 .post-toc-heading {
+  flex-shrink: 0;
   margin: 0 0 0.85rem;
   font-size: 0.72rem;
   font-weight: 700;
@@ -223,9 +233,32 @@ a.post-author-name:hover {
 }
 
 .post-toc-sidebar .post-toc-list {
+  position: relative; /* offsetParent for the links, see PostToc.jsx */
+  min-height: 0;
   list-style: none;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* Fade the edge(s) that have more headings past them; PostToc.jsx sets
+     the classes from the list's scroll position. */
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+}
+
+.post-toc-sidebar .post-toc-list::-webkit-scrollbar {
+  display: none;
+}
+
+.post-toc-sidebar .post-toc-list.has-more-above { --fade-top: 36px; }
+.post-toc-sidebar .post-toc-list.has-more-below { --fade-bottom: 48px; }
+
+/* The grey track is on each item (not the list), so the active item's gold
+   bar on top of it isn't clipped by the list's scroll box. */
+.post-toc-sidebar .post-toc-list li {
   border-left: 2px solid var(--border);
 }
 
@@ -619,13 +652,155 @@ a.post-author-name:hover {
   font-weight: 500;
 }
 
+/* ── "Was this article helpful?" ───────────────────────────── */
+.post-feedback {
+  margin: 2.5rem 0 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.post-feedback-ask,
+.post-feedback-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.post-feedback-question {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.post-feedback-buttons {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.post-feedback-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.post-feedback-btn:hover,
+.post-feedback-btn[aria-pressed='true'] {
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+  background: rgba(201, 168, 76, 0.08);
+}
+
+.post-feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.post-feedback-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 84px;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.post-feedback-textarea:focus {
+  outline: none;
+  border-color: var(--accent-gold);
+}
+
+.post-feedback-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.post-feedback-count {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.post-feedback-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.post-feedback-submit {
+  min-height: 38px;
+  padding: 0.45rem 1.25rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent-gold);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  cursor: pointer;
+}
+
+.post-feedback-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.post-feedback-link {
+  padding: 0.25rem 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.post-feedback-link:hover {
+  color: var(--text-primary);
+}
+
+.post-feedback-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #d9534f;
+}
+
+.post-feedback-error:not(:empty) {
+  margin-top: 0.75rem;
+}
+
 .post-end-share {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
-  margin: 2.5rem 0 1.75rem;
+  margin: 1rem 0 1.75rem;
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -969,7 +1144,8 @@ a.post-author-name:hover {
     padding: 1.25rem 1.1rem 1rem;
   }
 
-  .post-end-share {
+  .post-end-share,
+  .post-feedback {
     padding: 1.1rem;
   }
 
