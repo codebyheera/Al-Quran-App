@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAutoLocation } from '../hooks/useAutoLocation';
+import SelectMenu from './SelectMenu';
 
 const PRAYERS = [
   { key: 'Fajr',    arabic: 'الفجر' },
@@ -10,14 +11,22 @@ const PRAYERS = [
 ];
 
 const METHODS = [
-  { id: 'hanafi',   label: 'Hanafi',    method: 1, school: 1 },
-  { id: 'maliki',   label: 'Maliki',    method: 3, school: 0 },
-  { id: 'shafi',    label: "Shafi'i",   method: 3, school: 0 },
-  { id: 'hanbali',  label: 'Hanbali',   method: 3, school: 0 },
+  { id: 'hanafi', label: 'Hanafi',                   method: 1, school: 1 },
+  { id: 'shafi',  label: "Shafi'i, Maliki, Hanbali", method: 3, school: 0 },
 ];
-// 'deobandi' was once listed here: it isn't a separate madhab (it follows
-// the Hanafi school) and used the same settings, so a saved 'deobandi'
-// falls back to Hanafi in getSavedMethod() with the same times.
+// Maliki, Shafi'i and Hanbali used to be three chips, but they share the same
+// settings (and so the same times), so they are one chip now; a saved
+// 'maliki' or 'hanbali' maps to it in getSavedMethod().
+// 'deobandi' was once listed too: it isn't a separate madhab (it follows the
+// Hanafi school) and used the same settings, so it falls back to Hanafi.
+const MERGED_METHOD_IDS = { maliki: 'shafi', hanbali: 'shafi' };
+
+// Dropdown options: the hint says how each changes the Asr time
+const MADHAB_OPTIONS = METHODS.map((m) => ({
+  id: m.id,
+  label: m.label,
+  hint: m.school === 1 ? 'Later Asr time' : 'Earlier Asr time',
+}));
 
 // ── Pure helpers ────────────────────────────────────────────
 
@@ -61,7 +70,8 @@ function getCountdownParts(timings, nextKey) {
 
 function getSavedMethod() {
   try {
-    const saved = localStorage.getItem('prayer_method');
+    const raw = localStorage.getItem('prayer_method');
+    const saved = MERGED_METHOD_IDS[raw] || raw;
     return METHODS.find((m) => m.id === saved) || METHODS[0];
   } catch {
     return METHODS[0];
@@ -163,26 +173,20 @@ export default function PrayerTimes() {
   return (
     <div className="prayer-widget">
 
-      {/* ── Header: heading + pill, then method pills below ── */}
+      {/* ── Header: heading, then city + madhab dropdown ── */}
       <div className="prayer-header">
-        <div className="prayer-header-top">
-          <h2 className="prayer-heading">Prayer Times</h2>
-          <span className="prayer-location-pill">
-            <span className="prayer-loc-dot" aria-hidden="true" />
-            <span className="prayer-loc-city">{city}</span>
-          </span>
-        </div>
-        <div className="prayer-method-selector">
-          {METHODS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`prayer-method-pill${method.id === m.id ? ' prayer-method-pill-active' : ''}`}
-              onClick={() => selectMethod(m)}
-            >
-              {m.label}
-            </button>
-          ))}
+        <h2 className="prayer-heading">Prayer Times</h2>
+        <div className="prayer-header-meta">
+          <p className="prayer-loc">
+            Times for <span className="prayer-loc-city">{city}</span>
+          </p>
+          <SelectMenu
+            id="madhab"
+            label="Madhab"
+            options={MADHAB_OPTIONS}
+            value={method.id}
+            onChange={(id) => selectMethod(METHODS.find((m) => m.id === id) || METHODS[0])}
+          />
         </div>
       </div>
 

@@ -1,22 +1,23 @@
 /* SurahList.css — Surah grid list page */
 
-.surah-list { padding: 2rem 0; }
+.surah-list { padding: 2rem 0 3rem; }
 
-.sl-header {
+.sl-inner {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.75rem;
+  flex-direction: column;
+  gap: 2rem;
 }
-.sl-header h1 { margin-bottom: 0.25rem; }
-.sl-search { max-width: 280px; }
+
+.sl-inner > .breadcrumb { margin-bottom: -1rem; }
+
+.sl-header h1 { margin: 0; }
+
 .sl-intro {
-  max-width: 72ch;
-  margin: -0.75rem 0 1.75rem;
+  max-width: 760px;
+  margin: 0.5rem 0 0;
   line-height: 1.7;
 }
+
 
 /* Responsive grid */
 .surah-grid {
@@ -75,7 +76,8 @@
   display: block;
 }
 
-@media (max-width: 480px) {
-  .sl-header { flex-direction: column; align-items: flex-start; }
-  .sl-search { max-width: 100%; }
+@media (max-width: 640px) {
+  .surah-list { padding: 1.5rem 0 2.5rem; }
+  .sl-inner { gap: 1.5rem; }
+  .sl-inner > .breadcrumb { margin-bottom: -0.75rem; }
 }

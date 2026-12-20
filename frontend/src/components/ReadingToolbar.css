@@ -16,7 +16,6 @@
 }
 .rt-bar:hover {
   border-color: var(--border-hover);
-  box-shadow: var(--shadow-gold);
 }
 
 .rt-group {

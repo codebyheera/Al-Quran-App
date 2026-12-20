@@ -26,7 +26,6 @@
 
 .goto-verse-box:focus-within {
   border-color: var(--accent-gold);
-  box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.15);
 }
 
 .goto-verse-box.has-error {

@@ -130,6 +130,21 @@
   min-width: 190px;
 }
 
+/* Invisible bridge over the gap under "More", so moving the mouse down to
+   the menu doesn't count as leaving it (the panel itself clips overflow) */
+.navbar-more {
+  position: relative;
+}
+
+.navbar-more::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+}
+
 /* ── Right actions ────────────────────────────────────────── */
 .navbar-actions {
   display: flex;

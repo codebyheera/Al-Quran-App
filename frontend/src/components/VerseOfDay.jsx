@@ -520,7 +520,7 @@ const VerseOfDay = ({ hijriDate, variant = 'home' }) => {
                         {cut > 0 ? `${text.slice(0, cut)} ` : ''}
                         <span className={styles.nowrap}>
                           {cut > 0 ? text.slice(cut + 1) : text}{' '}
-                          <span className={styles.ayahNum}>{toArabicDigits(v.n)}</span>
+                          <span className={styles.ayahNum}>{`﴿${toArabicDigits(v.n)}﴾`}</span>
                         </span>{' '}
                       </>
                     );

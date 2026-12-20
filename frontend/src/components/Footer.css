@@ -137,9 +137,7 @@
 .social-icon-link:hover {
   color: var(--accent-gold);
   border-color: var(--border-hover);
-  background: var(--bg-card-hover);
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-gold);
+  transform: translateY(-2px);
 }
 
 /* ── Column ─────────────────────────────────────────────────── */

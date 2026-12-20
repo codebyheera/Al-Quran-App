@@ -173,7 +173,6 @@
 
 .blog-card:hover .blog-card-button {
   filter: brightness(1.1);
-  box-shadow: var(--shadow-gold);
 }
 
 .blog-card:hover .blog-card-arrow {

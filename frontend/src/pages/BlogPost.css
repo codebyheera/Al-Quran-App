@@ -1043,7 +1043,6 @@ a.post-author-name:hover {
 
 .post-cta-banner-btn:hover {
   filter: brightness(1.1);
-  box-shadow: var(--shadow-gold);
   color: var(--on-accent-gold);
 }
 

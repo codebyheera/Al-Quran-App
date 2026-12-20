@@ -36,7 +36,6 @@
 
 .surah-related__link:hover {
   border-color: var(--border-hover);
-  box-shadow: var(--shadow-gold);
   color: var(--accent-gold);
 }
 

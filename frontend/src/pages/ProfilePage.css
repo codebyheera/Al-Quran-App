@@ -210,7 +210,6 @@
 .pf-input:focus {
   outline: none;
   border-color: var(--accent-gold);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-gold) 22%, transparent);
 }
 .pf-input[aria-invalid="true"] { border-color: var(--error, #e0554f); }
 .pf-textarea { resize: vertical; min-height: 96px; line-height: 1.55; }

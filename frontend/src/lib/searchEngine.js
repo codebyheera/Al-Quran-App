@@ -18,6 +18,7 @@
  */
 
 import { SURAHS, getSurah } from '../data/surahIndex.js';
+import { PARA_NAMES as PARA_DISPLAY_NAMES, getJuzSurahRange } from '../data/juzSeo.js';
 
 /* ── Text normalization ──────────────────────────────────────── */
 
@@ -276,6 +277,164 @@ function rankSurahs(words, rawArabic) {
   }
   out.sort((a, b) => b.score - a.score || a.surah.number - b.surah.number);
   return out;
+}
+
+/* ── Surah list filter (/surah page) ─────────────────────────── */
+
+// "s", "su", "sur", "sura" … are the start of "surah": a word still being
+// typed, so it must not filter anything yet.
+const SURAH_WORDS = ['surah', 'surat', 'soorah', 'sorah', 'surha'];
+const isSurahWordStart = (w) => w.length >= 2 && SURAH_WORDS.some((x) => x.startsWith(w));
+
+/** Surahs whose name (without "Al-") starts with these letters: "b", "ka". */
+function surahsByPrefix(word) {
+  const k = soundKey(word);
+  if (!k) return [];
+  return SURAH_KEYS
+    .filter((e) => e.names.some((n) => n.startsWith(k)))
+    .map((e) => ({ number: e.surah.number, score: 50, matchType: 'prefix' }));
+}
+
+/**
+ * The Surahs a query points to, best match first, for filtering the full
+ * list of 114. Same matching as searchQuran (spellings, typos, Arabic and
+ * Urdu, numbers), plus single letters as a name prefix.
+ *
+ * @returns {Array<{ number, score, matchType }> | null}
+ *   null while the query names nothing yet ("", "surah", "sur", "al"),
+ *   so the caller keeps the whole list.
+ */
+export function matchSurahs(query) {
+  const raw = (query || '').trim();
+  if (!raw) return null;
+
+  const rawArabic = ARABIC_RE.test(raw) ? raw : '';
+  if (rawArabic && !arabicKey(rawArabic) && !latinWords(raw).length) return null;
+
+  const words = latinWords(raw);
+  // "para 30", "juz amma": a Juz, not a Surah (searchQuran gives the Juz link).
+  if (words.some((w) => JUZ_WORDS.has(w))) return [];
+
+  // "ayatul kursi" → the Surah it is in.
+  const phraseKey = soundKey(words.filter((w) => !STOP_WORDS.has(w)).join(''));
+  const special = SPECIAL_AYAHS.find((sp) => sp.keys.some((k) => k === phraseKey || (phraseKey.length >= 6 && editDistance(phraseKey, k, 2) <= 2)));
+  if (special) return [{ number: special.surah, score: 98, matchType: 'ayah' }];
+
+  const nums = words.filter((w) => /^\d+$/.test(w)).map(Number);
+  const textWords = words
+    .filter((w) => !/^\d+$/.test(w))
+    .filter((w) => !AYAH_WORDS.has(w) && !JUZ_WORDS.has(w) && !isSurahWordStart(w));
+  const meaningful = textWords.filter((w) => !STOP_WORDS.has(w) && !ARTICLE_RE.test(w));
+
+  // A number on its own: "36", "surah 36", "2:255" → that Surah.
+  if (!meaningful.length && !rawArabic) {
+    if (nums.length) {
+      const s = getSurah(nums[0]);
+      return s ? [{ number: s.number, score: 100, matchType: 'number' }] : [];
+    }
+    // A short word that is also a stop word ("ka"): read it as a name start.
+    const last = textWords[textWords.length - 1];
+    if (last && last.length <= 2 && !ARTICLE_RE.test(last)) {
+      const hits = surahsByPrefix(last);
+      if (hits.length) return hits;
+    }
+    return null;
+  }
+
+  // One letter: names starting with it ("b" → Al-Baqara, Al-Balad …).
+  if (!rawArabic && meaningful.length === 1 && meaningful[0].length === 1) {
+    return surahsByPrefix(meaningful[0]);
+  }
+
+  const ranked = rankSurahs(textWords, rawArabic);
+  // With a sure match on top, drop the far weaker typo guesses under it
+  // ("falak" shows Al-Falaq, not At-Talaaq and Al-Alaq too).
+  const top = ranked[0]?.score ?? 0;
+  return ranked
+    .filter((r) => top < 85 || r.score >= top - 30)
+    .map((r) => ({ number: r.surah.number, score: r.score, matchType: r.matchType }));
+}
+
+/* ── Juz list filter (/juz page) ─────────────────────────────── */
+
+// "j", "ju", "p", "pa", "par", "si" … : "juz" or "para" still being typed.
+const JUZ_WORD_FULL = ['juz', 'juzz', 'para', 'parah', 'paara', 'sipara', 'siparah'];
+const isJuzWordStart = (w) => JUZ_WORDS.has(w) || JUZ_WORD_FULL.some((x) => x.startsWith(w));
+
+// Para name keys: the search spellings above plus the display names.
+const PARA_KEYS = PARA_NAMES.map((k, i) => [...new Set([k, soundKey(latinWords(PARA_DISPLAY_NAMES[i]).join(''))])]);
+
+// Surahs each Juz holds (first to last, inclusive).
+const JUZ_SURAHS = Array.from({ length: 30 }, (_, i) => {
+  const r = getJuzSurahRange(i + 1);
+  return [r.first.number, r.last.number];
+});
+
+/**
+ * The Juz a query points to, best match first, for filtering the list of 30.
+ * Understands a number ("30", "para 30", "juz 30"), a Para name in any
+ * spelling ("amma", "tabarak", "alif lam meem", "sayaqul") and a Surah name
+ * ("kahf" → the Juz that hold Al-Kahf).
+ *
+ * @returns {Array<{ juz, score, surah? }> | null}
+ *   surah: englishName when the Juz matched through a Surah in it.
+ *   null while the query names nothing yet ("", "para", "juz").
+ */
+export function matchJuz(query) {
+  const raw = (query || '').trim();
+  if (!raw) return null;
+  const rawArabic = ARABIC_RE.test(raw) ? raw : '';
+
+  const words = latinWords(raw);
+  const nums = words.filter((w) => /^\d+$/.test(w)).map(Number);
+  const saidSurah = words.some((w) => isSurahWordStart(w));
+  const rest = words.filter((w) => !/^\d+$/.test(w) && !isJuzWordStart(w) && !isSurahWordStart(w) && !STOP_WORDS.has(w));
+
+  const found = new Map();
+  const add = (juz, score, surah) => {
+    const prev = found.get(juz);
+    if (!prev || score > prev.score) found.set(juz, { juz, score, ...(surah ? { surah } : {}) });
+  };
+  const addSurah = (number, score) => {
+    const s = getSurah(number);
+    JUZ_SURAHS.forEach(([first, last], i) => { if (number >= first && number <= last) add(i + 1, score, s.englishName); });
+  };
+
+  // A number: "30", "para 30" → that Juz. "surah 36" → the Juz holding Yaseen.
+  if (!rest.length && !rawArabic) {
+    if (!nums.length) return null;
+    const n = nums[0];
+    if (saidSurah) { if (getSurah(n)) addSurah(n, 100); }
+    else if (n >= 1 && n <= 30) add(n, 100);
+    return [...found.values()];
+  }
+
+  // Para name
+  const key = soundKey(rest.join(''));
+  if (key && !rawArabic) {
+    if (PARA_SHORT[key]) add(PARA_SHORT[key], 96);
+    PARA_KEYS.forEach((keys, i) => {
+      for (const p of keys) {
+        if (p === key) add(i + 1, 96);
+        else if (p.startsWith(key)) add(i + 1, key.length >= 3 ? 84 : 60);
+        else if (key.length >= 4 && p.includes(key)) add(i + 1, 66);
+        else {
+          const max = typoLimit(Math.min(key.length, p.length));
+          if (max > 0) {
+            const d = editDistance(key, p, max);
+            if (d <= max) add(i + 1, 74 - d * 8);
+          }
+        }
+      }
+    });
+  }
+
+  // Surah name → the Juz that hold it
+  for (const m of matchSurahs(rawArabic ? raw : rest.join(' ')) || []) addSurah(m.number, m.score - 2);
+
+  const list = [...found.values()].sort((a, b) => b.score - a.score || a.juz - b.juz);
+  const top = list[0]?.score ?? 0;
+  return list.filter((r) => top < 85 || r.score >= top - 30);
 }
 
 /* ── Result builders ─────────────────────────────────────────── */

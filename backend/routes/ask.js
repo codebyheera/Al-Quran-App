@@ -3,6 +3,7 @@
  *
  *   POST /api/ask         { message, history?, surah? }  →  { reply, sources, quota, cached? }
  *   GET  /api/ask/quota                                  →  { quota, busyUntil }
+ *   POST /api/ask/feedback { question, answer, helpful } →  { ok }
  *
  * Both need the visitor's device id in the X-Device-Id header (see
  * lib/askQuota.js): each visitor gets DAILY_LIMIT answered questions a day.
@@ -24,7 +25,9 @@
  * in that content, no invented hadith, no personal fatwas.
  */
 
+import { createHash } from 'node:crypto';
 import express from 'express';
+import { supabase } from '../lib/supabase.js';
 import { getChatCompletion, AIUnavailableError } from '../lib/groqClient.js';
 import { reportError } from '../lib/reportError.js';
 import { quotaKeyFrom, getQuota, reserveQuestion, refundQuestion, DAILY_LIMIT, resetAt } from '../lib/askQuota.js';
@@ -237,6 +240,45 @@ router.post('/', async (req, res) => {
     await reportError(err, { route: 'POST /api/ask', level: busy ? 'warning' : 'error' });
     const busyUntil = busy && err.rateLimited ? await markBusy(err.retryAt) : null;
     res.status(503).json({ code: 'BUSY', busyUntil });
+  }
+});
+
+// ── POST /api/ask/feedback ───────────────────────────────────────────────
+// Thumbs up / down under an answer (scripts/ask_feedback_setup.sql).
+// Body { question, answer, helpful }. One vote per device per answer:
+// voting again changes it. Only answers someone rated are stored, so the
+// weak ones can be found and the prompt or the site's content improved.
+
+const MAX_ANSWER_LENGTH = 6000;
+
+router.post('/feedback', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const key = quotaKeyFrom(req);
+  const { question, answer, helpful } = req.body || {};
+
+  if (!key) return badRequest(res, 'Missing device id.');
+  if (typeof helpful !== 'boolean') return badRequest(res, '"helpful" must be true or false.');
+  if (typeof question !== 'string' || !question.trim() || question.length > MAX_MESSAGE_LENGTH) {
+    return badRequest(res, 'Invalid question.');
+  }
+  if (typeof answer !== 'string' || !answer.trim() || answer.length > MAX_ANSWER_LENGTH) {
+    return badRequest(res, 'Invalid answer.');
+  }
+
+  try {
+    const { error } = await supabase.from('ask_feedback').upsert({
+      device_key: key.replace(/^device:/, ''),
+      answer_hash: createHash('sha256').update(answer).digest('hex'),
+      question: question.trim(),
+      answer,
+      helpful,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'device_key,answer_hash' });
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (err) {
+    await reportError(err, { route: 'POST /api/ask/feedback' });
+    res.status(500).json({ error: 'Could not save your feedback.' });
   }
 });
 

@@ -194,9 +194,7 @@
 }
 .mode-card:hover {
   border-color: var(--accent-gold);
-  background: var(--bg-card-hover);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-gold);
   color: var(--text-primary);
 }
 .mode-card-icon {
@@ -603,13 +601,6 @@
   gap: 0.6rem;
 }
 
-.prayer-header-top {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
 .prayer-heading {
   /* Match global h2: clamp(1.3rem, 3vw, 2rem) / font-weight 600 */
   font-weight: 600;
@@ -630,50 +621,24 @@
   flex-direction: column;
 }
 
-.prayer-location-pill {
-  display: inline-flex;
+/* City line + madhab dropdown, under the heading */
+.prayer-header-meta {
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
-  background: linear-gradient(135deg, rgba(201, 168, 76, 0.1), rgba(201, 168, 76, 0.04));
-  border: 1px solid rgba(201, 168, 76, 0.3);
-  border-radius: 100px;
-  padding: 0.3rem 0.9rem 0.3rem 0.55rem;
-  font-size: 0.8rem;
-  font-weight: 500;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.prayer-loc {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.prayer-loc-city {
+  font-weight: 600;
   color: var(--text-primary);
-  width: fit-content;
-  letter-spacing: 0.01em;
-  box-shadow: 0 1px 6px rgba(201, 168, 76, 0.1);
 }
-
-[data-theme="light"] .prayer-location-pill {
-  background: rgba(201, 168, 76, 0.07);
-  box-shadow: none;
-}
-
-.prayer-loc-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent-green);
-  flex-shrink: 0;
-  position: relative;
-}
-.prayer-loc-dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  background: rgba(74, 222, 128, 0.4);
-  animation: locPulse 2.5s ease-in-out infinite;
-}
-
-@keyframes locPulse {
-  0%, 100% { transform: scale(1); opacity: 0.8; }
-  50%       { transform: scale(2.2); opacity: 0.1; }
-}
-
-.prayer-loc-city { font-weight: 600; }
 
 /* Countdown card */
 .prayer-countdown-box {
@@ -751,39 +716,6 @@
   color: var(--accent-gold);
   margin-bottom: 0.95rem; /* align with digit boxes, not labels */
   line-height: 1;
-}
-
-/* Method pills */
-.prayer-method-selector {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.prayer-method-pill {
-  padding: 0.2rem 0.65rem;
-  border-radius: 100px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-  line-height: 1.6;
-}
-
-.prayer-method-pill:hover {
-  border-color: rgba(201, 168, 76, 0.5);
-  color: var(--text-secondary);
-}
-
-.prayer-method-pill-active {
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
-  font-weight: 600;
 }
 
 /* ── Right column ────────────────────────────────────────── */
@@ -999,10 +931,6 @@
 
   .prayer-ampm { font-size: 0.58rem; }
 
-  .prayer-method-pill {
-    font-size: 0.68rem;
-    padding: 0.18rem 0.55rem;
-  }
 }
 
 /* Small phones (≤400px): tighten further */
@@ -1113,10 +1041,8 @@
 }
 
 .asma-card:hover {
-  background: var(--bg-card-hover);
   border-color: var(--accent-gold);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-gold);
 }
 
 .asma-number {

@@ -60,7 +60,7 @@ export const ASK_FAQS = [
   {
     question: 'Is my conversation private?',
     answer:
-      "Your chat history is kept only in your own browser, and New chat clears it. To write an answer, your question is sent to our AI provider. The first question of a conversation and its answer are saved without your name or any account details, so the same question can be answered instantly next time. Please don't include personal details in your questions.",
+      "Your chat history is kept only in your own browser, and New chat clears it. To write an answer, your question is sent to our AI provider. The first question of a conversation and its answer are saved without your name or any account details, so the same question can be answered instantly next time. If you rate an answer with the thumbs up or down, that question and answer are saved with your rating, also without your name, so Noor can be improved. Please don't include personal details in your questions.",
   },
 ];
 

@@ -16,10 +16,35 @@ import '../styles/Navbar.css';
 
 // "More" dropdown — consolidates the lower-priority links (Bookmarks,
 // Support, Contact) out of the main inline row so the desktop nav doesn't
-// feel crowded.
+// feel crowded. With a mouse it opens on hover (and closes a moment after
+// the pointer leaves); on touch screens it opens on tap.
+const canHover = () => typeof window !== 'undefined'
+  && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+
 function MoreDropdown({ bookmarkCount }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const closeTimer = useRef(null);
+  const openedByHover = useRef(false);
+
+  const onEnter = () => {
+    if (!canHover()) return;
+    clearTimeout(closeTimer.current);
+    if (!open) openedByHover.current = true;
+    setOpen(true);
+  };
+  const onLeave = () => {
+    if (!canHover()) return;
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setOpen(false), 200);
+  };
+  // A click right after hover opened it keeps it open instead of closing it
+  const onTriggerClick = () => {
+    if (openedByHover.current && open) { openedByHover.current = false; return; }
+    openedByHover.current = false;
+    setOpen((o) => !o);
+  };
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -37,10 +62,10 @@ function MoreDropdown({ bookmarkCount }) {
   }, []);
 
   return (
-    <div className="navbar-dropdown navbar-more" ref={ref}>
+    <div className="navbar-dropdown navbar-more" ref={ref} onMouseEnter={onEnter} onMouseLeave={onLeave}>
       <button
         className={`navbar-link navbar-more-trigger ${open ? 'open' : ''}`}
-        onClick={() => setOpen((o) => !o)}
+        onClick={onTriggerClick}
         aria-haspopup="menu"
         aria-expanded={open}
       >

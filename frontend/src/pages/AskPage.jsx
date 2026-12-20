@@ -12,22 +12,26 @@
  * the AI answers themselves are never indexed or turned into pages.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   IconMoonStars,
   IconArrowUp,
+  IconArrowUpRight,
+  IconBook2,
+  IconFileText,
   IconCopy,
   IconCheck,
+  IconShare,
+  IconThumbUp,
+  IconThumbUpFilled,
+  IconThumbDown,
+  IconThumbDownFilled,
   IconRefresh,
-  IconMessagePlus,
-  IconBook2,
+  IconPlus,
   IconHourglass,
   IconClock,
-  IconBook,
-  IconShieldCheck,
-  IconWorld,
 } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 import SurahFaqSection from '../components/SurahFaqSection';
@@ -48,6 +52,14 @@ const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
 
 let idCounter = 0;
 const newId = () => `${Date.now().toString(36)}-${(idCounter += 1)}`;
+
+// The questions on the empty chat, each with the topic it is about.
+const STARTERS = [
+  { topic: 'Quran', question: SUGGESTED_QUESTIONS[3] },
+  { topic: 'Salah', question: SUGGESTED_QUESTIONS[4] },
+  { topic: 'Fasting', question: SUGGESTED_QUESTIONS[2] },
+  { topic: 'Character', question: SUGGESTED_QUESTIONS[0] },
+];
 
 const isChatMessage = (m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string';
 
@@ -90,19 +102,80 @@ function timeUntil(iso) {
   return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
+// "2:183" → the verse's page, for every verse the server linked under the
+// answer (it checks they exist), so the same numbers in the text are links too.
+function verseRefs(sources = []) {
+  const refs = new Map();
+  for (const s of sources) {
+    const ref = s.type === 'verse' && s.label?.match(/\d{1,3}:\d{1,3}/)?.[0];
+    if (ref) refs.set(ref, s.url);
+  }
+  return refs;
+}
+
+function linkRefs(paragraph, refs) {
+  if (!refs?.size) return paragraph;
+  return paragraph.split(/(\d{1,3}:\d{1,3})/).map((part, i) => (
+    refs.has(part)
+      ? <Link key={i} to={refs.get(part)} className="ask-ref">{part}</Link>
+      : part
+  ));
+}
+
+// A quoted verse with its reference, as Noor writes them:
+//   Allah says: "O you who have believed, …" (Al-Baqarah 2:183, Sahih International).
+// → the text before, the quote, its reference, and the text after.
+const QUOTE_RE = /["“]([^"”]{15,}?)["”]\s*\(([^()]*\d{1,3}:\d{1,3}[^()]*)\)/;
+
+function splitQuote(paragraph) {
+  const m = paragraph.match(QUOTE_RE);
+  if (!m) return null;
+  const after = paragraph.slice(m.index + m[0].length).replace(/^\s*[.,;:]?\s*/, '');
+  return { before: paragraph.slice(0, m.index).trim(), quote: m[1].trim(), cite: m[2].trim(), after };
+}
+
 // `urdu` can be given from the full answer, so a half-typed one keeps its direction.
-function MessageText({ text, urdu = ARABIC_SCRIPT.test(text), caret = false }) {
+// `refs` is given once the answer has finished typing: then verse numbers
+// become links and a quoted verse is set apart as a quote with its reference.
+function MessageText({ text, urdu = ARABIC_SCRIPT.test(text), caret = false, refs = null }) {
   const paragraphs = text.split(/\n\s*\n/);
   return (
     <div className={`ask-msg-text${urdu ? ' ask-msg-text--urdu' : ''}`} dir="auto">
-      {paragraphs.map((paragraph, i) => (
-        <p key={i}>
-          {paragraph}
-          {caret && i === paragraphs.length - 1 && <span className="ask-caret" aria-hidden="true" />}
-        </p>
-      ))}
+      {paragraphs.map((paragraph, i) => {
+        const parts = refs ? splitQuote(paragraph) : null;
+        if (parts) {
+          return (
+            <div key={i} className="ask-quote-group">
+              {parts.before && <p>{linkRefs(parts.before, refs)}</p>}
+              <figure className="ask-quote">
+                <blockquote>{parts.quote}</blockquote>
+                <figcaption>{linkRefs(parts.cite, refs)}</figcaption>
+              </figure>
+              {parts.after && <p>{linkRefs(parts.after, refs)}</p>}
+            </div>
+          );
+        }
+        return (
+          <p key={i}>
+            {linkRefs(paragraph, refs)}
+            {caret && i === paragraphs.length - 1 && <span className="ask-caret" aria-hidden="true" />}
+          </p>
+        );
+      })}
     </div>
   );
+}
+
+// "10:42 AM" for a message sent in this browser (older saved ones have no time).
+const timeOf = (at) => (at ? new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null);
+
+// What a link under an answer is, from where it points.
+function sourceKind(source) {
+  if (source.type === 'verse') return 'Quran verse';
+  if (source.url.startsWith('/blog')) return 'Article';
+  if (source.url.startsWith('/juz')) return 'Juz';
+  if (source.url.startsWith('/surah')) return 'Surah';
+  return 'Al-Quran Hub';
 }
 
 const TYPE_TICK_MS = 18;
@@ -135,13 +208,49 @@ function useTypewriter(text, active, onDone) {
   return active ? text.slice(0, shown) : text;
 }
 
-function AssistantMessage({ message, typing = false, onTyped }) {
+// The answer as it is copied or shared: the text, then where it came from.
+const shareText = (answer) => `${answer}\n\n— Ask Noor, ${PAGE_URL}`;
+
+// The small header over each message: who wrote it, and when.
+function MessageMeta({ author, at, mark = false }) {
+  const time = timeOf(at);
+  return (
+    <div className="ask-meta-row">
+      {mark && (
+        <span className="ask-mark" aria-hidden="true"><IconMoonStars size={15} stroke={1.8} /></span>
+      )}
+      <span className="ask-meta-name">{author}</span>
+      {time && <span className="ask-meta-time">{time}</span>}
+    </div>
+  );
+}
+
+function UserMessage({ message }) {
+  return (
+    <div className="ask-msg ask-msg--user" data-msg-id={message.id}>
+      <MessageMeta author="You" at={message.at} />
+      <div className="ask-bubble"><MessageText text={message.content} /></div>
+    </div>
+  );
+}
+
+// Noor's answer: a card with the text (verse numbers linked, a quoted verse
+// set apart), the pages it came from, then Copy, Share and a thumbs up / down.
+function AssistantMessage({ message, typing = false, onTyped, onProgress, onVote }) {
   const [copied, setCopied] = useState(false);
+  const [thanked, setThanked] = useState(false);
   const text = useTypewriter(message.content, typing, onTyped);
+
+  // Each few letters typed: the chat keeps the newest line in view.
+  useEffect(() => {
+    if (typing) onProgress?.();
+  }, [text, typing, onProgress]);
+  const refs = useMemo(() => verseRefs(message.sources), [message.sources]);
+  const sources = message.sources || [];
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${message.content}\n\n— Ask Noor, ${PAGE_URL}`);
+      await navigator.clipboard.writeText(shareText(message.content));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -149,32 +258,108 @@ function AssistantMessage({ message, typing = false, onTyped }) {
     }
   }
 
+  // The phone's share sheet where there is one, WhatsApp otherwise.
+  async function share() {
+    const textToShare = shareText(message.content);
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Ask Noor', text: textToShare }); } catch { /* closed */ }
+      return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(textToShare)}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function vote(helpful) {
+    onVote(helpful);
+    setThanked(true);
+  }
+
   return (
-    <div className="ask-msg ask-msg--assistant">
-      <span className="ask-avatar" aria-hidden="true"><IconMoonStars size={17} stroke={1.8} /></span>
-      <div className="ask-bubble">
-        <MessageText text={text} urdu={ARABIC_SCRIPT.test(message.content)} caret={typing} />
-        {!typing && message.sources?.length > 0 && (
+    <article className="ask-msg ask-msg--assistant" aria-label="Noor's answer">
+      <MessageMeta author="Noor" at={message.at} mark />
+      <div className="ask-card">
+        <MessageText
+          text={text}
+          urdu={ARABIC_SCRIPT.test(message.content)}
+          caret={typing}
+          refs={typing ? null : refs}
+        />
+
+        {!typing && sources.length > 0 && (
           <div className="ask-sources">
-            <span className="ask-sources-label">Read on Al-Quran Hub</span>
-            <div className="ask-sources-list">
-              {message.sources.map((source) => (
-                <Link key={source.url} to={source.url} className="ask-source">
-                  <IconBook2 size={14} stroke={2} aria-hidden="true" />
-                  {source.label}
-                </Link>
+            <p className="ask-sources-label">Sources on Al-Quran Hub</p>
+            <ul className="ask-sources-list">
+              {sources.map((source) => (
+                <li key={source.url}>
+                  <Link to={source.url} className="ask-source">
+                    <span className="ask-source-icon" aria-hidden="true">
+                      {source.type === 'verse' ? <IconBook2 size={16} stroke={1.8} /> : <IconFileText size={16} stroke={1.8} />}
+                    </span>
+                    <span className="ask-source-text">
+                      <span className="ask-source-title">{source.label}</span>
+                      <span className="ask-source-kind">{sourceKind(source)}</span>
+                    </span>
+                    <IconArrowUpRight size={15} stroke={1.8} className="ask-source-go" aria-hidden="true" />
+                  </Link>
+                </li>
               ))}
+            </ul>
+          </div>
+        )}
+
+        {!typing && (
+          <div className="ask-card-foot">
+            <div className="ask-card-tools">
+              <button type="button" className="ask-action" onClick={copy}>
+                {copied ? <IconCheck size={16} stroke={2} /> : <IconCopy size={16} stroke={2} />}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+              <button type="button" className="ask-action" onClick={share}>
+                <IconShare size={16} stroke={2} />
+                <span>Share</span>
+              </button>
+            </div>
+            <div className="ask-card-tools">
+              <span className="ask-vote-label" role="status">
+                {thanked && message.feedback !== undefined ? 'Thanks for the feedback' : 'Was this helpful?'}
+              </span>
+              <button
+                type="button"
+                className={`ask-action ask-vote${message.feedback === true ? ' is-on' : ''}`}
+                onClick={() => vote(true)}
+                aria-pressed={message.feedback === true}
+                aria-label="Helpful answer"
+                title="Helpful"
+              >
+                {message.feedback === true ? <IconThumbUpFilled size={16} /> : <IconThumbUp size={16} stroke={2} />}
+              </button>
+              <button
+                type="button"
+                className={`ask-action ask-vote${message.feedback === false ? ' is-on' : ''}`}
+                onClick={() => vote(false)}
+                aria-pressed={message.feedback === false}
+                aria-label="Not a helpful answer"
+                title="Not helpful"
+              >
+                {message.feedback === false ? <IconThumbDownFilled size={16} /> : <IconThumbDown size={16} stroke={2} />}
+              </button>
             </div>
           </div>
         )}
-        {!typing && (
-          <div className="ask-msg-actions">
-            <button type="button" className="ask-icon-btn" onClick={copy} aria-label="Copy answer">
-              {copied ? <IconCheck size={15} stroke={2} /> : <IconCopy size={15} stroke={2} />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
-            </button>
-          </div>
-        )}
+      </div>
+    </article>
+  );
+}
+
+// While Noor writes: the same card, with three lines that shimmer.
+function PendingMessage() {
+  return (
+    <div className="ask-msg ask-msg--assistant" aria-label="Noor is writing an answer">
+      <MessageMeta author="Noor" mark />
+      <div className="ask-card ask-card--pending">
+        <p className="ask-pending">Reading the sources</p>
+        <span className="ask-skeleton" />
+        <span className="ask-skeleton" />
+        <span className="ask-skeleton ask-skeleton--short" />
       </div>
     </div>
   );
@@ -235,6 +420,8 @@ export default function AskPage() {
   const [typingId, setTypingId] = useState(null);
   const logRef = useRef(null);
   const scrollToIdRef = useRef(null);
+  const followRef = useRef(true);
+  const chatRef = useRef(null);
   const inputRef = useRef(null);
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -248,7 +435,6 @@ export default function AskPage() {
     const saved = loadChat();
     setItems(saved);
     setHydrated(true);
-    scrollToIdRef.current = [...saved].reverse().find((m) => m.role === 'user')?.id ?? null;
     const prefill = searchParams.get('q');
     if (prefill && location.state?.autoAsk) {
       // Sent from the Home page's Ask Noor box: ask it straight away, and drop
@@ -287,20 +473,38 @@ export default function AskPage() {
     if (hydrated) saveChat(items);
   }, [items, hydrated]);
 
-  // Once, when a question is sent (or the saved chat loads): bring that
-  // question to the top of the chat box, so its answer starts just below it
-  // and is read from the beginning. Nothing scrolls while the answer types:
-  // the reader scrolls down at their own pace.
+  // Messages scroll inside the chat. It keeps the newest line in view while
+  // Noor types, unless the reader has scrolled up to read something earlier;
+  // scrolling back down to the end picks it up again.
+  const followLog = useCallback(() => {
+    const log = logRef.current;
+    if (log && followRef.current) log.scrollTop = log.scrollHeight;
+  }, []);
+
+  const onLogScroll = () => {
+    const log = logRef.current;
+    if (log) followRef.current = log.scrollHeight - log.scrollTop - log.clientHeight < 48;
+  };
+
+  // A question was sent: the chat fills the screen (the page moves only if
+  // part of it is off screen) and the log goes to its end, where the answer
+  // will type.
   useEffect(() => {
     const id = scrollToIdRef.current;
-    const log = logRef.current;
-    if (!id || !log) return;
-    scrollToIdRef.current = null;
-    const el = log.querySelector(`[data-msg-id="${id}"]`);
-    if (!el) return;
-    const top = el.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 12;
-    log.scrollTop = Math.max(0, top);
-  }, [items]);
+    if (id) {
+      scrollToIdRef.current = null;
+      followRef.current = true;
+      const chat = chatRef.current;
+      if (chat) {
+        const box = chat.getBoundingClientRect();
+        const navBottom = document.querySelector('.navbar')?.getBoundingClientRect().bottom || 0;
+        if (box.top < navBottom || box.bottom > window.innerHeight) {
+          chat.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        }
+      }
+    }
+    followLog();
+  }, [items, loading, typingId, followLog]);
 
   // The "comes back in 5h 12m" countdown, refreshed each minute.
   useEffect(() => {
@@ -346,7 +550,7 @@ export default function AskPage() {
     const history = historyForApi(itemsRef.current);
     const questionId = newId();
     scrollToIdRef.current = questionId;
-    setItems((prev) => [...prev.filter((i) => i.role !== 'notice'), { id: questionId, role: 'user', content: question }]);
+    setItems((prev) => [...prev.filter((i) => i.role !== 'notice'), { id: questionId, role: 'user', content: question, at: Date.now() }]);
     setInput('');
     setLoading(true);
 
@@ -357,7 +561,7 @@ export default function AskPage() {
         { headers: { 'X-Device-Id': getDeviceId() }, timeout: 45000 },
       );
       const answerId = newId();
-      setItems((prev) => [...prev, { id: answerId, role: 'assistant', content: data.reply, sources: data.sources || [] }]);
+      setItems((prev) => [...prev, { id: answerId, role: 'assistant', content: data.reply, sources: data.sources || [], at: Date.now() }]);
       setTypingId(prefersReducedMotion() ? null : answerId);
       if (data.quota) setQuota(data.quota);
       if (data.busyUntil === null) setBusyUntil(null);
@@ -396,6 +600,23 @@ export default function AskPage() {
       return last?.role === 'user' && last.content === notice.question ? without.slice(0, -1) : without;
     });
     ask(notice.question);
+  }
+
+  // Thumbs up / down: shown at once, saved in the background (with the
+  // question it answered), and undone if saving fails.
+  function vote(answerId, helpful) {
+    const list = itemsRef.current;
+    const index = list.findIndex((i) => i.id === answerId);
+    const answer = list[index];
+    if (!answer || answer.feedback === helpful) return;
+    const question = list.slice(0, index).reverse().find((i) => i.role === 'user')?.content;
+    const before = answer.feedback;
+    const setFeedback = (value) => setItems((prev) => prev.map((i) => (i.id === answerId ? { ...i, feedback: value } : i)));
+    setFeedback(helpful);
+    if (!question) return;
+    api
+      .post('/api/ask/feedback', { question, answer: answer.content, helpful }, { headers: { 'X-Device-Id': getDeviceId() } })
+      .catch(() => setFeedback(before));
   }
 
   function newChat() {
@@ -441,17 +662,17 @@ export default function AskPage() {
         ]} />
 
         <header className="ask-page-header">
-          <h1>Ask <span className="text-gold">Noor</span> – Islamic AI Chatbot</h1>
+          <h1>Ask <span className="text-gold">Noor</span>, Islamic AI Chatbot</h1>
           <p className="text-muted ask-page-subtitle">
             Your free Islamic AI chatbot. Ask anything about Salah, fasting, Zakat, duas or the Quran,
             and get a clear answer in seconds.
           </p>
         </header>
 
-        <section className="ask-chat" aria-label="Chat with Noor">
+        <section ref={chatRef} className={`ask-chat ${isEmpty ? 'ask-chat--empty' : 'ask-chat--live'}`} aria-label="Chat with Noor">
           <div className="ask-chat-head">
             <div className="ask-chat-title">
-              <span className="ask-avatar" aria-hidden="true"><IconMoonStars size={17} stroke={1.8} /></span>
+              <IconMoonStars size={20} stroke={1.8} className="ask-chat-mark" aria-hidden="true" />
               <p className="ask-chat-name">Noor AI</p>
             </div>
             <div className="ask-chat-tools">
@@ -461,29 +682,34 @@ export default function AskPage() {
                 </span>
               )}
               {!isEmpty && (
-                <button type="button" className="ask-icon-btn" onClick={newChat} aria-label="Start a new chat">
-                  <IconMessagePlus size={16} stroke={2} />
+                <button type="button" className="ask-head-btn" onClick={newChat} aria-label="Start a new chat">
+                  <IconPlus size={16} stroke={2} aria-hidden="true" />
                   <span>New chat</span>
                 </button>
               )}
             </div>
           </div>
 
-          <div className={`ask-log${isEmpty && !loading ? ' ask-log--empty' : ''}`} ref={logRef} role="log" aria-live="polite" aria-busy={loading || typingId !== null}>
+          <div className="ask-log" ref={logRef} onScroll={onLogScroll} role="log" aria-live="polite" aria-busy={loading || typingId !== null}>
             {isEmpty ? (
               <div className="ask-empty">
-                <p className="ask-empty-title">Assalamu alaikum! What would you like to know?</p>
-                <p className="ask-empty-text">Pick a question to start, or write your own below.</p>
+                <p className="ask-empty-title">Assalamu alaikum</p>
+                <p className="ask-empty-text">
+                  Ask anything about the Quran, Salah, fasting, duas or daily life as a Muslim.
+                  Here are a few questions to start with.
+                </p>
+                {/* "ask-chip" is checked by scripts/prerender.js */}
                 <div className="ask-suggestions">
-                  {SUGGESTED_QUESTIONS.map((q) => (
+                  {STARTERS.map(({ topic, question }) => (
                     <button
-                      key={q}
+                      key={question}
                       type="button"
                       className="ask-chip"
-                      onClick={() => ask(q)}
+                      onClick={() => ask(question)}
                       disabled={loading || limitReached}
                     >
-                      {q}
+                      <span className="ask-chip-topic">{topic}</span>
+                      <span className="ask-chip-text">{question}</span>
                     </button>
                   ))}
                 </div>
@@ -491,11 +717,7 @@ export default function AskPage() {
             ) : (
               items.map((item) => {
                 if (item.role === 'user') {
-                  return (
-                    <div key={item.id} className="ask-msg ask-msg--user" data-msg-id={item.id}>
-                      <div className="ask-bubble"><MessageText text={item.content} /></div>
-                    </div>
-                  );
+                  return <UserMessage key={item.id} message={item} />;
                 }
                 if (item.role === 'assistant') {
                   return (
@@ -504,6 +726,8 @@ export default function AskPage() {
                       message={item}
                       typing={item.id === typingId}
                       onTyped={() => setTypingId(null)}
+                      onProgress={followLog}
+                      onVote={(helpful) => vote(item.id, helpful)}
                     />
                   );
                 }
@@ -512,63 +736,63 @@ export default function AskPage() {
             )}
 
             {loading && (
-              <div className="ask-msg ask-msg--assistant">
-                <span className="ask-avatar" aria-hidden="true"><IconMoonStars size={17} stroke={1.8} /></span>
-                <div className="ask-bubble ask-typing" aria-label="Noor is writing an answer">
-                  <span /><span /><span />
-                </div>
-              </div>
+              <PendingMessage />
             )}
           </div>
 
-          {limitReached && !items.some((i) => i.role === 'notice' && i.kind === 'limit') && (
-            <p className="ask-limit-bar" role="status">
-              <IconHourglass size={16} stroke={2} aria-hidden="true" />
-              You&apos;ve asked today&apos;s {quota.limit} questions. Ask again in {timeUntil(quota.resetAt)}, in sha Allah.
-            </p>
-          )}
+          {/* Always at the bottom of the chat, under the messages */}
+          <div className="ask-dock">
+            {limitReached && !items.some((i) => i.role === 'notice' && i.kind === 'limit') && (
+              <p className="ask-limit-bar" role="status">
+                <IconHourglass size={16} stroke={2} aria-hidden="true" />
+                You&apos;ve asked today&apos;s {quota.limit} questions. Ask again in {timeUntil(quota.resetAt)}, in sha Allah.
+              </p>
+            )}
 
-          {highDemand && (
-            <p className="ask-limit-bar ask-demand-bar" role="status">
-              <IconClock size={16} stroke={2} aria-hidden="true" />
-              Noor is experiencing high demand right now. Please try again in a little while. Your
-              questions are only counted when Noor answers.
-            </p>
-          )}
+            {highDemand && (
+              <p className="ask-limit-bar ask-demand-bar" role="status">
+                <IconClock size={16} stroke={2} aria-hidden="true" />
+                Noor is experiencing high demand right now. Please try again in a little while. Your
+                questions are only counted when Noor answers.
+              </p>
+            )}
 
-          <form className="ask-composer" onSubmit={onSubmit}>
-            <label htmlFor="ask-input" className="ask-sr-only">Your question</label>
-            <div className="ask-inputbar">
-              <textarea
-                id="ask-input"
-                ref={inputRef}
-                rows={1}
-                value={input}
-                maxLength={MAX_LENGTH}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={onKeyDown}
-                placeholder={limitReached ? 'Ask again tomorrow' : 'Ask about Islam…'}
-                disabled={limitReached}
-                dir="auto"
-                enterKeyHint="send"
-              />
-              <button
-                type="submit"
-                className="ask-send"
-                disabled={loading || limitReached || !input.trim()}
-                aria-label="Send question"
-              >
-                <IconArrowUp size={20} stroke={2.2} />
-              </button>
+            <form className="ask-composer" onSubmit={onSubmit}>
+              <label htmlFor="ask-input" className="ask-sr-only">Your question</label>
+              <div className="ask-inputbar">
+                <textarea
+                  id="ask-input"
+                  ref={inputRef}
+                  rows={1}
+                  value={input}
+                  maxLength={MAX_LENGTH}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  placeholder={limitReached ? 'Ask again tomorrow' : 'Ask Noor a question'}
+                  disabled={limitReached}
+                  dir="auto"
+                  enterKeyHint="send"
+                />
+                <button
+                  type="submit"
+                  className="ask-send"
+                  disabled={loading || limitReached || !input.trim()}
+                  aria-label="Send question"
+                >
+                  <IconArrowUp size={18} stroke={2.2} />
+                </button>
+              </div>
+            </form>
+
+            <div className="ask-foot">
+              <p className="ask-disclaimer">
+                Noor is an AI and can make mistakes. Answers are general guidance, not a fatwa.
+              </p>
+              {input.length > MAX_LENGTH - 100 && (
+                <p className="ask-meta" aria-live="polite">{input.length}/{MAX_LENGTH}</p>
+              )}
             </div>
-          </form>
-          {input.length > MAX_LENGTH - 100 && (
-            <p className="ask-counter" aria-live="polite">{input.length}/{MAX_LENGTH}</p>
-          )}
-          <p className="ask-disclaimer">
-            Noor is an AI and can make mistakes. Answers are general guidance, not a fatwa: for detailed
-            rulings and personal matters, please ask a qualified scholar.
-          </p>
+          </div>
         </section>
 
         <section className="ask-about" aria-labelledby="ask-about-title">
@@ -576,7 +800,6 @@ export default function AskPage() {
           {/* Keep the three texts about the same length (~145 characters) so the cards line up. */}
           <div className="ask-about-grid">
             <div className="ask-about-item">
-              <span className="ask-about-icon" aria-hidden="true"><IconBook size={22} stroke={1.8} /></span>
               <h3>Quran first</h3>
               <p>
                 Noor checks this site&rsquo;s Sahih International translation, Surah introductions and articles
@@ -584,7 +807,6 @@ export default function AskPage() {
               </p>
             </div>
             <div className="ask-about-item">
-              <span className="ask-about-icon" aria-hidden="true"><IconShieldCheck size={22} stroke={1.8} /></span>
               <h3>Honest about its limits</h3>
               <p>
                 Noor is built not to invent hadith or issue fatwas. Where scholars differ, it says so, and for
@@ -592,7 +814,6 @@ export default function AskPage() {
               </p>
             </div>
             <div className="ask-about-item">
-              <span className="ask-about-icon" aria-hidden="true"><IconWorld size={22} stroke={1.8} /></span>
               <h3>Free, in your language</h3>
               <p>
                 Ask in English or Urdu and Noor replies in the same language. Enjoy {ASK_DAILY_LIMIT} free

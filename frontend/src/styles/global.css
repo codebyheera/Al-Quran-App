@@ -350,11 +350,11 @@ a:where(:hover) {
   cursor: pointer;
 }
 
+/* Hover: the border turns gold and the card lifts a little. No glow and
+   no background change (they read as an extra colour around the card). */
 .card:hover {
-  background: var(--bg-card-hover);
   border-color: var(--border-hover);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-gold);
 }
 
 /* ── Verse Card (Professional Horizontal Layout) ────────────────────── */
@@ -586,7 +586,6 @@ html[data-quran-script="indopak"] .verse-arabic[data-script="uthmani"] {
 
 .input:focus {
   border-color: var(--accent-gold);
-  box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.15);
 }
 
 .input::placeholder {

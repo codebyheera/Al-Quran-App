@@ -4,17 +4,24 @@
  * English and Urdu, with recitation.
  *
  * Prerendered as a full snapshot (scripts/prerender.js), so all the verses are
- * in the static HTML. The data comes from window.__PRELOADED_QURAN_TOPIC__
+ * in the static HTML. Recitation plays in the site's bottom player (the same
+ * one as the Surah pages). The data comes from window.__PRELOADED_QURAN_TOPIC__
  * during the build render, the #preloaded-quran-topic script in the browser,
  * or /votd/themes/<theme>.json when navigating here inside the app.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useParams } from 'react-router-dom';
+import {
+  IconArrowRight, IconCopy, IconPlayerPauseFilled, IconPlayerPlayFilled,
+} from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
+import SelectMenu from '../components/SelectMenu';
 import NotFound from './NotFound';
-import useAyahPlayer from '../hooks/useAyahPlayer';
+import { useAudio } from '../context/AudioContext';
+import { useQari } from '../context/QariContext';
+import { ayahAudioUrl } from '../lib/reciterAudio';
 import { copyText } from '../lib/verseShare';
 import { VOTD_THEMES } from '../data/verseOfDay';
 import {
@@ -28,9 +35,9 @@ const toArabicDigits = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
 const anchorId = (ref) => `ayah-${ref.replace(/:/g, '-')}`;
 const LANG_KEY = 'topicLang';
 const LANG_MODES = [
-  { id: 'both', label: 'English + اردو' },
+  { id: 'both', label: 'English + Urdu' },
   { id: 'en', label: 'English' },
-  { id: 'ur', label: 'اردو' },
+  { id: 'ur', label: 'Urdu' },
 ];
 
 function getPreloaded(theme) {
@@ -48,12 +55,13 @@ function getPreloaded(theme) {
   return null;
 }
 
+// English only unless the reader picked something else
 function readLangMode() {
   try {
     const v = localStorage.getItem(LANG_KEY);
-    return LANG_MODES.some((m) => m.id === v) ? v : 'both';
+    return LANG_MODES.some((m) => m.id === v) ? v : 'en';
   } catch {
-    return 'both';
+    return 'en';
   }
 }
 
@@ -69,7 +77,9 @@ function TopicView({ topic }) {
   const [error, setError] = useState(false);
   const [mode, setMode] = useState(readLangMode);
   const [toast, setToast] = useState('');
-  const { playingKey, playingVerse, play } = useAyahPlayer({ onError: () => flash('Could not play the recitation') });
+  const { currentVerse, isPlaying, playPlaylist, togglePlay, updatePlaylist } = useAudio();
+  // The reciter picked in the player (Mishary Al-Afasy unless changed)
+  const { reciter } = useQari();
 
   function flash(msg) {
     setToast(msg);
@@ -98,6 +108,41 @@ function TopicView({ topic }) {
   const showUr = mode !== 'en';
   const related = QURAN_TOPICS.filter((t) => t.slug !== topic.slug);
 
+  // Every ayah on the page, in order, as the bottom player's playlist: Listen
+  // starts at that passage and Next/Previous move through the whole topic.
+  // Audio follows the chosen reciter.
+  const playlist = useMemo(() => entries.flatMap((e) => e.verses.map((v) => {
+    const audio = ayahAudioUrl(reciter, e.surah, v.n, v.audio);
+    return {
+      number: v.n,
+      surahNumber: e.surah,
+      surahName: e.surahName,
+      audio,
+      audioUrl: audio,
+      arabic: v.arabic,
+      translation: v.en,
+      urduTranslation: v.ur,
+      passage: e.ref,
+      topic: topic.slug,
+    };
+  })), [entries, reciter, topic.slug]);
+
+  // Reciter changed while this topic is playing: the rest of the playlist
+  // uses the new reciter (same as the Surah pages; the current ayah finishes).
+  const playingThisTopic = currentVerse?.topic === topic.slug;
+  useEffect(() => {
+    if (playingThisTopic && updatePlaylist) updatePlaylist(playlist);
+  }, [reciter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const isCurrentPassage = (e) => currentVerse?.surahNumber === e.surah
+    && currentVerse.number >= e.from && currentVerse.number <= e.to;
+
+  const listen = (e) => {
+    if (isCurrentPassage(e)) { togglePlay(); return; }
+    const start = playlist.findIndex((v) => v.passage === e.ref);
+    if (start >= 0) playPlaylist(playlist, start);
+  };
+
   const copyEntry = async (e) => {
     const arabic = e.verses.map((v) => `${v.arabic} ﴿${toArabicDigits(v.n)}﴾`).join(' ');
     const tr = e.verses.map((v) => (showEn ? v.en : v.ur)).join(' ');
@@ -121,7 +166,8 @@ function TopicView({ topic }) {
         </script>
       </Helmet>
 
-      <div className="qt-inner">
+      {/* Same width and side padding as the Surah and Juz pages (.container) */}
+      <div className="container qt-inner">
         <Breadcrumb schema={false} crumbs={[
           { label: 'Home', href: '/' },
           { label: 'Quran Verses by Topic', href: TOPICS_PATH },
@@ -129,28 +175,24 @@ function TopicView({ topic }) {
         ]} />
 
         <header className="qt-header">
-          <p className="qt-eyebrow" lang="ur" dir="rtl">{theme?.ur}</p>
           <h1>{topic.h1}</h1>
           <p className="qt-intro">{topic.intro}</p>
-          {entries.length > 0 && (
+        </header>
+
+        {/* Passage count + translation dropdown on one row */}
+        <div className="qt-bar">
+          {entries.length > 0 ? (
             <p className="qt-meta">
               {entries.length} passages · Arabic with English &amp; Urdu translation · Recitation by Mishary Al-Afasy
             </p>
-          )}
-        </header>
-
-        <div className="qt-toolbar" role="group" aria-label="Translation">
-          {LANG_MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`qt-mode ${mode === m.id ? 'qt-mode--active' : ''}`}
-              onClick={() => changeMode(m.id)}
-              aria-pressed={mode === m.id}
-            >
-              {m.label}
-            </button>
-          ))}
+          ) : <span />}
+          <SelectMenu
+            id="topic-lang"
+            label="Translation"
+            options={LANG_MODES}
+            value={mode}
+            onChange={changeMode}
+          />
         </div>
 
         {error && !data && (
@@ -160,10 +202,10 @@ function TopicView({ topic }) {
 
         <ol className="qt-list">
           {entries.map((e) => {
-            const key = e.ref;
-            const isPlaying = playingKey === key;
+            const playingHere = isCurrentPassage(e) && isPlaying;
             return (
-              <li key={key}>
+              <li key={e.ref}>
+                {/* className stays exactly "qt-card": scripts/prerender.js counts it */}
                 <article className="qt-card" id={anchorId(e.ref)}>
                   <h2 className="qt-ref">
                     <Link to={`/surah/${e.surahName}#verse-${e.from}`}>Surah {e.surahName} {e.ref}</Link>
@@ -172,42 +214,51 @@ function TopicView({ topic }) {
                     {e.verses.map((v) => {
                       const cut = v.arabic.lastIndexOf(' ');
                       return (
-                        <span key={v.n} className={isPlaying && playingVerse === v.n ? 'qt-playing' : undefined}>
+                        <span key={v.n}>
                           {cut > 0 ? `${v.arabic.slice(0, cut)} ` : ''}
                           <span className="qt-nowrap">
                             {cut > 0 ? v.arabic.slice(cut + 1) : v.arabic}{' '}
-                            <span className="qt-ayah-num">{toArabicDigits(v.n)}</span>
+                            {/* The Quran font joins ﴿n﴾ into the ayah-end medallion */}
+                            <span className="qt-ayah-num">{`﴿${toArabicDigits(v.n)}﴾`}</span>
                           </span>{' '}
                         </span>
                       );
                     })}
                   </p>
-                  {showEn && (
-                    <p className="qt-en" lang="en">
+                  {/* English and Urdu side by side on wide screens */}
+                  <div className={`qt-tr${showEn && showUr ? ' qt-tr--both' : ''}`}>
+                    {/* Both stay in the page (hidden when off), so the static
+                        HTML keeps the Urdu text for search engines */}
+                    <p className="qt-en" lang="en" hidden={!showEn}>
                       {e.verses.map((v) => (
                         <span key={v.n}>{e.verses.length > 1 && <sup>{v.n}</sup>}{v.en} </span>
                       ))}
                     </p>
-                  )}
-                  {showUr && (
-                    <p className="qt-ur" lang="ur" dir="rtl">
+                    <p className="qt-ur" lang="ur" dir="rtl" hidden={!showUr}>
                       {e.verses.map((v) => (
                         <span key={v.n}>{e.verses.length > 1 && <sup>{toArabicDigits(v.n)}</sup>}{v.ur} </span>
                       ))}
                     </p>
-                  )}
+                  </div>
                   <div className="qt-actions">
                     <button
                       type="button"
-                      className={`qt-btn qt-btn--play ${isPlaying ? 'qt-btn--active' : ''}`}
-                      onClick={() => play(key, e.verses)}
-                      aria-pressed={isPlaying}
+                      className={`qt-btn qt-btn--play ${playingHere ? 'qt-btn--active' : ''}`}
+                      onClick={() => listen(e)}
+                      aria-pressed={playingHere}
                     >
-                      {isPlaying ? '■ Stop' : '▶ Listen'}
+                      {playingHere
+                        ? <IconPlayerPauseFilled size={14} aria-hidden="true" />
+                        : <IconPlayerPlayFilled size={14} aria-hidden="true" />}
+                      {playingHere ? 'Pause' : 'Listen'}
                     </button>
-                    <button type="button" className="qt-btn" onClick={() => copyEntry(e)}>Copy</button>
+                    <button type="button" className="qt-btn" onClick={() => copyEntry(e)}>
+                      <IconCopy size={16} stroke={1.8} aria-hidden="true" />
+                      Copy
+                    </button>
                     <Link className="qt-btn qt-btn--link" to={`/surah/${e.surahName}#verse-${e.from}`}>
-                      Read in Surah →
+                      Read in Surah
+                      <IconArrowRight size={16} stroke={2} aria-hidden="true" />
                     </Link>
                   </div>
                 </article>
@@ -219,7 +270,7 @@ function TopicView({ topic }) {
         <section className="qt-cta" aria-labelledby="qt-cta-title">
           <h2 id="qt-cta-title">A new ayah every day</h2>
           <p>Read one ayah each day with its translation and recitation, and share it with your family.</p>
-          <Link to="/verse-of-the-day" className="btn btn-primary">See today&apos;s Verse of the Day →</Link>
+          <Link to="/verse-of-the-day" className="btn btn-primary">See today&apos;s Verse of the Day</Link>
         </section>
 
         <section className="qt-related" aria-labelledby="qt-related-title">

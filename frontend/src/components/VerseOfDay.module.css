@@ -423,22 +423,11 @@
 
 a.themeChip:hover { border-color: var(--accent-gold); }
 
-/* Uthmani ayah number marker */
+/* Uthmani ayah number: the Quran font draws ﴿n﴾ as the ayah-end medallion */
 .ayahNum {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.6em;
-  height: 1.6em;
-  padding: 0 0.2em;
-  margin: 0 0.15em;
-  border: 1.5px solid var(--accent-gold);
-  border-radius: 50%;
+  margin: 0 0.1em;
   color: var(--accent-gold);
-  font-family: var(--font-ui);
-  font-size: 0.5em;
-  line-height: 1;
-  vertical-align: middle;
+  word-spacing: normal;
 }
 
 .versePlaying {

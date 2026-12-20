@@ -38,8 +38,7 @@
 }
 
 .noor-promo-form:focus-within {
-  border-color: var(--border-hover);
-  box-shadow: var(--shadow-gold);
+  border-color: var(--accent-gold);
 }
 
 .noor-promo-form input {

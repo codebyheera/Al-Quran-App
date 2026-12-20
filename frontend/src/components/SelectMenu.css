@@ -1,0 +1,110 @@
+/* SelectMenu.css — small dropdown (components/SelectMenu.jsx) */
+
+.select-menu {
+  position: relative;
+}
+
+.select-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 38px;
+  padding: 0 0.75rem 0 0.85rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.select-menu-btn:hover,
+.select-menu-btn[aria-expanded="true"] {
+  border-color: var(--accent-gold);
+}
+
+.select-menu-btn:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.select-menu-label {
+  color: var(--text-muted);
+}
+
+.select-menu-value {
+  font-weight: 600;
+}
+
+.select-menu-chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.select-menu-btn[aria-expanded="true"] .select-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.select-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 100%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  outline: none;
+}
+
+.select-menu-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.select-menu-option.is-active {
+  background: var(--bg-secondary);
+}
+
+.select-menu-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.select-menu-option-name {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.select-menu-option.is-selected .select-menu-option-name {
+  font-weight: 600;
+}
+
+.select-menu-option-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.select-menu-option svg {
+  flex-shrink: 0;
+  color: var(--accent-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .select-menu-chevron { transition: none; }
+}
