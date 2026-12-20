@@ -72,9 +72,16 @@
   }
 }
 
+/* One fixed height for every item: the links are inline <a>s and "More" is
+   a <button>, and their padding boxes came out different heights on hover. */
 .navbar-link {
   position: relative;
-  padding: 0.4rem 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 36px;
+  line-height: 1;
+  padding: 0 0.95rem;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-size: 0.9rem;
@@ -89,7 +96,7 @@
    fit beside the logo and the icons without crowding. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .navbar-link {
-    padding: 0.4rem 0.7rem;
+    padding: 0 0.7rem;
   }
 }
 
@@ -876,4 +883,47 @@
     width: 38px;
     height: 38px;
   }
+}
+
+/* ── Phones & tablets: menu button matches the header icons ──
+   Same 40px rounded square as search/bell/settings (HeaderActions.css),
+   no border and no background, exactly like the other icons.
+   The three lines still turn into an ✕ when the menu is open. */
+@media (max-width: 1023px) {
+  .navbar-actions { gap: 4px; }
+
+  .hamburger {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    gap: 4px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 150ms ease-out;
+  }
+  .hamburger span {
+    width: 18px;
+    height: 2px;
+  }
+  .hamburger.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .hamburger.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  @media (hover: hover) {
+    .hamburger:hover { background: var(--bg-card-hover); }
+  }
+  .hamburger:hover span,
+  .hamburger.open span { background: var(--accent-gold); }
+  .hamburger:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 1px;
+  }
+}
+
+/* Small phones: keep the logo from crowding the icons */
+@media (max-width: 380px) {
+  .navbar-inner { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .navbar-logo-icon { font-size: 1.3rem; }
+  .navbar-logo-text { font-size: 1rem; }
 }

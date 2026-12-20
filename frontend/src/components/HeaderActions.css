@@ -788,3 +788,47 @@
   .sd-root, .sd-overlay, .sd-panel, .sd-view,
   .sd-seg-thumb, .sd-switch, .sd-switch span, .sd-opt-check { transition: none; }
 }
+
+/* ── Phones & tablets (≤1023px): one consistent icon row ─────
+   Search, bell and settings share one size, colour and stroke with the
+   menu button (Navbar.css), and sit a little closer together so the
+   logo and all icons fit on a 360px phone. */
+@media (max-width: 1023px) {
+  .hdr-actions { gap: 2px; }
+
+  .hdr-icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    color: var(--text-primary);
+  }
+  .hdr-icon-btn svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 2;
+  }
+  .hdr-icon-btn:focus-visible {
+    outline: 2px solid var(--hdr-gold);
+    outline-offset: 1px;
+  }
+
+  /* Unread dot: a bit bigger, gold, with a ring in the header colour */
+  .hdr-icon-btn .notif-badge-dot {
+    top: 7px;
+    right: 7px;
+    width: 9px;
+    height: 9px;
+    background: var(--accent-gold);
+    box-shadow: 0 0 0 2px var(--bg-card);
+  }
+}
+
+/* Touch screens: no grey/blue tap flash, and the hover background
+   doesn't stay stuck on an icon after it is tapped. */
+.hdr-icon-btn { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  .hdr-icon-btn:hover:not(.is-active) {
+    background: transparent;
+    color: var(--text-primary);
+  }
+}

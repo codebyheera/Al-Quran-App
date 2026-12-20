@@ -41,7 +41,7 @@ const PAGE_URL = `https://alquranhub.org${seo.path}`;
 
 const HISTORY_KEY = 'ask_noor_chat_v1';
 const MAX_STORED_MESSAGES = 40;
-const MAX_LENGTH = 500;
+const MAX_LENGTH = 300;
 const HISTORY_FOR_API = 6; // last 3 question/answer pairs
 const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
 

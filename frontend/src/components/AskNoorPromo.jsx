@@ -17,7 +17,7 @@ import { ASK_DAILY_LIMIT, SUGGESTED_QUESTIONS } from '../data/askNoorSeo';
 import './AskNoorPromo.css';
 
 const ASK_PATH = pageSeo.ask.path;
-const MAX_LENGTH = 500;
+const MAX_LENGTH = 300;
 const askUrl = (question) => `${ASK_PATH}?q=${encodeURIComponent(question)}`;
 
 export default function AskNoorPromo() {

@@ -16,7 +16,7 @@ import './Footer.css';
  * rather than fixed hex values or a fixed font-family. This site ships 7
  * switchable themes (dark, light, emerald, deep-sea, and others via
  * ThemeContext) — one of which the Footer's own Features list advertises
- * ("Multiple Premium Themes") — so hardcoding colors here would make the
+ * ("7 Beautiful Themes") — so hardcoding colors here would make the
  * footer the one part of the site that ignores the user's chosen theme.
  */
 
@@ -46,17 +46,19 @@ const DEFAULT_LEGAL_LINKS = [
 ];
 
 const DEFAULT_FEATURES = [
-  'Arabic Text with Translation',
-  'Audio Recitation by Top Reciters',
+  'Uthmani & IndoPak Script',
+  'English & Urdu Translation',
+  'Recitation by Top Reciters',
   'Word-by-Word Playback',
-  'Bookmark Any Verse',
-  'Digital Tasbih Counter',
-  'Multiple Premium Themes',
+  'Bookmarks & Reading Streak',
+  'Sync Across Devices',
+  'Online Tasbih Counter',
+  '7 Beautiful Themes',
 ];
 
 export default function Footer({
   companyName = 'Al-Quran Hub',
-  tagline = 'Read, Listen, and Reflect on the Holy Quran — anytime, anywhere.',
+  tagline = 'Read, listen and reflect on the Holy Quran in Arabic, English and Urdu. Free forever, with no ads, wherever you are.',
   quoteText = '…Indeed, it is We who sent down the Quran, and indeed, We will be its guardian.',
   quoteRef = 'Surah Al-Hijr (15:9)',
   authorName = 'Muhammad Subhan Naeem',
@@ -149,15 +151,18 @@ export default function Footer({
       {/* ── Bottom bar ── */}
       <div className="footer-bottom">
         <p className="footer-credit">
-          Built with <span className="footer-heart" aria-hidden="true">♥</span> by{' '}
-          <a
-            href={authorUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="footer-author"
-          >
-            {authorName}
-          </a>
+          {/* One span so "Built with ♥ by Name" never splits across lines */}
+          <span className="footer-made">
+            Built with <span className="footer-heart" aria-hidden="true">♥</span> by{' '}
+            <a
+              href={authorUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-author"
+            >
+              {authorName}
+            </a>
+          </span>
           <span className="footer-bottom-sep" aria-hidden="true"> | </span>
           <span className="footer-copy">© {year} {companyName}. All rights reserved.</span>
         </p>

@@ -12,8 +12,10 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { IconArrowRight } from '@tabler/icons-react';
 import { CITIES, calcQiblaBearing } from '../data/prayerCities';
 import QiblaCompass from '../components/QiblaCompass';
+import Breadcrumb from '../components/Breadcrumb';
 import PrayerFaqSection from '../components/PrayerFaqSection';
 import { RevealSection } from '../components/RevealSection';
 import { useAutoLocation } from '../hooks/useAutoLocation';
@@ -116,6 +118,7 @@ function CityCard({ city, now }) {
     >
       <div className="pt-hub-city-card__top">
         <span className="pt-hub-city-card__name">{city.name}</span>
+        <IconArrowRight className="pt-hub-city-card__arrow" size={16} stroke={2} aria-hidden="true" />
       </div>
 
       {loading ? (
@@ -143,8 +146,6 @@ function CityCard({ city, now }) {
       ) : (
         <div className="pt-hub-city-card__error">Times unavailable</div>
       )}
-
-      <div className="pt-hub-city-card__arrow">→</div>
     </Link>
   );
 }
@@ -204,13 +205,12 @@ function HeroWidget() {
 
   return (
     <div className="pt-hub-hero__widget">
-      <div className="pt-hub-hero__location">
-        <span className="pt-hub-hero__loc-dot" />
-        <span>{city}</span>
-      </div>
-
       {/* Next prayer countdown */}
       <div className="pt-hub-hero__countdown">
+        <div className="pt-hub-hero__location">
+          <span className="pt-hub-hero__loc-dot" />
+          <span>{city}</span>
+        </div>
         <div className="pt-hub-hero__cd-label">Next: <strong>{nextKey || '—'}</strong> at {nextKey && timings ? to12h(timings[nextKey]) : '—'}</div>
         <div className="pt-hub-hero__cd-digits">
           {[
@@ -237,7 +237,17 @@ function HeroWidget() {
             className={`pt-hub-hero__prayer-pill${nextKey === key ? ' active' : ''}`}
           >
             <span className="pt-hub-hero__prayer-key">{key}</span>
-            <span className="pt-hub-hero__prayer-val">{timings ? to12h(timings[key]) : '--:--'}</span>
+            {(() => {
+              // "5:30" and "AM" as separate spans so phones can stack them
+              // and fit all five prayers in one row.
+              const [time, period] = timings ? to12h(timings[key]).split(' ') : ['--:--', ''];
+              return (
+                <span className="pt-hub-hero__prayer-val">
+                  {time}
+                  {period && <span className="pt-hub-hero__prayer-ampm"> {period}</span>}
+                </span>
+              );
+            })()}
           </div>
         ))}
       </div>
@@ -293,22 +303,27 @@ export default function PrayerTimesHub() {
         })}</script>
       </Helmet>
 
-      {/* ── HERO ─────────────────────────────────────────────── */}
-      <section className="pt-hub-hero pattern-bg">
-        <div className="pt-hub-hero__bg-orbs" />
-        <div className="pt-hub-hero__content">
-          <h1 className="pt-hub-hero__title">
-            Prayer <span className="text-gold">Times</span>
-          </h1>
-          <p className="pt-hub-hero__sub">
-            Accurate daily prayer times for your location — Fajr, Dhuhr, Asr, Maghrib &amp; Isha.
-            Hanafi method (University of Islamic Sciences, Karachi).
-          </p>
-          <HeroWidget />
-        </div>
-      </section>
-
       <div className="container">
+
+        {/* ── HEADER + LIVE TIMES (same layout as Surah/Juz/Tasbih) ── */}
+        <section className="pt-hub-top" aria-labelledby="pt-hub-title">
+          {/* BreadcrumbList JSON-LD is in the Helmet above */}
+          <Breadcrumb schema={false} crumbs={[
+            { label: 'Home', href: '/' },
+            { label: 'Prayer Times', href: '/prayer-times' },
+          ]} />
+          <div className="pt-hub-header">
+            <h1 id="pt-hub-title" className="pt-hub-title">
+              Prayer <span className="text-gold">Times</span>
+            </h1>
+            <p className="pt-hub-sub text-muted">
+              Accurate daily prayer times for your location: Fajr, Dhuhr, Asr, Maghrib and Isha.
+              Hanafi method (University of Islamic Sciences, Karachi).
+            </p>
+          </div>
+          <HeroWidget />
+        </section>
+
 
         {/* ── TOP CITIES GRID ───────────────────────────────── */}
         <RevealSection className="home-section">

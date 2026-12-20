@@ -31,7 +31,7 @@ import { gatherSiteContext, isGreeting, extractReadIntentLink, normalizeSurahSlu
 
 const router = express.Router();
 
-const MAX_MESSAGE_LENGTH = 500;
+const MAX_MESSAGE_LENGTH = 300;
 const MAX_HISTORY_MESSAGES = 6; // last 3 question/answer pairs
 const MAX_HISTORY_CONTENT = 1500;
 const ARABIC_SCRIPT = /[\u0600-\u06FF]/;

@@ -13,12 +13,13 @@ import {
   ARABIC_FONT_STEP,
   getArabicFontDefault,
 } from '../hooks/useArabicFontSize';
+import {
+  TRANSLATION_FONT_MIN,
+  TRANSLATION_FONT_MAX,
+  TRANSLATION_FONT_STEP,
+  TRANSLATION_FONT_DEFAULT,
+} from '../hooks/useTranslationFontSize';
 import './ReadingToolbar.css';
-
-export const TRANSLATION_FONT_MIN = 0.8;
-export const TRANSLATION_FONT_MAX = 2.0;
-export const TRANSLATION_FONT_STEP = 0.1;
-const TRANSLATION_FONT_DEFAULT = 1.0;
 
 const svgProps = {
   viewBox: '0 0 24 24',

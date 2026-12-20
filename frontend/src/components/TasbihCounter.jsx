@@ -6,7 +6,7 @@ export default function TasbihCounter() {
     <>
       <h2>Daily <span className="text-gold">Tasbih</span> Counter</h2>
       <p className="features-subheading">
-        Click to count your dhikr — SubhanAllah, Alhamdulillah, Allahu Akbar.
+        Click to count your dhikr: SubhanAllah, Alhamdulillah, Allahu Akbar.
       </p>
 
       <div className="tasbih-preview card">

@@ -143,6 +143,7 @@
 .qt-en {
   margin: 0 0 0.6rem;
   color: var(--text-secondary);
+  font-size: calc(1rem * var(--translation-size, 1));
   line-height: 1.75;
 }
 

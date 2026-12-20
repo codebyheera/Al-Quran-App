@@ -11,36 +11,61 @@
   padding: 2rem 0 4rem;
 }
 
-/* Header (breadcrumb/h1/subtitle) shares this same centered column as the
-   rest of the page's content — everything lines up on one left edge
-   instead of a full-width header sitting above a narrower centered body.
-   The header pieces sit tightly together (see negative margins below),
-   with the parent's 2rem flex `gap` doing the larger spacing between
-   sections from the subtitle onward. */
-.darood-page-inner {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 0 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
-
-/* Breadcrumb already carries its own 1.25rem margin-bottom; cancel most of
-   the parent's 2rem gap so breadcrumb→h1 spacing matches the rest of the
-   site (~1.25rem) instead of stacking to ~3.25rem. */
-.darood-page-inner > .breadcrumb {
-  margin-bottom: -0.75rem;
-}
-
-.darood-page-inner h1 {
+/* ── Header (same layout as the Surah/Juz/Tasbih pages) ───── */
+.dr-header { margin-bottom: 1.5rem; }
+.dr-title { margin: 0 0 0.5rem; line-height: 1.4; }
+.dr-subtitle {
+  font-size: 0.85rem;
+  line-height: 1.6;
   margin: 0;
 }
 
-/* Same idea for h1→subtitle: keep it tight (0.4rem), let the 2rem gap
-   handle the larger space from the subtitle down to the next section. */
-.darood-page-subtitle {
-  margin: -1.6rem 0 0;
+/* ── Layout: Durood text left, counter right (sticky) ────── */
+.dr-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.dr-area-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .dr-layout {
+    grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+    gap: 2rem;
+  }
+  .dr-area-counter {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+.dr-card-label {
+  align-self: stretch;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+/* ── About, FAQ and related: one readable column ─────────── */
+.dr-content {
+  max-width: 820px;
+  margin-top: 3rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--border);
+}
+.dr-section-title {
+  margin: 0 0 1rem;
+  font-size: clamp(1.25rem, 2.5vw, 1.6rem);
 }
 
 /* ── Full Durood text card ───────────────────────────────── */
@@ -90,8 +115,21 @@
 
 .darood-text-arabic {
   font-size: clamp(1.5rem, 4vw + 0.6rem, var(--arabic-font-size));
-  line-height: 1.9;
+  line-height: 2.2;
+  text-align: right;
+  /* MeQuran's space glyph is very narrow; widen it so the words don't run
+     together (same fix as VerseOfDay / QuranTopics / DuaPill). */
+  word-spacing: 0.25em;
   overflow-wrap: break-word;
+}
+
+/* Each half of Durood-e-Ibrahim (salli / barik) starts on its own line. */
+.darood-text-arabic__line {
+  display: block;
+}
+
+.darood-text-arabic__line + .darood-text-arabic__line {
+  margin-top: 0.5em;
 }
 
 /* Lighter, warmer tint than --text-secondary for legible contrast against
@@ -156,7 +194,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 20px);
+  padding: 1.75rem 1.5rem;
 }
 
 .darood-tap {
@@ -271,7 +313,7 @@
 /* ── Lifetime stat card ──────────────────────────────────── */
 .darood-lifetime-card {
   width: 100%;
-  background: var(--bg-card);
+  background: var(--bg-secondary, var(--bg-card));
   border: 0.5px solid var(--border);
   border-radius: 12px;
   padding: 1.1rem;
@@ -300,70 +342,89 @@
   opacity: 0.7;
 }
 
-/* ── Related features ─────────────────────────────────────── */
-.darood-related {
-  margin-top: 1rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
-}
-
-.darood-related-title {
-  margin: 0 0 1rem;
-  font-size: 1.1rem;
-  text-align: center;
-}
-
+/* ── Related features: icon tile, title, one line, arrow ─── */
 .darood-related-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 0.85rem;
 }
 
 .darood-related-card {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 1.1rem 0.75rem;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--text-primary);
   text-decoration: none;
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 600;
-  transition: var(--transition);
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
-
 .darood-related-card:hover {
   border-color: var(--border-hover);
   background: var(--bg-card-hover);
   transform: translateY(-2px);
 }
+.darood-related-card:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
 
 .darood-related-icon {
-  font-size: 1.5rem;
-  line-height: 1;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
 }
 
-/* ── Tablet ───────────────────────────────────────────────── */
-@media (min-width: 641px) and (max-width: 1024px) {
-  .darood-page-inner {
-    max-width: 680px;
-  }
+.darood-related-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.darood-related-text {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+.darood-related-desc {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
-/* ── Mobile ───────────────────────────────────────────────── */
+.darood-related-arrow {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.darood-related-card:hover .darood-related-arrow {
+  color: var(--accent-gold);
+  transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .darood-related-card,
+  .darood-related-arrow { transition: none; }
+  .darood-related-card:hover { transform: none; }
+}
+
 @media (max-width: 640px) {
   .darood-share-row {
     flex-direction: column;
   }
 
-  .darood-related-grid {
-    grid-template-columns: 1fr;
-  }
+  .darood-counter { padding: 1.5rem 1rem; }
+  .dr-content { margin-top: 2rem; padding-top: 2rem; }
 }
 
 @media (max-width: 480px) {
@@ -380,4 +441,58 @@
   .darood-ctrl { padding: 0.6rem 0.9rem; font-size: 0.78rem; }
 
   .darood-reset-confirm-text { display: none; } /* keep Yes/Cancel from wrapping on very narrow screens */
+}
+
+/* ── One type scale and spacing rhythm for the whole page ──── */
+.darood-page { padding: 2rem 0 3rem; }
+
+/* About, FAQ and Continue Your Worship: same heading size and gap */
+.dr-content .dr-section-title,
+.dr-content .surah-faq__header h2,
+.dr-content .darood-related-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+.dr-content .dr-section-title,
+.dr-content .surah-faq__header,
+.dr-content .darood-related-title { margin-bottom: 1rem; }
+
+/* Even 2.5rem between the three sections */
+.dr-content .surah-intro { margin: 0; }
+.dr-content .surah-faq,
+.dr-content .darood-related { margin-top: 2.5rem; }
+
+/* Durood card: not a link, so no hover lift; same radius as the counter */
+.darood-text-card {
+  padding: 1.5rem;
+  gap: 1rem;
+  border-radius: var(--radius-md);
+}
+.darood-text-card:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+.darood-text-translit {
+  font-size: 0.95rem;
+  line-height: 1.75;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.darood-text-translation {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+.darood-counter { border-radius: var(--radius-md); }
+
+@media (max-width: 640px) {
+  .darood-page { padding: 1.5rem 0 2.5rem; }
+  .darood-text-card { padding: 1.15rem; }
+  .dr-content .surah-faq,
+  .dr-content .darood-related { margin-top: 2rem; }
+  .darood-related-grid { grid-template-columns: 1fr; gap: 0.65rem; }
 }

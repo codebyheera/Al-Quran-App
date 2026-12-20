@@ -19,6 +19,7 @@ import { getJuzSeo, getParaName } from '../data/juzSeo';
 import { useReadingTimer } from '../hooks/useReadingTimer';
 import { useReadingProgress } from '../hooks/useReadingProgress';
 import useArabicFontSize from '../hooks/useArabicFontSize';
+import useTranslationFontSize from '../hooks/useTranslationFontSize';
 import useQuranScript, { verseHasIndopak } from '../hooks/useQuranScript';
 import { scrollToVerse } from '../lib/scrollToVerse';
 import VerseActions from '../components/VerseActions';
@@ -91,9 +92,7 @@ function JuzReader({ juzNum }) {
   const [fontSize, setArabicFontSize] = useArabicFontSize();
   const [quranScript] = useQuranScript();
 
-  const [translationFontSize, setTranslationFontSize] = useState(() => {
-    return parseFloat(localStorage.getItem('translationFontSize')) || 1.0;
-  });
+  const [translationFontSize, setTranslationFontSize] = useTranslationFontSize();
 
   // Index (in the playlist) of the verse whose "Ayah options" sheet is open
   const [activeMenu, setActiveMenu] = useState(null);
@@ -248,11 +247,7 @@ function JuzReader({ juzNum }) {
   }
 
   function handleTranslationFontChange(delta) {
-    setTranslationFontSize((prev) => {
-      const newSize = Math.min(Math.max(parseFloat((prev + delta).toFixed(1)), 0.8), 2.0);
-      localStorage.setItem('translationFontSize', newSize);
-      return newSize;
-    });
+    setTranslationFontSize(translationFontSize + delta);
   }
 
   function handlePlayAllToggle() {
@@ -533,7 +528,7 @@ function JuzReader({ juzNum }) {
                           </p>
                         )}
                         {(showUr || revealedVerses.has(verseUid)) && verse.urduTranslation && (
-                          <p className="translation verse-translation-ur" dir="rtl" style={{ margin: 0, fontFamily: 'var(--font-urdu)', fontStyle: 'normal', textAlign: 'right', fontSize: `calc(var(--translation-font-size, 1rem) * var(--urdu-scale, 1.6))`, lineHeight: 'var(--urdu-line-height, 2.8)', color: 'var(--accent-gold)' }}>
+                          <p className="translation verse-translation-ur" dir="rtl" style={{ margin: 0, fontFamily: 'var(--font-urdu)', fontStyle: 'normal', textAlign: 'right', fontSize: 'calc(1rem * var(--urdu-scale, 1.6))', lineHeight: 'var(--urdu-line-height, 2.8)', color: 'var(--accent-gold)' }}>
                             {verse.urduTranslation}
                           </p>
                         )}

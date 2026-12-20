@@ -907,7 +907,7 @@ async function run() {
       return cards === 30 ? null : `${cards}/30 Juz cards`;
     },
   });
-  await writeSnapshot({ route: '/tasbih', check: hasText('What is a Tasbih Counter?', 'Frequently Asked Questions') });
+  await writeSnapshot({ route: '/tasbih', check: hasText('What is an Online Tasbih Counter?', 'Frequently Asked Questions') });
   await writeSnapshot({
     route: '/durood-sharif',
     check: (html) => hasText('Continue Your Worship')(html) || (hasArabic(html) ? null : 'no Arabic text'),

@@ -239,7 +239,7 @@ export default function PrayerTimes() {
                         ⓘ
                         {asrTooltip && (
                           <span className="prayer-tooltip" role="tooltip">
-                            Asr time varies by madhab — Hanafi calculates later,
+                            Asr time varies by madhab. Hanafi calculates it later,
                             Shafi&#x2019;i earlier.
                           </span>
                         )}

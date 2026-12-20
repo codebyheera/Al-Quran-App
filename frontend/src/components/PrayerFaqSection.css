@@ -1,54 +1,36 @@
-/* PrayerFaqSection.css */
+/* PrayerFaqSection.css
+   Same look as SurahFaqSection.css: one bordered list with thin dividers. */
 
+/* No padding of its own: both prayer pages wrap it in a .home-section,
+   which already spaces it from the section above. */
 .pt-faq {
-  padding: 3rem 0 1rem;
+  padding: 0;
+  text-align: left;
 }
 
+/* Left aligned, like every other section heading on the prayer pages */
 .pt-faq__header {
-  margin-bottom: 2rem;
-  text-align: center;
-}
-
-.pt-faq__eyebrow {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--accent-gold);
-  background: rgba(201, 168, 76, 0.1);
-  border: 1px solid rgba(201, 168, 76, 0.25);
-  border-radius: 100px;
-  padding: 0.2rem 0.75rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .pt-faq__title {
-  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
   font-weight: 700;
   color: var(--text-primary);
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 /* ── List ─────────────────────────────────────────────────────── */
 .pt-faq__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-/* ── Item ─────────────────────────────────────────────────────── */
-.pt-faq__item {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.pt-faq__item.is-open {
-  border-color: rgba(201, 168, 76, 0.45);
-  box-shadow: 0 0 0 1px rgba(201, 168, 76, 0.12), var(--shadow);
+.pt-faq__item + .pt-faq__item {
+  border-top: 1px solid var(--border);
 }
 
 /* ── Question button ──────────────────────────────────────────── */
@@ -60,23 +42,21 @@
 .pt-faq__trigger {
   width: 100%;
   display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  padding: 1.1rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
   background: none;
   border: none;
   cursor: pointer;
   text-align: left;
   color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 600;
-  line-height: 1.4;
-  transition: background 0.15s ease;
-}
-
-.pt-faq__trigger:hover {
-  background: rgba(201, 168, 76, 0.04);
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease;
 }
 
 .pt-faq__trigger:focus-visible {
@@ -84,30 +64,35 @@
   outline-offset: -2px;
 }
 
-.pt-faq__qmark {
-  flex-shrink: 0;
-  color: var(--accent-gold);
-  font-weight: 700;
-  font-size: 0.85rem;
-  padding-top: 0.08em;
-}
-
 .pt-faq__question-text {
-  flex: 1;
+  min-width: 0;
 }
 
+/* Chevron: points down, flips up when open */
 .pt-faq__icon {
   flex-shrink: 0;
-  font-size: 1.2rem;
-  font-weight: 400;
-  color: var(--accent-gold);
-  line-height: 1;
-  padding-top: 0.05em;
-  transition: transform 0.2s ease;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.15rem;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s ease, border-color 0.15s ease;
 }
 
 .pt-faq__item.is-open .pt-faq__icon {
-  transform: rotate(0deg);
+  border-color: var(--accent-gold);
+  transform: translateY(2px) rotate(-135deg);
+}
+
+@media (hover: hover) {
+  .pt-faq__trigger:hover {
+    color: var(--accent-gold);
+  }
+
+  .pt-faq__trigger:hover .pt-faq__icon {
+    border-color: var(--accent-gold);
+  }
 }
 
 /* ── Answer ───────────────────────────────────────────────────── */
@@ -120,8 +105,30 @@
 }
 
 .pt-faq__answer {
-  font-size: 0.9rem;
-  line-height: 1.7;
-  color: var(--text-secondary);
   margin: 0;
+  font-size: 0.97rem;
+  line-height: 1.75;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .pt-faq__trigger {
+    padding: 0.9rem 1rem;
+    font-size: 0.95rem;
+  }
+
+  .pt-faq__answer-wrap {
+    padding: 0 1rem 1rem;
+  }
+
+  .pt-faq__answer {
+    font-size: 0.93rem;
+    line-height: 1.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-faq__icon {
+    transition: none;
+  }
 }

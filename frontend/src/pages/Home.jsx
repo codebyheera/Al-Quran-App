@@ -56,7 +56,7 @@ const FEATURES = [
       </svg>
     ),
     title: 'Bookmark Any Verse',
-    desc: 'Save your favorite verses and pick up exactly where you left off — anytime.',
+    desc: 'Save your favorite verses and pick up right where you left off, anytime.',
   },
   {
     icon: (
@@ -76,7 +76,7 @@ const FEATURES = [
       </svg>
     ),
     title: 'Mobile Friendly',
-    desc: 'Optimized for every device — read and listen comfortably on your phone or tablet.',
+    desc: 'Works well on every device, so you can read and listen comfortably on your phone or tablet.',
   },
   {
     icon: (
@@ -85,7 +85,7 @@ const FEATURES = [
       </svg>
     ),
     title: 'Completely Free',
-    desc: 'Al-Quran Hub is and will always be free — built as sadaqah jariyah for the Ummah.',
+    desc: 'Al-Quran Hub is free and will always stay free. It is built as sadaqah jariyah for the Ummah.',
   },
 ];
 
@@ -173,7 +173,7 @@ export default function Home() {
         '@id': 'https://alquranhub.org/#website',
         url: 'https://alquranhub.org/',
         name: 'Al-Quran Hub',
-        description: 'Al-Quran Hub — a free, ad-free platform to read, listen and reflect on the Holy Quran.',
+        description: 'Al-Quran Hub is a free, ad-free platform to read, listen and reflect on the Holy Quran.',
         inLanguage: 'en',
         publisher: { '@id': 'https://alquranhub.org/#organization' },
         potentialAction: {
@@ -397,7 +397,7 @@ export default function Home() {
             Everything You Need to <span className="text-gold">Read the Quran</span>
           </h2>
           <p className="features-subheading">
-            Built for Muslims who want a clean, distraction-free experience — no ads, no subscriptions, just the Quran.
+            Built for Muslims who want a clean, distraction-free experience. No ads, no subscriptions, just the Quran.
           </p>
           <div className="features-grid">
             {FEATURES.map((f, idx) => (
@@ -553,8 +553,9 @@ export default function Home() {
             Help Keep the Quran <span className="text-gold">Free &amp; Accessible</span>
           </h2>
           <p className="home-cta-sub">
-            Al-Quran Hub is built and funded personally — no ads, no investors, just sincere effort
-            for the Ummah. Your support goes only toward the server and hosting costs that keep it online.
+            I built Al-Quran Hub on my own and I pay for it myself. There are no ads here and no
+            outside funding. If you want to help, your support only goes toward the server and
+            hosting bills that keep the site running.
           </p>
           <Link to="/support" className="btn btn-primary home-cta-btn">
             Support Al-Quran Hub →

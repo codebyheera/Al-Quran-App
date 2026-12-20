@@ -38,12 +38,12 @@ const BASE_FAQS = [
   {
     q: () => 'Do prayer times change daily?',
     a: () =>
-      "Yes — prayer times shift slightly each day as the sun's position changes throughout the year. Our times are generated daily based on precise astronomical calculations to ensure accuracy with minimal load.",
+      "Yes. Prayer times shift slightly each day as the sun's position changes throughout the year. Our times are generated daily based on precise astronomical calculations to ensure accuracy with minimal load.",
   },
   {
     q: () => 'What is the difference between Sunrise and Fajr time?',
     a: () =>
-      'Fajr marks the beginning of the pre-dawn twilight — this is the start of the obligatory Fajr prayer. Sunrise (Shuruq) marks when the sun actually appears above the horizon. Prayer time ends at Sunrise, so Fajr must be prayed between Fajr time and Sunrise.',
+      'Fajr marks the beginning of the pre-dawn twilight, which is the start of the obligatory Fajr prayer. Sunrise (Shuruq) marks when the sun actually appears above the horizon. Prayer time ends at Sunrise, so Fajr must be prayed between Fajr time and Sunrise.',
   },
   {
     q: () => 'How accurate are these prayer timings?',
@@ -107,11 +107,8 @@ export default function PrayerFaqSection({ city = null }) {
                     aria-controls={panelId}
                     onClick={() => setOpenIndex(isOpen ? null : index)}
                   >
-                    <span className="pt-faq__qmark" aria-hidden="true">Q.</span>
                     <span className="pt-faq__question-text">{question}</span>
-                    <span className="pt-faq__icon" aria-hidden="true">
-                      {isOpen ? '−' : '+'}
-                    </span>
+                    <span className="pt-faq__icon" aria-hidden="true" />
                   </button>
                 </h3>
 

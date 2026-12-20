@@ -21,10 +21,6 @@ export default function SurahFaqSection({
     >
       <div className="surah-faq__header">
         <h2>{title}</h2>
-        {surahName ? (
-          <p className="surah-faq__subtitle">
-          </p>
-        ) : null}
       </div>
 
       <div className="surah-faq__list">
@@ -47,11 +43,8 @@ export default function SurahFaqSection({
                   aria-controls={panelId}
                   onClick={() => toggleItem(index)}
                 >
-                  <span className="surah-faq__qmark">Q.</span>
                   <span className="surah-faq__question-text">{item.question}</span>
-                  <span className="surah-faq__icon" aria-hidden="true">
-                    {isOpen ? "-" : "+"}
-                  </span>
+                  <span className="surah-faq__icon" aria-hidden="true" />
                 </button>
               </h3>
               <div

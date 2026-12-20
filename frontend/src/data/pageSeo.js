@@ -32,12 +32,14 @@ export const pageSeo = {
     // Rewritten 2026-09-20 for CTR (was pos. 11, 0.6% CTR on "tasbih online"-type
     // queries) — leads with the Sunnah Mode 33-33-34 differentiator since that's
     // what competitors (mytasbih.com, qilaj.com) don't offer as a guided flow.
-    title: 'Digital Tasbih Counter – Sunnah Mode 33-33-34 | Al-Quran Hub',
+    // 2026-12-20: title and H1 moved to the searched keywords ("online tasbih
+    // counter", "tasbeeh"). No dashes in visible text, by the owner's choice.
+    title: 'Online Tasbih Counter (Tasbeeh) | Free Dhikr Counter 33-33-34',
     description:
-      "Free tasbih counter with Sunnah Mode (33-33-34) — no app download needed. Count SubhanAllah, Alhamdulillah & more, with streak tracking and Focus Mode.",
-    keywords: 'tasbih counter, digital tasbih, dhikr counter, subhanallah counter, tasbih online, tasbih counter online, online tasbih counter',
+      'Free online tasbih counter (tasbeeh) with Sunnah Mode 33-33-34. Count SubhanAllah, Alhamdulillah and more on a digital tasbeeh. No app download needed.',
+    keywords: 'online tasbih counter, tasbih counter, tasbeeh counter, digital tasbeeh, digital tasbih, online tasbeeh counter, dhikr counter, subhanallah counter, tasbih online, tasbih counter online',
     ogDescription:
-      'Count SubhanAllah, Alhamdulillah, Allahu Akbar and La ilaha illAllah with our free digital tasbih counter. Includes Sunnah Mode (33-33-34), streak tracking, and Focus Mode.',
+      'A free online tasbih counter and digital tasbeeh. Count SubhanAllah, Alhamdulillah, Allahu Akbar and La ilaha illAllah, with Sunnah Mode (33-33-34), streak tracking and Focus Mode.',
   },
   search: {
     path: '/search',

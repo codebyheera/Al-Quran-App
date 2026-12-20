@@ -574,17 +574,29 @@ a.post-author-name:hover {
 [data-theme="light"] .quote-grade--hasan { color: #b45309; }
 [data-theme="light"] .quote-grade--daif  { color: #b91c1c; }
 
-/* FAQ accordions */
+/* FAQ accordions: consecutive items join into one bordered list with thin
+   dividers, the same look as the FAQ sections on the rest of the site. */
 .post-content .faq-item {
-  margin: 0 0 0.75rem;
+  margin: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: var(--bg-card);
-  transition: border-color 0.2s ease;
 }
 
-.post-content .faq-item[open] {
-  border-color: var(--border-hover);
+.post-content .faq-item + .faq-item {
+  border-top: none;
+}
+
+/* First item of a run: rounded top. Last item of a run: rounded bottom. */
+.post-content .faq-item:not(.faq-item + .faq-item) {
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+
+.post-content .faq-item:not(:has(+ .faq-item)) {
+  margin-bottom: 1.25rem;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
 }
 
 .post-content .faq-item summary {
@@ -592,6 +604,7 @@ a.post-author-name:hover {
   padding: 1rem 3rem 1rem 1.25rem;
   cursor: pointer;
   list-style: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .post-content .faq-item summary::-webkit-details-marker { display: none; }
@@ -610,6 +623,7 @@ a.post-author-name:hover {
 }
 
 .post-content .faq-item[open] summary::after {
+  border-color: var(--accent-gold);
   transform: translateY(-30%) rotate(-135deg);
 }
 

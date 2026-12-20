@@ -11,6 +11,8 @@
  *   - Arabic font size (useArabicFontSize, shared with Surah/Juz pages)
  *   - Quran script, Uthmani | IndoPak (useQuranScript, shared with Surah/Juz pages)
  *   - Urdu font (useUrduFont)
+ *   - Translation font size (useTranslationFontSize, shared with Surah/Juz
+ *     pages; applies to English + Urdu translation text site-wide)
  *
  * The size preview follows the chosen script: Bismillah as Al-Fatiha 1:1,
  * always shown with its reference (QuranWBW's permission allows the IndoPak
@@ -31,6 +33,9 @@ import useArabicFontSize, {
 } from '../hooks/useArabicFontSize';
 import useQuranScript, { QURAN_SCRIPTS, QURAN_SCRIPT_DEFAULT } from '../hooks/useQuranScript';
 import useUrduFont, { URDU_FONTS, URDU_FONT_DEFAULT } from '../hooks/useUrduFont';
+import useTranslationFontSize, {
+  TRANSLATION_FONT_MIN, TRANSLATION_FONT_MAX, TRANSLATION_FONT_STEP, TRANSLATION_FONT_DEFAULT,
+} from '../hooks/useTranslationFontSize';
 
 const DEFAULT_RECITER = 'alafasy';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -67,6 +72,9 @@ const URDU_SAMPLE = 'شروع اللہ کا نام لے کر جو بڑا مہر�
 // Font size as a simple level (1 … 14) instead of a rem value.
 const LEVELS = Math.round((ARABIC_FONT_MAX - ARABIC_FONT_MIN) / ARABIC_FONT_STEP) + 1;
 const levelOf = (v) => Math.round((v - ARABIC_FONT_MIN) / ARABIC_FONT_STEP) + 1;
+// Translation size the same way (1 … 13, normal = 3).
+const TR_LEVELS = Math.round((TRANSLATION_FONT_MAX - TRANSLATION_FONT_MIN) / TRANSLATION_FONT_STEP) + 1;
+const trLevelOf = (v) => Math.round((v - TRANSLATION_FONT_MIN) / TRANSLATION_FONT_STEP) + 1;
 
 function Segmented({ label, options, value, onChange }) {
   const index = Math.max(0, options.findIndex((o) => o.id === value));
@@ -138,6 +146,7 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
   const [arabicSize, setArabicSize] = useArabicFontSize();
   const [quranScript, setQuranScript] = useQuranScript();
   const [urduFont, setUrduFont] = useUrduFont();
+  const [trSize, setTrSize] = useTranslationFontSize();
 
   const panelRef = useRef(null);
   const mainRef = useRef(null);
@@ -256,6 +265,7 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
     setArabicSize(fontDefault);
     setQuranScript(QURAN_SCRIPT_DEFAULT);
     setUrduFont(URDU_FONT_DEFAULT);
+    setTrSize(TRANSLATION_FONT_DEFAULT);
   }
 
   // Portals can't render in the homepage's renderToString prerender, so the
@@ -263,6 +273,7 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
   if (!mounted) return null;
 
   const level = levelOf(arabicSize);
+  const trLevel = trLevelOf(trSize);
   const inSub = view !== null;
   const panelStyle = dragY || dragging ? { '--drag': `${dragY}px` } : undefined;
 
@@ -399,6 +410,32 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
                 onClick={() => openSub('urduFont')}
                 buttonRef={urduRowRef}
               />
+              <div className="sd-field sd-field--inline">
+                <span className="sd-field-label" id="sd-l-tr-size">Translation font size</span>
+                <div className="sd-stepper" role="group" aria-labelledby="sd-l-tr-size">
+                  <button
+                    type="button"
+                    className="sd-step"
+                    onClick={() => setTrSize(trSize - TRANSLATION_FONT_STEP)}
+                    disabled={trLevel <= 1}
+                    aria-label="Decrease translation font size"
+                  >
+                    <IconMinus size={16} stroke={2} />
+                  </button>
+                  <output className="sd-step-value" aria-live="polite" aria-label={`Size ${trLevel} of ${TR_LEVELS}`}>
+                    {trLevel}
+                  </output>
+                  <button
+                    type="button"
+                    className="sd-step"
+                    onClick={() => setTrSize(trSize + TRANSLATION_FONT_STEP)}
+                    disabled={trLevel >= TR_LEVELS}
+                    aria-label="Increase translation font size"
+                  >
+                    <IconPlus size={16} stroke={2} />
+                  </button>
+                </div>
+              </div>
             </section>
 
             <section className="sd-section" aria-labelledby="sd-h-audio">

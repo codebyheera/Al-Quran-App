@@ -192,7 +192,7 @@ export default function StreakWidget() {
     ? <><b>{streak}</b>-day streak</>
     : 'Start your streak today';
   const sub = goalComplete
-    ? `Today's goal is done — MashaAllah!`
+    ? `Today's goal is done. MashaAllah!`
     : `${Math.min(minutesRead, goal)} of ${goal} min read today · ${minutesLeft} min to go`;
 
   return (

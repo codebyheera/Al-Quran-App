@@ -202,9 +202,11 @@ export default function Navbar() {
 
             {/* Hamburger (mobile only) */}
             <button
+              type="button"
               className={`hamburger ${sidebarOpen ? 'open' : ''}`}
               onClick={() => setSidebarOpen((o) => !o)}
-              aria-label="Toggle menu"
+              aria-label="Menu"
+              aria-expanded={sidebarOpen}
             >
               <span /><span /><span />
             </button>

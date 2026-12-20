@@ -270,3 +270,60 @@
     display: none;
   }
 }
+
+/* ── Mobile layout (≤768px) ──────────────────────────────────
+   Quick Links and More side by side, Features in two columns,
+   brand on top with a divider under it, so the footer is about
+   half as tall and easier to scan. */
+@media (max-width: 768px) {
+  .footer-inner {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 20px;
+    padding: 32px 16px 24px;
+  }
+  .footer-brand {
+    grid-column: 1 / -1;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .footer-tagline,
+  .footer-verse { max-width: none; }
+
+  .footer-col-title { margin-bottom: 0.85rem; }
+  .footer-list { gap: 0.15rem; }
+  /* Bigger tap targets without making the list look loose */
+  .footer-link {
+    display: inline-block;
+    padding: 0.35rem 0;
+  }
+
+  /* Features: full width, two columns */
+  .footer-col[aria-label="Features"] {
+    grid-column: 1 / -1;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .footer-col[aria-label="Features"] .footer-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
+  }
+
+  .footer-bottom {
+    padding: 1rem 16px calc(1rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.6rem;
+  }
+}
+
+/* Very small phones: Features back to one column */
+@media (max-width: 359px) {
+  .footer-col[aria-label="Features"] .footer-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The credit line keeps "Built with ♥ by Name" together */
+.footer-made { white-space: nowrap; }
+@media (max-width: 480px) {
+  .footer-made { white-space: normal; }
+}

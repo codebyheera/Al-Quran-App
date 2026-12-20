@@ -258,7 +258,7 @@
 
 .translationText {
   color: var(--text-secondary);
-  font-size: 1.05rem;
+  font-size: calc(1.05rem * var(--translation-size, 1));
   line-height: 1.75;
   margin: 0;
 }
