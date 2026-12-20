@@ -752,6 +752,14 @@ async function run() {
   };
   const countH1 = (html) => (html.match(/<h1[\s>]/g) || []).length;
   const hasArabic = (html) => /[\u0600-\u06FF]/.test(html);
+  // Text as React's SSR writes it: names like "Al-An'aam" come out as
+  // "Al-An&#x27;aam", so a raw includes() would miss them.
+  const asReactText = (str) => String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
 
   // /verse-of-the-day — the build day's verse (the card renders "today" from
   // the clock, same as here). In the browser the visitor's own today's verse
@@ -767,7 +775,7 @@ async function run() {
       data: votd,
       check: (html) => {
         if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
-        if (!hasArabic(html) || !html.includes(votd.surahName)) return 'no verse text';
+        if (!hasArabic(html) || !html.includes(asReactText(votd.surahName))) return 'no verse text';
         if (!html.includes('Frequently Asked Questions')) return 'no FAQ';
         return null;
       },
