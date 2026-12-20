@@ -44,7 +44,9 @@ export default function AskNoorPromo() {
           </div>
           <div>
             <h3>Islamic AI Chatbot</h3>
-            <p>Ask in English or Urdu · {ASK_DAILY_LIMIT} free questions a day</p>
+            <p className="noor-promo-meta">
+              <span>Ask in English or Urdu</span> <span>{ASK_DAILY_LIMIT} free questions a day</span>
+            </p>
           </div>
         </div>
 

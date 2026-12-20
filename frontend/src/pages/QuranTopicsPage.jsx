@@ -30,7 +30,8 @@ export default function QuranTopicsPage() {
         <script type="application/ld+json">{JSON.stringify(buildTopicsHubSchema(COUNTS))}</script>
       </Helmet>
 
-      <div className="qt-inner">
+      {/* Same width and side padding as the Surah and Juz pages (.container) */}
+      <div className="container qt-inner">
         <Breadcrumb schema={false} crumbs={[
           { label: 'Home', href: '/' },
           { label: 'Quran Verses by Topic', href: TOPICS_HUB_SEO.path },
@@ -48,10 +49,13 @@ export default function QuranTopicsPage() {
         <ul className="qt-hub-grid">
           {QURAN_TOPICS.map((t) => (
             <li key={t.slug}>
+              {/* className stays exactly "qt-hub-card": scripts/prerender.js counts it */}
               <Link to={topicPath(t)} className="qt-hub-card">
+                <div className="qt-hub-text">
+                  <h2 className="qt-hub-title">{t.h1}</h2>
+                  <span className="qt-hub-count">{COUNTS[t.theme] || 0} passages →</span>
+                </div>
                 <span className="qt-hub-ur" lang="ur" dir="rtl">{VOTD_THEMES[t.theme]?.ur}</span>
-                <h2 className="qt-hub-title">{t.h1}</h2>
-                <span className="qt-hub-count">{COUNTS[t.theme] || 0} passages →</span>
               </Link>
             </li>
           ))}

@@ -94,8 +94,8 @@ export default function BlogArchive() {
           ]} />
           <h1 className="blog-hero-title">Islamic Knowledge <span>Blog</span></h1>
           <p className="blog-hero-sub">
-            Weekly articles on Surah benefits, Quranic guidance, and practical
-            Islamic knowledge to deepen your connection with the words of Allah.
+            Easy to read articles on the Quran, Surah benefits, Hadith and everyday
+            Islamic knowledge, to help you understand the words of Allah and live by them.
           </p>
         </div>
       </div>

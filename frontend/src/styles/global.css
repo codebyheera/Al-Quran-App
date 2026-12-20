@@ -310,7 +310,12 @@ a {
   transition: var(--transition);
 }
 
-a:hover {
+/* Same weight as the "a" rule above (the :hover sits in :where), so it
+   only lightens links that don't set their own colour. A plain "a:hover"
+   outranked every one-class rule, so buttons and cards that are links
+   (.btn-primary as a <Link>, chips, topic cards) had their text turn
+   light gold on hover. */
+a:where(:hover) {
   color: var(--accent-gold-light);
 }
 

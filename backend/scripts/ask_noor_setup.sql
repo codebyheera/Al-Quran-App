@@ -10,6 +10,7 @@
 --   ai_usage_reserve()  atomically takes one question from today's allowance
 --   ai_usage_refund()   gives it back when no answer could be produced
 --   ai_cache_hit()      counts how often a cached answer was reused
+--   ai_status           "every AI model is rate limited until ..." (high demand note)
 --
 -- Only the backend (service_role key) touches these tables. Row Level Security
 -- is on with no policies, so the browser's anon key can't read or write them.
@@ -98,6 +99,18 @@ set search_path = public
 as $$
   update public.ai_answer_cache set hits = hits + 1 where question_key = p_key;
 $$;
+
+
+-- ── 6. ai_status ────────────────────────────────────────────────────────────
+-- One row ('ai'): until when every AI model is at its rate limit, so the Ask
+-- page can show a "high demand" note before anyone types a question.
+create table if not exists public.ai_status (
+  id         text primary key check (char_length(id) <= 40),
+  busy_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.ai_status enable row level security;
 
 
 -- Only the backend calls these.

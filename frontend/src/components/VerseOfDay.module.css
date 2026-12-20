@@ -232,7 +232,8 @@
 
 /* Transliteration — hidden by default, shown on toggle */
 .transliteration {
-  color: var(--accent-green);
+  /* Theme accent, as on the Durood page (.darood-text-translit) */
+  color: var(--accent-gold-light);
   font-style: italic;
   font-size: 0.9rem;
   margin: 0 0 10px 0;
@@ -412,14 +413,15 @@
   border-radius: 100px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--accent-green);
-  background: color-mix(in srgb, var(--accent-green) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-green) 30%, transparent);
+  /* The theme's accent, so it follows every site theme */
+  color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 30%, transparent);
   white-space: nowrap;
   text-decoration: none;
 }
 
-a.themeChip:hover { border-color: var(--accent-green); }
+a.themeChip:hover { border-color: var(--accent-gold); }
 
 /* Uthmani ayah number marker */
 .ayahNum {
@@ -545,7 +547,7 @@ a.themeChip:hover { border-color: var(--accent-green); }
 
 .archiveDate { color: var(--text-muted); font-size: 0.8rem; }
 .archiveRef { font-weight: 600; }
-.archiveTheme { color: var(--accent-green); font-size: 0.78rem; font-weight: 600; }
+.archiveTheme { color: var(--accent-gold); font-size: 0.78rem; font-weight: 600; }
 
 @media (max-width: 640px) {
   .arabicText { font-size: calc(clamp(1.35rem, 6vw, 1.8rem) * var(--votd-ar-scale, 1)); }
@@ -583,21 +585,25 @@ a.themeChip:hover { border-color: var(--accent-green); }
   font-size: 0.95rem;
 }
 
+/* Themes as one-line pills that wrap: every pill the same height, the
+   English and Urdu names side by side, and no half-empty last row. */
 .themeGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .themeBtn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 12px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  /* Same corners as the site's buttons (.btn in global.css) */
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
   color: var(--text-primary);
   font: inherit;
   font-size: 0.9rem;
@@ -618,13 +624,18 @@ a.themeChip:hover { border-color: var(--accent-green); }
   background: color-mix(in srgb, var(--accent-gold) 12%, var(--bg-card));
 }
 
+/* Urdu name after a thin divider. Nastaliq sits high on a normal line,
+   so a little top padding centres it beside the English. */
 .themeBtnUr {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 0 0 10px;
+  border-left: 1px solid var(--border);
   font-family: var(--font-urdu);
   font-weight: 400;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: var(--accent-gold);
-  line-height: 1.8;
-  align-self: flex-end;
+  line-height: 1.6;
 }
 
 .archiveBtnActive {
@@ -632,6 +643,8 @@ a.themeChip:hover { border-color: var(--accent-green); }
 }
 
 @media (max-width: 640px) {
-  .themeGrid { grid-template-columns: repeat(2, 1fr); }
+  .themeGrid { gap: 8px; }
+  .themeBtn { height: 40px; padding: 0 13px; gap: 8px; font-size: 0.85rem; }
+  .themeBtnUr { padding-left: 8px; font-size: 0.85rem; }
   .sectionTitle { font-size: 1.15rem; }
 }

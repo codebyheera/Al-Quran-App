@@ -13,7 +13,10 @@
  * and then removed from the anonymous table.
  *
  * Bookmark shape used by the app:
- *   { _id, postId, surahNumber, verseNumber, surahName, arabicText, translation, createdAt }
+ *   { _id, postId, surahNumber, verseNumber, surahName, arabicText, translation,
+ *     urduTranslation, createdAt }
+ * urduTranslation lives only in the local text cache (and is fetched from
+ * /api/surah when missing): null = not loaded yet, '' = not available.
  */
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -34,7 +37,7 @@ const BookmarkContext = createContext({
   showToast: () => {},
 });
 
-const TEXT_CACHE_KEY = 'alqh-bm-text';      // { postId: { a: arabic, t: translation } }
+const TEXT_CACHE_KEY = 'alqh-bm-text';      // { postId: { a: arabic, t: translation, u: urdu } }
 const TEXT_CACHE_MAX = 400;
 const MIGRATED_AT_KEY = 'alqh-bm-migrated-at'; // newest anonymous bookmark already copied
 const REFRESH_MIN_GAP_MS = 30000;
@@ -74,10 +77,17 @@ function writeTextCache(cache) {
 function cacheTexts(entries) {
   const cache = readTextCache();
   let changed = false;
-  for (const { postId, arabicText, translation } of entries) {
-    if (!postId || (!arabicText && !translation)) continue;
+  for (const { postId, arabicText, translation, urduTranslation } of entries) {
+    if (!postId || (!arabicText && !translation && !urduTranslation)) continue;
+    const old = cache[postId] || {};
     delete cache[postId]; // re-insert → most recent last
-    cache[postId] = { a: arabicText || '', t: translation || '' };
+    // Keep what was cached before when this entry lacks it (e.g. the anonymous
+    // table has no Urdu), so a refresh never wipes the Urdu text.
+    cache[postId] = {
+      a: arabicText || old.a || '',
+      t: translation || old.t || '',
+      ...((urduTranslation || old.u) ? { u: urduTranslation || old.u } : {}),
+    };
     changed = true;
   }
   if (changed) writeTextCache(cache);
@@ -141,7 +151,8 @@ export function BookmarkProvider({ children }) {
 
   async function fetchAnon() {
     const { data } = await api.get(`/api/bookmarks?userId=${userId.current}`);
-    return data.map((row) => normaliseAnon(row));
+    const cache = readTextCache();
+    return data.map((row) => normaliseAnon(row, {}, cache));
   }
 
   async function fetchCloud() {
@@ -241,10 +252,13 @@ export function BookmarkProvider({ children }) {
 
   /**
    * Fills in Arabic/translation for bookmarks that don't have it yet (made on
-   * another device), one Surah request per Surah. Used by the Bookmarks page.
+   * another device), one Surah request per Surah. With { urdu: true } it also
+   * fills in the Urdu translation. Used by the Bookmarks page.
    */
-  const loadMissingTexts = useCallback(async () => {
-    const missing = bookmarksRef.current.filter((b) => !b.arabicText && !b.translation && b.surahNumber);
+  const loadMissingTexts = useCallback(async ({ urdu = false } = {}) => {
+    const missing = bookmarksRef.current.filter((b) => b.surahNumber && (
+      (!b.arabicText && !b.translation) || (urdu && b.urduTranslation == null)
+    ));
     const surahNums = [...new Set(missing.map((b) => b.surahNumber))];
     await Promise.all(surahNums.map((num) => {
       if (!textLoadsRef.current.has(num)) {
@@ -253,12 +267,30 @@ export function BookmarkProvider({ children }) {
             const wanted = new Set(missing.filter((b) => b.surahNumber === num).map((b) => b.verseNumber));
             const found = (data?.verses || [])
               .filter((v) => wanted.has(v.number))
-              .map((v) => ({ postId: `${num}:${v.number}`, arabicText: v.arabic, translation: v.translation }));
+              .map((v) => ({
+                postId: `${num}:${v.number}`,
+                arabicText: v.arabic,
+                translation: v.translation,
+                urduTranslation: v.urduTranslation || '',
+              }));
             cacheTexts(found);
             const byId = new Map(found.map((f) => [f.postId, f]));
-            setBookmarks((prev) => prev.map((b) => (byId.has(b.postId) ? { ...b, ...byId.get(b.postId) } : b)));
+            setBookmarks((prev) => prev.map((b) => {
+              if (byId.has(b.postId)) return { ...b, ...byId.get(b.postId) };
+              // Asked for but not in the reply: stop asking, show English.
+              if (b.surahNumber === num && wanted.has(b.verseNumber) && b.urduTranslation == null) {
+                return { ...b, urduTranslation: '' };
+              }
+              return b;
+            }));
           })
-          .catch((err) => console.error(`Failed to load text for Surah ${num}:`, err.message))
+          .catch((err) => {
+            console.error(`Failed to load text for Surah ${num}:`, err.message);
+            // Don't retry Urdu in a loop; the English text is shown instead.
+            setBookmarks((prev) => prev.map((b) => (
+              b.surahNumber === num && b.urduTranslation == null ? { ...b, urduTranslation: '' } : b
+            )));
+          })
           .finally(() => textLoadsRef.current.delete(num));
         textLoadsRef.current.set(num, p);
       }
@@ -339,6 +371,7 @@ export function BookmarkProvider({ children }) {
       surahName:   verse.surahName || getSurah(verse.surahNumber)?.englishName || null,
       arabicText:  verse.arabicText || null,
       translation: verse.translation || null,
+      urduTranslation: verse.urduTranslation || null,
       createdAt:   new Date().toISOString(),
     };
     setBookmarks((prev) => [optimistic, ...prev.filter((b) => b.postId !== postId)]);
@@ -444,7 +477,7 @@ function makePostId(surahNumber, verseNumber) {
  * Display metadata (surah_name, arabic_text, translation) is read from the
  * DB row first, then falls back to the `extra` object passed from addBookmark.
  */
-function normaliseAnon(row, extra = {}) {
+function normaliseAnon(row, extra = {}, cache = {}) {
   const [surahNumber, verseNumber] = (row.post_id || '').split(':').map(Number);
   return {
     _id:         row.id,                                        // UUID from Supabase
@@ -454,6 +487,7 @@ function normaliseAnon(row, extra = {}) {
     surahName:   row.surah_name       || extra.surahName    || null,
     arabicText:  row.arabic_text      || extra.arabicText   || null,
     translation: row.translation      || extra.translation  || null,
+    urduTranslation: cache[row.post_id]?.u || extra.urduTranslation || null,
     createdAt:   row.created_at,
   };
 }
@@ -470,6 +504,7 @@ function normaliseCloud(row, cache) {
     surahName:   getSurah(surahNumber)?.englishName || `Surah ${surahNumber}`,
     arabicText:  text?.a || null,
     translation: text?.t || null,
+    urduTranslation: text?.u || null,
     createdAt:   row.created_at,
   };
 }

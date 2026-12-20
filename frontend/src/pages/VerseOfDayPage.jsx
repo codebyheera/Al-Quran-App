@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import usePushNotification from '../hooks/usePushNotification';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
+import { IconBell, IconBellCheck, IconBellOff } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 // Imported directly (not lazy): this page is already its own chunk, and the
 // build-time snapshot (scripts/prerender.js) must contain the verse itself.
@@ -58,7 +59,7 @@ function DailyReminder() {
     body = (
       <>
         <button type="button" className="btn btn-primary votd-reminder-btn" onClick={enable} disabled={loading}>
-          {loading ? 'Turning on…' : '🔔 Send me the daily verse'}
+          {loading ? 'Turning on…' : 'Send me the daily verse'}
         </button>
         {tried && !loading && permission === 'granted' && (
           <p className="votd-reminder-status votd-reminder-status--muted">
@@ -69,11 +70,18 @@ function DailyReminder() {
     );
   }
 
+  const Icon = subscribed ? IconBellCheck : permission === 'denied' ? IconBellOff : IconBell;
+
   return (
     <section className="votd-reminder" aria-labelledby="votd-reminder-title">
-      <div>
-        <h2 id="votd-reminder-title">Get the Verse of the Day every morning</h2>
-        <p className="text-muted">One ayah with its translation, delivered as a notification. Free, no account needed.</p>
+      <div className="votd-reminder-main">
+        <span className={`votd-reminder-icon${subscribed ? ' votd-reminder-icon--on' : ''}`} aria-hidden="true">
+          <Icon size={20} stroke={1.7} />
+        </span>
+        <div>
+          <h2 id="votd-reminder-title">Get the Verse of the Day every morning</h2>
+          <p className="text-muted">One ayah with its translation, delivered as a notification. Free, no account needed.</p>
+        </div>
       </div>
       <div className="votd-reminder-action">{body}</div>
     </section>
@@ -94,7 +102,8 @@ export default function VerseOfDayPage() {
         <script type="application/ld+json">{JSON.stringify(buildVerseOfDaySchema(PAGE_URL, seo))}</script>
       </Helmet>
 
-      <div className="votd-page-inner">
+      {/* Same width and side padding as the Surah and Juz pages (.container) */}
+      <div className="container votd-page-inner">
         {/* BreadcrumbList is part of buildVerseOfDaySchema's @graph above */}
         <Breadcrumb schema={false} crumbs={[
           { label: 'Home', href: '/' },

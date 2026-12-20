@@ -62,6 +62,10 @@
   color: var(--accent-gold);
 }
 
+.juz-surah-link:hover {
+  color: var(--accent-gold-light);
+}
+
 .jv-verse {
   /* Ensure it inherits global .verse-card padding instead of overriding it to 0 */
 }

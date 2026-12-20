@@ -430,6 +430,19 @@
   background: var(--bg-secondary);
 }
 
+/* Every AI model is at its rate limit: a soft gold note, not an error */
+.ask-demand-bar {
+  align-items: flex-start;
+  line-height: 1.5;
+  background: color-mix(in srgb, var(--accent-gold) 12%, var(--bg-card));
+}
+
+.ask-demand-bar svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: var(--accent-gold);
+}
+
 /* ── Composer: one rounded bar, send button inside ────────── */
 .ask-composer {
   padding: 0.85rem 1rem 0.6rem;

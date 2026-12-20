@@ -279,6 +279,7 @@ function JuzReader({ juzNum }) {
         verseNumber: verse.number,
         arabicText: verse.arabic,
         translation: verse.translation,
+        urduTranslation: verse.urduTranslation,
       });
     }
   }

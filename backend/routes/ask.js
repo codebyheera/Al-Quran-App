@@ -2,7 +2,7 @@
  * routes/ask.js — Ask Noor, the Islamic AI chatbot page (/islamic-ai-chatbot)
  *
  *   POST /api/ask         { message, history?, surah? }  →  { reply, sources, quota, cached? }
- *   GET  /api/ask/quota                                  →  { quota }
+ *   GET  /api/ask/quota                                  →  { quota, busyUntil }
  *
  * Both need the visitor's device id in the X-Device-Id header (see
  * lib/askQuota.js): each visitor gets DAILY_LIMIT answered questions a day.
@@ -10,9 +10,13 @@
  * The frontend never shows a raw error. Every outcome is one of:
  *   200  an answer
  *   429  { code: 'DAILY_LIMIT', quota }  today's questions are used up
- *   503  { code: 'BUSY' }                 no AI provider could answer right now
+ *   503  { code: 'BUSY', busyUntil }      no AI provider could answer right now
  *   400  { code: 'BAD_REQUEST' }          empty / too long / no device id
  * and only a delivered answer is counted against the allowance.
+ *
+ * busyUntil (ISO time or null): every AI model is at its rate limit, so Noor
+ * can't answer anyone for now, whatever their own allowance. The page shows a
+ * "high demand" note above the input until then (lib/aiStatus.js).
  *
  * Answers draw on the site's own content first (the chatbot's retrieval, see
  * gatherSiteContext in chat.js) and may add general, mainstream Islamic
@@ -25,6 +29,7 @@ import { getChatCompletion, AIUnavailableError } from '../lib/groqClient.js';
 import { reportError } from '../lib/reportError.js';
 import { quotaKeyFrom, getQuota, reserveQuestion, refundQuestion, DAILY_LIMIT, resetAt } from '../lib/askQuota.js';
 import { getCachedAnswer, saveAnswer } from '../lib/askCache.js';
+import { getBusyUntil, markBusy, clearBusy } from '../lib/aiStatus.js';
 import { getSurahSlug } from '../data/surahMapping.js';
 import { loadQuranData } from '../lib/quranData.js';
 import { gatherSiteContext, isGreeting, extractReadIntentLink, normalizeSurahSlug } from './chat.js';
@@ -127,8 +132,8 @@ router.get('/quota', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const key = quotaKeyFrom(req);
   const fresh = { limit: DAILY_LIMIT, used: 0, remaining: DAILY_LIMIT, resetAt: resetAt() };
-  if (!key) return res.json({ quota: fresh });
-  res.json({ quota: (await safeQuota(key)) || fresh });
+  const [quota, busyUntil] = await Promise.all([key ? safeQuota(key) : null, getBusyUntil()]);
+  res.json({ quota: quota || fresh, busyUntil });
 });
 
 // ── POST /api/ask ────────────────────────────────────────────────────────
@@ -221,14 +226,17 @@ router.post('/', async (req, res) => {
     if (!reply) throw new AIUnavailableError('Every provider returned an empty answer.');
 
     const sources = await buildSources(reply, site);
-    if (isFirstQuestion) await saveAnswer(question, reply, sources);
+    await Promise.all([isFirstQuestion ? saveAnswer(question, reply, sources) : null, clearBusy()]);
 
-    res.json({ reply, sources, quota: reservation?.quota || null });
+    // busyUntil: null only here, where the AI really answered: a greeting or
+    // a cached answer says nothing about whether the models are free again.
+    res.json({ reply, sources, quota: reservation?.quota || null, busyUntil: null });
   } catch (err) {
     await refund();
     const busy = err instanceof AIUnavailableError;
     await reportError(err, { route: 'POST /api/ask', level: busy ? 'warning' : 'error' });
-    res.status(503).json({ code: 'BUSY' });
+    const busyUntil = busy && err.rateLimited ? await markBusy(err.retryAt) : null;
+    res.status(503).json({ code: 'BUSY', busyUntil });
   }
 });
 

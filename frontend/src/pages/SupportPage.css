@@ -1,654 +1,537 @@
-/* ══════════════════════════════════════════
-   SupportPage.css — Conversion-focused Donation Page
-   ══════════════════════════════════════════ */
+/* ── /support ───────────────────────────────────────────────
+   Same width (.container), page rhythm and plain cards as the Ask Noor,
+   Verse of the Day and Topics pages. Theme variables only, so every site
+   theme just works. */
 
-/* ── Hero ─────────────────────────────────── */
 .support-page {
-  min-height: 100vh;
+  min-height: 80vh;
+  padding: 2rem 0 3rem;
 }
 
-.support-hero {
-  position: relative;
-  padding: 2.5rem 1.5rem 1.75rem;
-  text-align: center;
-  overflow: hidden;
-  background: var(--bg-primary);
+.sp-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
 }
 
-.support-hero-bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
+.sp-inner > .breadcrumb {
+  margin-bottom: -1rem;
 }
 
-.support-hero-bg::before {
-  content: '';
-  position: absolute;
-  inset: -60%;
-  background:
-    radial-gradient(circle at 25% 55%, rgba(201, 168, 76, 0.22) 0%, transparent 40%),
-    radial-gradient(circle at 75% 30%, rgba(127, 119, 221, 0.14) 0%, transparent 45%),
-    radial-gradient(circle at 55% 80%, rgba(76, 201, 129, 0.07) 0%, transparent 35%);
-  animation: heroOrbs 20s infinite alternate ease-in-out;
+.sp-header h1 {
+  margin: 0;
 }
 
-.support-hero-bg::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: radial-gradient(ellipse at center, white 10%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse at center, white 10%, transparent 75%);
-}
-
-[data-theme="light"] .support-hero-bg::before {
-  background:
-    radial-gradient(circle at 25% 55%, rgba(201, 168, 76, 0.13) 0%, transparent 40%),
-    radial-gradient(circle at 75% 30%, rgba(127, 119, 221, 0.08) 0%, transparent 45%);
-}
-[data-theme="light"] .support-hero-bg::after {
-  background-image:
-    linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
-}
-
-@keyframes heroOrbs {
-  0%   { transform: scale(1) translate(0, 0); }
-  50%  { transform: scale(1.06) translate(2%, -3%); }
-  100% { transform: scale(1.12) translate(-3%, 5%); }
-}
-
-.support-hero-content {
-  position: relative;
-  z-index: 2;
+.sp-subtitle {
+  margin: 0.4rem 0 0;
   max-width: 720px;
-  margin: 0 auto;
+  line-height: 1.6;
 }
 
-.support-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 1rem;
-  background: rgba(201, 168, 76, 0.12);
-  border: 1px solid rgba(201, 168, 76, 0.3);
-  border-radius: 100px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-gold);
-  margin-bottom: 0.85rem;
-}
-
-.support-hero-badge span {
-  font-size: 0.95rem;
-}
-
-.support-hero h1 {
-  font-size: clamp(1.7rem, 4vw, 2.4rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  margin-bottom: 0.6rem;
-}
-
-.support-hero-sub {
-  font-size: clamp(0.88rem, 1.6vw, 0.98rem);
-  color: var(--text-secondary);
-  line-height: 1.55;
-  max-width: 560px;
-  margin: 0 auto 1.1rem;
-}
-
-.support-hero-ayah {
-  display: inline-block;
-  padding: 0.75rem 1.1rem;
-  background: rgba(201, 168, 76, 0.07);
-  border: 1px solid rgba(201, 168, 76, 0.2);
-  border-radius: var(--radius-md);
-  max-width: 600px;
-}
-
-.support-hero-ayah .arabic {
-  font-size: 1.4rem !important;
-  color: var(--accent-gold) !important;
-  display: block;
-  line-height: 1.7;
-  margin-bottom: 0.4rem;
-  text-shadow: 0 0 24px rgba(201, 168, 76, 0.3);
-}
-
-.support-hero-ayah .ayah-translation {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  font-style: italic;
-  line-height: 1.45;
-}
-
-.support-hero-ayah .ayah-ref {
-  display: block;
-  font-size: 0.7rem;
-  color: var(--accent-gold);
-  font-weight: 600;
-  margin-top: 0.25rem;
-  opacity: 0.8;
-}
-
-/* ── IMPACT STATS (max 3 — donation-trust signals only) ──── */
-.support-stats {
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+/* ── Cards ─────────────────────────────────────────────────── */
+.sp-card {
+  margin: 0;
   padding: 1.25rem 1.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
-.support-stats-inner {
-  max-width: 640px;
-  margin: 0 auto;
+.sp-card-title {
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
+}
+
+.sp-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  text-align: center;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
 }
 
-@media (max-width: 480px) {
-  .support-stats-inner {
-    gap: 0.5rem;
+@media (min-width: 960px) {
+  .sp-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  /* The payment details stay in view while the right column is read. */
+  .sp-donate {
+    position: sticky;
+    top: 84px;
   }
 }
 
-.stat-item {
-  padding: 0.4rem;
-}
-
-.stat-number {
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  font-weight: 800;
-  color: var(--accent-gold);
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.stat-label {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-top: 0.4rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 600;
-}
-
-/* ── MAIN CONTENT — single focused column ─────────────────── */
-.support-body {
-  padding: 2rem 1.5rem 5rem;
-}
-
-.support-body-inner {
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-/* ── SECTION EYEBROW — same pill-badge recipe as .support-hero-badge ── */
-.support-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.85rem;
-  background: rgba(201, 168, 76, 0.12);
-  border: 1px solid rgba(201, 168, 76, 0.3);
-  border-radius: 100px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-gold);
-  margin-bottom: 0.75rem;
-}
-
-.support-section h2 {
-  margin-bottom: 1.5rem;
-}
-
-.support-section h3 {
-  margin-bottom: 1.5rem;
-}
-
-/* ── PAYMENT TABS ──────────────────────────── */
-.payment-tabs {
+.sp-why {
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ── Donation card ─────────────────────────────────────────── */
+.sp-donate h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.sp-lead {
+  margin: 0.3rem 0 1.1rem;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+.sp-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 1rem;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 100px;
-  padding: 0.3rem;
-  margin-bottom: 1.5rem;
+  border-radius: var(--radius-sm);
 }
 
-.payment-tab {
-  flex: 1;
-  display: flex;
+.sp-tab {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.65rem 1rem;
-  background: transparent;
+  padding: 0.55rem 0.75rem;
   border: none;
-  border-radius: 100px;
-  font-family: var(--font-ui);
-  font-size: 0.88rem;
-  font-weight: 600;
+  border-radius: 6px;
+  background: transparent;
   color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: var(--transition);
+  transition: background 0.18s, color 0.18s;
 }
 
-.payment-tab:hover {
+.sp-tab:hover {
   color: var(--text-primary);
 }
 
-.payment-tab.active {
-  background: var(--accent-gold);
-  color: var(--on-accent-gold);
-  box-shadow: var(--shadow-gold);
+.sp-tab.is-active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-.payment-tab:focus-visible {
+.sp-tab:focus-visible {
   outline: 2px solid var(--accent-gold);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
-/* ── DONATION CARD ─────────────────────────── */
-/* Structural overrides only — background, border, radius, hover lift
-   and glow all come from the shared `.card` class (see global.css)
-   so this matches every other card on the site (mode-card, feature-card,
-   popular-card, asma-card…) instead of inventing its own recipe. */
-.donation-card {
-  padding: 0;
-  cursor: default;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-}
-
-.donation-card-top {
-  padding: 1.75rem 1.75rem 1.25rem;
-  background: linear-gradient(135deg,
-    rgba(201, 168, 76, 0.12) 0%,
-    rgba(74, 158, 255, 0.06) 100%
-  );
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.donation-bank-avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 16px;
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
-  flex-shrink: 0;
-  overflow: hidden;
-  padding: 4px;
-}
-
-.donation-bank-avatar-emoji {
-  background: var(--bg-secondary);
-  font-size: 1.8rem;
-  box-shadow: none;
-  border: 1px solid var(--border);
-}
-
-.donation-bank-info h3 {
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  margin-bottom: 0.2rem;
-  line-height: 1.2;
-}
-
-.donation-bank-info p {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin-bottom: 0.4rem;
-}
-
-.donation-bank-info .verified-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--accent-green);
-  background: rgba(76, 201, 129, 0.1);
-  border: 1px solid rgba(76, 201, 129, 0.25);
-  border-radius: 100px;
-  padding: 3px 9px;
-}
-
-.donation-fields {
-  padding: 1.25rem 1.75rem 1.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.donation-field {
-  background: var(--bg-secondary);
+.sp-account {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 0.9rem 1.1rem;
+  overflow: hidden;
+}
+
+.sp-account-head {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  transition: border-color 0.2s, background 0.2s;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border);
 }
 
-.donation-field:hover {
-  border-color: rgba(201, 168, 76, 0.35);
-  background: var(--bg-card);
-}
-
-.donation-field-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(201, 168, 76, 0.1);
-  border: 1px solid rgba(201, 168, 76, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  flex-shrink: 0;
-}
-
-.donation-field-info {
+.sp-account-head > div {
   flex: 1;
   min-width: 0;
 }
 
-.donation-field-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--text-muted);
-  margin-bottom: 0.25rem;
-}
-
-.donation-field-value {
-  font-size: 0.97rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-family: 'Courier New', monospace;
-  letter-spacing: 0.04em;
-  word-break: break-all;
-}
-
-/* Copy button */
-.copy-btn {
-  background: none;
-  border: 1px solid var(--border);
+.sp-account-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: var(--radius-sm);
-  padding: 6px 12px;
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-size: 0.72rem;
-  font-weight: 700;
-  transition: all 0.2s;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.copy-btn:hover {
-  background: rgba(201, 168, 76, 0.1);
-  border-color: var(--accent-gold);
+  background: #fff;
+  border: 1px solid var(--border);
   color: var(--accent-gold);
-  transform: translateY(-1px);
+  overflow: hidden;
 }
 
-.copy-btn.copied {
-  background: rgba(76, 201, 129, 0.1);
-  border-color: var(--accent-green);
-  color: var(--accent-green);
+.sp-account-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
 }
 
-/* ── INTERNATIONAL NOTES ───────────────────── */
-.intl-notes {
-  padding: 0 1.75rem 1.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-top: -0.5rem;
-}
-
-.intl-notes p {
-  font-size: 0.83rem;
-  color: var(--text-secondary);
-  line-height: 1.55;
+.sp-account-name {
   margin: 0;
-}
-
-/* ── HOW TO STEPS ─────────────────────────── */
-.steps-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.step-item {
-  display: flex;
-  gap: 1.1rem;
-  align-items: flex-start;
-  position: relative;
-  padding-bottom: 1.5rem;
-}
-
-.step-item:last-child {
-  padding-bottom: 0;
-}
-
-.step-item:not(:last-child) .step-line {
-  display: block;
-}
-
-.step-left {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.step-number {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(201, 168, 76, 0.12);
-  border: 2px solid rgba(201, 168, 76, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: var(--accent-gold);
-  flex-shrink: 0;
-  position: relative;
-  z-index: 1;
-}
-
-.step-line {
-  display: none;
-  width: 2px;
-  flex: 1;
-  background: rgba(201, 168, 76, 0.15);
-  margin-top: 4px;
-  min-height: 24px;
-}
-
-.step-item:not(:last-child) .step-line {
-  display: block;
-}
-
-.step-text {
-  padding-top: 7px;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  line-height: 1.55;
-}
-
-.step-text strong {
+  font-weight: 700;
   color: var(--text-primary);
 }
 
-/* ── TRUST ROW ─────────────────────────────── */
-.trust-row {
+.sp-account-meta {
+  margin: 0.1rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.sp-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+}
+
+.sp-fields {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem 1.5rem;
-  margin-top: 2rem;
-  padding-top: 1.5rem;
+  flex-direction: column;
+}
+
+.sp-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+}
+
+.sp-field + .sp-field {
   border-top: 1px solid var(--border);
 }
 
-.trust-row-item {
+.sp-field-info {
   display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.sp-field-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.sp-field-value {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.sp-field-value--mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.sp-copy {
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s;
+}
+
+.sp-copy:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.sp-copy.is-copied {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.sp-steps-title {
+  margin: 1.25rem 0 0.6rem;
+  font-size: 0.95rem;
+}
+
+.sp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sp-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
   color: var(--text-secondary);
 }
 
-.trust-row-item span:first-child {
-  font-size: 1rem;
+.sp-steps strong {
+  color: var(--text-primary);
 }
 
-/* ── BOTTOM BANNER (shortened) ─────────────── */
-.support-bottom-banner {
-  margin-top: 2.5rem;
-  padding: 1.5rem 1.75rem;
-  background: linear-gradient(135deg,
-    rgba(201, 168, 76, 0.1) 0%,
-    rgba(74, 158, 255, 0.05) 100%
-  );
-  border: 1px solid rgba(201, 168, 76, 0.18);
-  border-radius: var(--radius-md);
+.sp-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.05rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-gold) 14%, var(--bg-card));
+  color: var(--accent-gold);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.sp-trust {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 1.25rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.sp-trust li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.sp-trust svg {
+  color: var(--accent-gold);
+}
+
+/* ── Ayah ──────────────────────────────────────────────────── */
+.sp-ayah {
+  text-align: center;
+}
+
+.sp-ayah-ar {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-arabic);
+  font-size: 1.45rem;
+  line-height: 2;
+  /* MeQuran's word space is very narrow; the same widening as the Verse of
+     the Day card, so the words don't run together. */
+  word-spacing: 0.25em;
+  /* Two even lines rather than one word left alone on the second */
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+.sp-ayah-en {
+  margin: 0;
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.sp-ayah-ref {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.sp-ayah-ref a {
+  color: var(--accent-gold);
+}
+
+/* ── What it keeps free ────────────────────────────────────── */
+.sp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sp-list li {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
-  text-align: left;
-  transition: var(--transition);
+  gap: 0.7rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
 }
 
-.support-bottom-banner:hover {
-  border-color: var(--border-hover);
-}
-
-.support-bottom-banner-icon {
-  flex-shrink: 0;
+.sp-list-icon,
+.sp-help-icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--accent-gold);
+}
+
+.sp-reach {
+  margin: 1rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.sp-reach strong {
+  color: var(--text-primary);
+}
+
+/* ── Founder note ──────────────────────────────────────────── */
+.sp-founder {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.sp-founder-photo {
+  flex-shrink: 0;
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(201, 168, 76, 0.1);
-  border: 1px solid rgba(201, 168, 76, 0.2);
+  object-fit: cover;
+  border: 2px solid var(--border);
 }
 
-.support-bottom-banner p {
-  font-size: 0.87rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
+.sp-founder .sp-card-title {
+  margin-bottom: 0;
+}
+
+.sp-founder p.sp-founder-role {
+  margin: 0.1rem 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.sp-founder p {
   margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
 }
 
-/* ════════════════════════════════════════════
-   RESPONSIVE (mobile-first breakpoints)
-   ════════════════════════════════════════════ */
-@media (max-width: 600px) {
-  .support-hero {
-    padding: 1.75rem 1rem 1.25rem;
-  }
-  .support-hero h1 {
-    font-size: clamp(1.5rem, 7vw, 1.9rem);
-  }
-  .support-stats {
-    padding: 1rem 1rem;
-  }
-  .support-body {
-    padding: 1.5rem 1rem 3.5rem;
-  }
+.sp-founder-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
 
-  .payment-tab {
-    font-size: 0.82rem;
-    padding: 0.6rem 0.5rem;
-  }
+/* ── Ways to help without money ────────────────────────────── */
+.sp-help h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
 
-  .donation-card-top,
-  .donation-fields,
-  .intl-notes {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
+.sp-help-lead {
+  margin: 0.3rem 0 1rem;
+}
 
-  .donation-field {
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    padding: 1rem;
-  }
-  .donation-field-icon {
-    width: 32px;
-    height: 32px;
-  }
-  .donation-field-info {
-    min-width: 100%;
-    order: 3;
-    margin-top: 0.2rem;
-  }
-  .donation-field-value {
-    font-size: 0.9rem;
-    letter-spacing: 0.02em;
-  }
-  .copy-btn {
-    margin-left: auto;
-  }
+.sp-help-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
 
-  .trust-row {
-    gap: 0.6rem 1rem;
-  }
-
-  .support-bottom-banner {
-    flex-direction: column;
-    text-align: center;
-    padding: 1.5rem 1.25rem;
+@media (min-width: 760px) {
+  .sp-help-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
-@media (max-width: 400px) {
-  .support-hero-ayah {
-    padding: 0.65rem 0.9rem;
-  }
-  .support-hero-ayah .arabic {
-    font-size: 1.2rem !important;
-  }
+.sp-help-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
 
-  .payment-tabs {
-    gap: 0.25rem;
-  }
-  .payment-tab span[aria-hidden] {
-    display: none;
-  }
+.sp-help-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sp-help-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.sp-help-card > p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* Each card's footer: same height and full width, pinned to the bottom,
+   whether it holds a button or the dua. */
+.sp-help-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 42px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.88rem;
+}
+
+/* Arabic on the right, its meaning on the left */
+.sp-help-dua {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 30%, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent-gold) 8%, var(--bg-card));
+  text-decoration: none;
+  transition: border-color 0.18s;
+}
+
+.sp-help-dua:hover {
+  border-color: var(--accent-gold);
+}
+
+.sp-help-dua-ar {
+  font-family: var(--font-arabic);
+  font-size: 1.15rem;
+  line-height: 1.3;
+  word-spacing: 0.2em;
+  color: var(--text-primary);
+}
+
+.sp-help-dua-en {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+/* ── Phones ────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .sp-card { padding: 1.1rem; }
+  .sp-account-head { flex-wrap: wrap; }
+  .sp-field { padding: 0.75rem 0.85rem; }
+  .sp-ayah-ar { font-size: 1.35rem; }
 }

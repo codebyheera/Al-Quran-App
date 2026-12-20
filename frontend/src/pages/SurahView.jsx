@@ -333,6 +333,7 @@ function SurahReader() {
         verseNumber: verse.number,
         arabicText: verse.arabic,
         translation: verse.translation,
+        urduTranslation: verse.urduTranslation,
       });
     }
   }

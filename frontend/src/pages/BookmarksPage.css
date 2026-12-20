@@ -1,54 +1,259 @@
 /* BookmarksPage.css — Bookmarks listing page */
 
-.bookmarks-page { padding: 2rem 0; }
-
-.bp-header {
-  margin-bottom: 1.75rem;
+.bookmarks-page {
+  min-height: 80vh;
+  padding: 2rem 0 3rem;
 }
-.bp-header h1 { margin-bottom: 0.25rem; }
 
-/* Empty state */
-.bp-empty {
-  text-align: center;
-  padding: 4rem 1rem;
+.bp-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.bp-inner > .breadcrumb {
+  margin-bottom: -1rem;
+}
+
+.bp-header h1 {
+  margin: 0;
+}
+
+.bp-subtitle {
+  margin: 0.4rem 0 0;
+  max-width: 720px;
+  line-height: 1.6;
+}
+
+/* ── Plain card (same as the Support and Verse of the Day cards) ── */
+.bp-panel {
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.bp-panel h2 {
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
+}
+
+.bp-panel p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.bp-panel-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--accent-gold);
+  background: var(--border);
+}
+
+/* ── Sync status / login invite ───────────────────────────── */
+.bp-sync-on {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: -0.75rem 0 0;
+  font-size: 0.88rem;
   color: var(--text-secondary);
 }
-.bp-empty-icon { font-size: 3.5rem; display: block; margin-bottom: 1rem; opacity: 0.5; }
-.bp-empty h3 { margin-bottom: 0.5rem; }
-.bp-empty p  { max-width: 340px; margin: 0 auto; }
+.bp-sync-on svg { color: var(--accent-green); flex-shrink: 0; }
 
-/* Grid of bookmark cards */
+.bp-sync-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.bp-panel-main {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.bp-sync-btn {
+  flex-shrink: 0;
+  min-width: 120px;
+  justify-content: center;
+}
+
+/* ── Empty state ──────────────────────────────────────────── */
+.bp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+}
+
+.bp-empty-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.bp-empty h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.bp-empty p {
+  max-width: 380px;
+}
+
+.bp-empty .btn {
+  margin-top: 0.5rem;
+}
+
+/* Spinner holds roughly the empty-state's space so nothing jumps */
+.bp-loading { min-height: 260px; }
+
+/* ── Grid of bookmark cards ───────────────────────────────── */
 .bookmark-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: 1fr;
   gap: 1rem;
 }
 
-.bookmark-card { position: relative; }
-
-/* Reference badge */
-.bm-ref { text-decoration: none; }
-.bm-ref:hover .badge { opacity: 0.85; }
-
-/* Arabic snippet */
-.bm-arabic {
-  font-size: 1.1rem !important;
-  line-height: 1.8 !important;
-  margin: 0.6rem 0 0.4rem !important;
-  padding-right: 0.5rem;
+@media (min-width: 700px) {
+  .bookmark-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* Translation */
-.bm-translation { font-size: 0.85rem; line-height: 1.6; }
+@media (min-width: 1100px) {
+  .bookmark-grid { grid-template-columns: repeat(3, 1fr); }
+}
 
-/* Date */
-.bm-date { font-size: 0.72rem; margin-top: 0.5rem; }
+.bookmark-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.1rem 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color 0.2s ease;
+}
 
-/* Delete */
+.bookmark-card:hover {
+  border-color: var(--border-hover);
+}
+
+/* Header: reference + remove */
+.bm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.bm-ref {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.bm-ref-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bm-ref-verse {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+}
+
+.bm-ref:hover .bm-ref-name { color: var(--accent-gold-light); }
+
+/* Arabic snippet: two lines at most so the cards stay even */
+.bm-arabic {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin: 0.9rem 0 0;
+  font-family: var(--font-arabic);
+  font-size: 1.35rem;
+  line-height: 2.1;
+  word-spacing: 0.25em;
+  text-align: right;
+  color: var(--text-arabic);
+}
+
+/* Translation: three lines at most */
+.bm-translation {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 0.5rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* Urdu translation (when the reader has Urdu on): same size rules as the
+   Verse of the Day card, two lines at most */
+.bm-translation--ur {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-family: var(--font-urdu);
+  font-size: calc(1.05rem * var(--urdu-scale, 1.6) / 1.6);
+  line-height: calc(var(--urdu-line-height, 2.8) * 0.75);
+  text-align: right;
+}
+
+/* Footer stays at the bottom of every card */
+.bm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.bm-date {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.bm-goto {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 0.9rem;
+  font-size: 0.85rem;
+  gap: 0.35rem;
+}
+
+/* Remove */
 .bm-delete {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -68,52 +273,12 @@
 .bm-delete:hover .bm-icon-remove,
 .bm-delete:focus-visible .bm-icon-remove { display: block; }
 
-/* Go-to button */
-.bm-goto { width: 100%; justify-content: center; font-size: 0.85rem; }
-
-/* ── Mobile ─────────────────────────────── */
-@media (max-width: 640px) {
-  .bookmarks-page { padding: 1rem 0; }
-  .bookmark-grid {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-  }
-}
-
-
-/* ── Sync status / login invite ───────────────────────────── */
-.bp-sync {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 1.5rem;
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-}
-
-.bp-sync-on svg { color: var(--accent-green); flex-shrink: 0; }
-
-.bp-sync-invite {
-  flex-wrap: wrap;
-  padding: 0.85rem 1rem;
-  border: 1px dashed var(--border-hover);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-}
-.bp-sync-icon { color: var(--accent-gold); flex-shrink: 0; }
-.bp-sync-text { flex: 1 1 220px; min-width: 0; line-height: 1.45; }
-.bp-sync-btn { flex-shrink: 0; }
-
-@media (max-width: 480px) {
-  .bp-sync-btn { width: 100%; }
-}
-
 /* ── Text placeholder while it loads ──────────────────────── */
 .bm-skeleton {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 0.5rem 0 0.75rem;
+  margin: 0.9rem 0 0;
 }
 .bm-skeleton span {
   display: block;
@@ -127,6 +292,11 @@
 .bm-skeleton span:nth-child(2) { width: 100%; }
 .bm-skeleton span:nth-child(3) { width: 70%; }
 
+/* Translation only (Urdu loading): two right-aligned lines */
+.bm-skeleton--text { margin-top: 0.75rem; }
+.bm-skeleton--text span:nth-child(1) { width: 100%; height: 14px; }
+.bm-skeleton--text span:nth-child(2) { width: 65%; height: 14px; margin-left: auto; }
+
 @keyframes bmShimmer {
   from { background-position: 200% 0; }
   to   { background-position: -200% 0; }
@@ -136,5 +306,13 @@
   .bm-skeleton span { animation: none; }
 }
 
-/* Spinner holds roughly the empty-state's space so nothing jumps */
-.bp-loading { min-height: 260px; }
+/* ── Mobile ─────────────────────────────── */
+@media (max-width: 640px) {
+  .bookmarks-page { padding: 1.5rem 0 2.5rem; }
+  .bp-inner { gap: 1.5rem; }
+  .bp-inner > .breadcrumb { margin-bottom: -0.75rem; }
+  .bp-panel { padding: 1rem 1.1rem; }
+  .bp-panel-main { align-items: flex-start; }
+  .bp-sync-btn { width: 100%; }
+  .bookmark-grid { gap: 0.75rem; }
+}

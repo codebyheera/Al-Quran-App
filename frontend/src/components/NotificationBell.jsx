@@ -2,11 +2,15 @@
  * components/NotificationBell.jsx — Header bell for in-site announcements
  * Reads from the hardcoded `notifications` array; read state lives in
  * localStorage only (no backend, no login).
+ *
+ * Read state is one id: every notification with a higher id is unread. The
+ * dot and the highlight on unread items stay until "Mark all read" (which
+ * also closes the panel) or a click on a notification.
  */
 
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { IconBell } from '@tabler/icons-react';
+import { IconBell, IconChecks } from '@tabler/icons-react';
 import { notifications } from '../data/notifications';
 
 const STORAGE_KEY = 'lastReadNotificationId';
@@ -31,10 +35,16 @@ function saveLastReadId(id) {
   } catch {}
 }
 
+// Ids are numbers kept as strings ('3', '4', ...): compare them as numbers.
+function isUnread(notification, lastReadId) {
+  return lastReadId === null || Number(notification.id) > Number(lastReadId);
+}
+
 export default function NotificationBell() {
   const latestId = notifications[0]?.id ?? null;
   const [open, setOpen] = useState(false);
-  const [unread, setUnread] = useState(() => latestId !== null && getLastReadId() !== latestId);
+  const [lastReadId, setLastReadId] = useState(getLastReadId);
+  const unread = notifications.some((n) => isUnread(n, lastReadId));
   const ref = useRef(null);
 
   useEffect(() => {
@@ -52,13 +62,16 @@ export default function NotificationBell() {
     };
   }, []);
 
-  // Opening the bell counts as reading — the dot clears, the bell stays.
   function handleToggle() {
     setOpen((o) => !o);
-    if (unread) {
-      if (latestId !== null) saveLastReadId(latestId);
-      setUnread(false);
+  }
+
+  function markAllRead() {
+    if (latestId !== null) {
+      saveLastReadId(latestId);
+      setLastReadId(latestId);
     }
+    setOpen(false);
   }
 
   return (
@@ -80,6 +93,12 @@ export default function NotificationBell() {
         <div className="dropdown-panel notif-panel" role="menu">
           <div className="notif-panel-header">
             <span className="notif-panel-title">Notifications</span>
+            {unread && (
+              <button type="button" className="notif-mark-read" onClick={markAllRead}>
+                <IconChecks size={15} stroke={2} aria-hidden="true" />
+                Mark all read
+              </button>
+            )}
           </div>
 
           <div className="notif-list">
@@ -90,9 +109,14 @@ export default function NotificationBell() {
               </div>
             ) : (
               notifications.map((n) => {
+                const isNew = isUnread(n, lastReadId);
+                const itemClass = `notif-item${isNew ? ' notif-item--unread' : ''}`;
                 const body = (
                   <>
-                    <div className="notif-item-title">{n.title}</div>
+                    <div className="notif-item-title">
+                      {isNew && <span className="notif-item-dot" aria-label="Unread" />}
+                      {n.title}
+                    </div>
                     <div className="notif-item-message">{n.message}</div>
                     <div className="notif-item-date">{formatNotifDate(n.date)}</div>
                   </>
@@ -102,13 +126,13 @@ export default function NotificationBell() {
                   <Link
                     key={n.id}
                     to={n.link}
-                    className="notif-item notif-item-link"
-                    onClick={() => setOpen(false)}
+                    className={`${itemClass} notif-item-link`}
+                    onClick={markAllRead}
                   >
                     {body}
                   </Link>
                 ) : (
-                  <div key={n.id} className="notif-item">
+                  <div key={n.id} className={itemClass}>
                     {body}
                   </div>
                 );

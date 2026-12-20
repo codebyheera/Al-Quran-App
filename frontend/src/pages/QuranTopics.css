@@ -5,12 +5,17 @@
 }
 
 .qt-inner {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 0 1rem;
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
+}
+
+/* Topic pages: a narrow reading column. The hub uses .container instead
+   (the site's full width, like the Surah and Juz pages). */
+.qt-inner:not(.container) {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 1rem;
 }
 
 .qt-inner > .breadcrumb { margin-bottom: -0.75rem; }
@@ -196,11 +201,12 @@
 .qt-btn--link { color: var(--accent-gold); }
 
 /* CTA + related topics */
+/* The same plain card as the rest of the site (.card in global.css). */
 .qt-cta {
   padding: 1.25rem 1.5rem;
-  border-radius: var(--radius-lg, 16px);
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-gold) 10%, var(--bg-card)), var(--bg-card));
+  background: var(--bg-card);
 }
 
 .qt-cta h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
@@ -218,7 +224,13 @@
 }
 
 .qt-topic-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-.qt-hub-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+/* Hub: one topic per row, two columns on wide screens (22 topics = 11
+   full rows, no half-empty last row). */
+.qt-hub-grid { grid-template-columns: 1fr; }
+
+@media (min-width: 900px) {
+  .qt-hub-grid { grid-template-columns: repeat(2, 1fr); }
+}
 
 .qt-topic,
 .qt-hub-card {
@@ -255,10 +267,32 @@
 
 .qt-topic-ur { align-self: flex-end; }
 
-.qt-hub-card { padding: 16px 18px; gap: 6px; }
-.qt-hub-ur { font-size: 1.1rem; align-self: flex-end; }
+/* Hub card: title and passage count on the left, Urdu name on the right,
+   both centred on the row. */
+.qt-hub-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 14px 18px;
+}
+
+.qt-hub-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.qt-hub-ur {
+  flex-shrink: 0;
+  font-size: 1.1rem;
+  /* Nastaliq sits high on a normal line: nudge it to the row's centre. */
+  padding-top: 4px;
+}
+
 .qt-hub-title { margin: 0; font-size: 1rem; line-height: 1.4; }
-.qt-hub-count { margin-top: auto; font-size: 0.8rem; color: var(--accent-green); }
+.qt-hub-count { font-size: 0.8rem; color: var(--accent-gold); }
 
 .qt-toast {
   position: fixed;
@@ -280,5 +314,6 @@
   .qt-arabic { font-size: clamp(1.3rem, 6vw, 1.7rem); }
   .qt-toolbar { top: 64px; }
   .qt-topic-grid { grid-template-columns: repeat(2, 1fr); }
-  .qt-hub-grid { grid-template-columns: 1fr; }
+  .qt-hub-card { padding: 12px 14px; }
+  .qt-hub-title { font-size: 0.95rem; }
 }

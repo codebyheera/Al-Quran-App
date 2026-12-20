@@ -788,6 +788,44 @@
   color: var(--text-muted);
 }
 
+.notif-mark-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.notif-mark-read:hover {
+  background: rgba(201, 168, 76, 0.1);
+}
+
+.notif-mark-read:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+
+.notif-item--unread {
+  background: rgba(201, 168, 76, 0.05);
+}
+
+.notif-item-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.4rem;
+  vertical-align: 0.1em;
+  border-radius: 50%;
+  background: var(--accent-gold);
+}
+
 .notif-list {
   max-height: 340px;
   overflow-y: auto;

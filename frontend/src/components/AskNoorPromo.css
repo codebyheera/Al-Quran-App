@@ -19,6 +19,13 @@
 .noor-promo-head h3 { font-size: 1rem; margin-bottom: 0.15rem; }
 .noor-promo-head p  { font-size: 0.8rem; color: var(--text-muted); }
 
+/* "Ask in English or Urdu" and "10 free questions a day": one per line,
+   so a narrow phone never breaks them mid-phrase. */
+.noor-promo-meta span {
+  display: block;
+  line-height: 1.45;
+}
+
 .noor-promo-form {
   display: flex;
   align-items: center;
@@ -71,14 +78,24 @@
   background: var(--accent-gold-light);
 }
 
+/* Phones and tablets: one row that scrolls sideways, so a long question
+   never breaks its pill onto two lines. */
 .noor-promo-chips {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.85rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.noor-promo-chips::-webkit-scrollbar {
+  display: none;
 }
 
 .noor-promo-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0.4rem 0.85rem;
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -103,8 +120,32 @@
   white-space: nowrap;
 }
 
-/* Phones: two suggestions, so the card stays short */
-@media (max-width: 600px) {
+/* Desktop: title on the left, input and suggestions on the right, so the
+   wide card has no empty half and stays short. */
+@media (min-width: 900px) {
+  .noor-promo {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 1.75rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .noor-promo-head {
+    grid-row: 1 / span 2;
+    margin-bottom: 0;
+    padding-right: 1.75rem;
+    border-right: 1px solid var(--border);
+    align-self: stretch;
+  }
+
+  /* Two suggestions: three don't fit beside the title on one line. */
+  .noor-promo-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin-top: 0.75rem;
+  }
+
   .noor-promo-chip:nth-child(n + 3) {
     display: none;
   }

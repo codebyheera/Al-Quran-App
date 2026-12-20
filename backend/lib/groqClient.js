@@ -69,10 +69,18 @@ const BAD_KEY_COOLDOWN_MS = 60 * 60 * 1000;
 const SLOW_MODEL_COOLDOWN_MS = 90 * 1000;
 
 export class AIUnavailableError extends Error {
-  constructor(message = 'All AI providers are busy or unavailable.') {
+  /**
+   * @param {string} [message]
+   * @param {{ rateLimited?: boolean, retryAt?: number|null }} [info]
+   *   rateLimited: every model on every key was at its rate limit (not just
+   *   slow or down); retryAt: epoch ms when the first of them frees up.
+   */
+  constructor(message = 'All AI providers are busy or unavailable.', { rateLimited = false, retryAt = null } = {}) {
     super(message);
     this.name = 'AIUnavailableError';
     this.code = 'AI_UNAVAILABLE';
+    this.rateLimited = rateLimited;
+    this.retryAt = retryAt;
   }
 }
 
@@ -207,6 +215,9 @@ export async function getChatCompletion(messages, options = {}) {
   // "provider|model" not to try again in this request: rejected as a bad
   // request, or too slow / down (then on every key, as it is Groq's side).
   const failedModels = new Set();
+  // Models our request is simply wrong for (400/404): they'd never answer, so
+  // they don't stop the chain from counting as "every model rate limited".
+  const brokenModels = new Set();
 
   for (const attempt of attempts) {
     if (isCooling(attempt) || failedModels.has(modelKey(attempt))) continue;
@@ -237,6 +248,7 @@ export async function getChatCompletion(messages, options = {}) {
         // Our request itself is wrong for this model (bad parameter, model
         // renamed): the same model fails on every key, other models may not.
         failedModels.add(modelKey(attempt));
+        brokenModels.add(modelKey(attempt));
       } else if (!err.response || status >= 500) {
         // Timeout, dropped connection or 5xx: the model is slow or down for
         // everyone. Don't spend the deadline on it with the next key, and let
@@ -251,5 +263,15 @@ export async function getChatCompletion(messages, options = {}) {
   }
 
   if (gotEmptyReply) return '';
-  throw new AIUnavailableError(lastError ? `All AI providers failed; last error: ${lastError.message}` : undefined);
+
+  // Rate limited everywhere: each attempt's key is in a 429 (or bad-key)
+  // cooldown, apart from models that could never answer anyway.
+  const limitedUntil = attempts
+    .filter((a) => !brokenModels.has(modelKey(a)))
+    .map((a) => (cooling(coolKey(a)) ? cooldowns.get(coolKey(a)) : null));
+  const rateLimited = limitedUntil.length > 0 && limitedUntil.every(Boolean);
+  throw new AIUnavailableError(
+    lastError ? `All AI providers failed; last error: ${lastError.message}` : undefined,
+    { rateLimited, retryAt: rateLimited ? Math.min(...limitedUntil) : null },
+  );
 }

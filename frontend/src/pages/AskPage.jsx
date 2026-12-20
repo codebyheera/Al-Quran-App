@@ -24,6 +24,7 @@ import {
   IconMessagePlus,
   IconBook2,
   IconHourglass,
+  IconClock,
   IconBook,
   IconShieldCheck,
   IconWorld,
@@ -227,6 +228,9 @@ export default function AskPage() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [quota, setQuota] = useState(null);
+  // ISO time until which every AI model is at its rate limit (server-wide,
+  // not this visitor's allowance): a "high demand" note shows until then.
+  const [busyUntil, setBusyUntil] = useState(null);
   const [, setTick] = useState(0);
   const [typingId, setTypingId] = useState(null);
   const logRef = useRef(null);
@@ -237,6 +241,7 @@ export default function AskPage() {
 
   const surah = searchParams.get('surah') || undefined;
   const limitReached = quota !== null && quota.remaining <= 0;
+  const highDemand = busyUntil !== null && !limitReached;
 
   // Saved chat, a ?q= prefill and today's allowance: browser-only, so after mount.
   useEffect(() => {
@@ -258,10 +263,25 @@ export default function AskPage() {
 
     api
       .get('/api/ask/quota', { headers: { 'X-Device-Id': getDeviceId() } })
-      .then(({ data }) => data?.quota && setQuota(data.quota))
+      .then(({ data }) => {
+        if (data?.quota) setQuota(data.quota);
+        setBusyUntil(data?.busyUntil || null);
+      })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The high demand note goes away by itself once its time is up.
+  useEffect(() => {
+    if (!busyUntil) return undefined;
+    const wait = new Date(busyUntil).getTime() - Date.now();
+    if (!(wait > 0)) {
+      setBusyUntil(null);
+      return undefined;
+    }
+    const id = setTimeout(() => setBusyUntil(null), Math.min(wait, 2 * 3600000));
+    return () => clearTimeout(id);
+  }, [busyUntil]);
 
   useEffect(() => {
     if (hydrated) saveChat(items);
@@ -340,6 +360,7 @@ export default function AskPage() {
       setItems((prev) => [...prev, { id: answerId, role: 'assistant', content: data.reply, sources: data.sources || [] }]);
       setTypingId(prefersReducedMotion() ? null : answerId);
       if (data.quota) setQuota(data.quota);
+      if (data.busyUntil === null) setBusyUntil(null);
     } catch (err) {
       const status = err.response?.status;
       const body = err.response?.data;
@@ -351,6 +372,7 @@ export default function AskPage() {
         notice = { kind: 'invalid', text: body.error };
       } else {
         notice = { kind: 'busy', question };
+        if (body?.busyUntil) setBusyUntil(body.busyUntil);
       }
       setItems((prev) => [...prev, { id: newId(), role: 'notice', ...notice }]);
     } finally {
@@ -503,6 +525,14 @@ export default function AskPage() {
             <p className="ask-limit-bar" role="status">
               <IconHourglass size={16} stroke={2} aria-hidden="true" />
               You&apos;ve asked today&apos;s {quota.limit} questions. Ask again in {timeUntil(quota.resetAt)}, in sha Allah.
+            </p>
+          )}
+
+          {highDemand && (
+            <p className="ask-limit-bar ask-demand-bar" role="status">
+              <IconClock size={16} stroke={2} aria-hidden="true" />
+              Noor is experiencing high demand right now. Please try again in a little while. Your
+              questions are only counted when Noor answers.
             </p>
           )}
 

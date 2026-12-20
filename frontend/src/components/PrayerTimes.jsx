@@ -13,8 +13,11 @@ const METHODS = [
   { id: 'hanafi',   label: 'Hanafi',    method: 1, school: 1 },
   { id: 'maliki',   label: 'Maliki',    method: 3, school: 0 },
   { id: 'shafi',    label: "Shafi'i",   method: 3, school: 0 },
-  { id: 'deobandi', label: 'Deobandi',  method: 1, school: 1 },
+  { id: 'hanbali',  label: 'Hanbali',   method: 3, school: 0 },
 ];
+// 'deobandi' was once listed here: it isn't a separate madhab (it follows
+// the Hanafi school) and used the same settings, so a saved 'deobandi'
+// falls back to Hanafi in getSavedMethod() with the same times.
 
 // ── Pure helpers ────────────────────────────────────────────
 
@@ -239,8 +242,8 @@ export default function PrayerTimes() {
                         ⓘ
                         {asrTooltip && (
                           <span className="prayer-tooltip" role="tooltip">
-                            Asr time varies by madhab. Hanafi calculates it later,
-                            Shafi&#x2019;i earlier.
+                            Asr time varies by madhab. Hanafi calculates it later;
+                            Maliki, Shafi&#x2019;i and Hanbali earlier.
                           </span>
                         )}
                       </span>

@@ -4,10 +4,9 @@
   padding: 2rem 0 4rem;
 }
 
+/* Width and side padding come from .container (global.css), the same as
+   the Surah, Juz and Ask Noor pages. */
 .votd-page-inner {
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 0 1rem;
   display: flex;
   flex-direction: column;
   gap: 2rem;
@@ -24,7 +23,7 @@
 .votd-page-subtitle {
   margin: 0.4rem 0 0;
   line-height: 1.6;
-  max-width: 640px;
+  max-width: 720px;
 }
 
 .votd-page-loading {
@@ -50,7 +49,24 @@
   font-weight: 600;
 }
 
+/* The FAQ keeps the page's own 2rem rhythm and heading size, as on the
+   Ask Noor page, instead of its large default top margin. */
+.votd-page-inner > .surah-faq {
+  margin-top: 0;
+}
+
+.votd-page-inner .surah-faq__header {
+  margin-bottom: 0;
+}
+
+.votd-page-inner .surah-faq__header h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.3rem;
+}
+
 /* ── Daily reminder (push) ─────────────────────────────────── */
+/* The same card as the rest of the site (.card in global.css, the Home
+   page's cards): plain card background, border, round gold icon. */
 .votd-reminder {
   display: flex;
   align-items: center;
@@ -58,19 +74,44 @@
   gap: 1.25rem;
   flex-wrap: wrap;
   padding: 1.25rem 1.5rem;
+  background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 16px);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-gold) 10%, var(--bg-card)), var(--bg-card));
+  border-radius: var(--radius-md);
+}
+
+.votd-reminder-main {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.votd-reminder-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--accent-gold);
+  background: var(--border);
+}
+
+.votd-reminder-icon--on {
+  color: var(--accent-green);
 }
 
 .votd-reminder h2 {
-  margin: 0 0 0.3rem;
-  font-size: 1.15rem;
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
 }
 
 .votd-reminder p {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .votd-reminder-action {
@@ -86,6 +127,7 @@
 }
 
 .votd-reminder-status {
+  max-width: 360px;
   color: var(--accent-green);
   font-weight: 600;
 }
@@ -97,6 +139,7 @@
 
 @media (max-width: 640px) {
   .votd-reminder { padding: 1rem 1.1rem; }
+  .votd-reminder-main { align-items: flex-start; }
   .votd-reminder-action { align-items: stretch; width: 100%; }
   .votd-reminder-btn { width: 100%; }
 }

@@ -77,7 +77,7 @@ export const pageSeo = {
   blogArchive: {
     path: '/blog',
     title: 'Islamic Blog – Quran, Hadith & Spirituality | Al-Quran Hub',
-    description: 'Weekly articles on Surah benefits, Quranic guidance, and practical Islamic knowledge to deepen your connection with the words of Allah.',
+    description: 'Easy to read articles on the Quran, Surah benefits, Hadith and everyday Islamic knowledge, to help you understand the words of Allah and live by them.',
   },
   duroodSharif: {
     path: '/durood-sharif',

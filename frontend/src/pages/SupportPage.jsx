@@ -1,296 +1,350 @@
 /**
- * pages/SupportPage.jsx — Donation Page (conversion-focused)
+ * pages/SupportPage.jsx — /support, the donation page.
+ *
+ * Same width and card style as the other pages (.container, plain cards).
+ * Left: the payment details people came for ("Send Your Donation", which
+ * scripts/prerender.js checks for). Right: why it matters (the ayah, what
+ * the money keeps free, a note from the founder). Below: ways to help
+ * without money, so nobody leaves feeling they can't take part.
+ *
+ * Every fact here is also on the About page (built alone, 70+ countries,
+ * started because ads broke the tilawat): keep the two in step.
  */
 
 import { useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
+import {
+  IconCopy,
+  IconCheck,
+  IconWorld,
+  IconShieldCheck,
+  IconBolt,
+  IconUserCheck,
+  IconBook,
+  IconHeadphones,
+  IconMoonStars,
+  IconClock,
+  IconShare,
+  IconMessageCircle,
+  IconHeartHandshake,
+  IconArrowRight,
+  IconRosetteDiscountCheck,
+} from '@tabler/icons-react';
+import Breadcrumb from '../components/Breadcrumb';
 import { pageSeo } from '../data/pageSeo';
-import { RevealSection } from '../components/RevealSection';
 import './SupportPage.css';
 
-const ACCOUNT_DETAILS_PK = [
-  { icon: '📱', label: 'SadaPay Account ID', value: '03201494772' },
-  { icon: '👤', label: 'Account Holder Name', value: 'Subhan Naeem' },
+const seo = pageSeo.support;
+const PAGE_URL = `https://alquranhub.org${seo.path}`;
+const SITE_URL = 'https://alquranhub.org';
+
+const ACCOUNT_ID = '03201494772';
+const ACCOUNT_NAME = 'Subhan Naeem';
+const IBAN = 'PK35SADA0000003201494772';
+
+const TABS = [
+  { id: 'pk', label: 'In Pakistan' },
+  { id: 'intl', label: 'International' },
 ];
 
-const IBAN_DETAIL = { icon: '🏦', label: 'IBAN (Bank Transfer)', value: 'PK35SADA0000003201494772' };
-
-const HOW_TO_STEPS = [
-  { text: <>Open the <strong>SadaPay</strong> app or any mobile banking app that supports IBFT.</> },
-  { text: <>Go to <strong>"Send Money"</strong> and enter Account ID: <strong>03201494772</strong></> },
-  { text: <>Always verify the recipient name shows as <strong>"Subhan Naeem"</strong> before confirming.</> },
-  { text: <>Done! May Allah multiply your reward. <strong>✨ Ameen</strong></> },
+const PK_STEPS = [
+  <>Open <strong>SadaPay</strong> or any banking app that supports IBFT.</>,
+  <>Go to <strong>Send Money</strong> and enter the account ID <strong>{ACCOUNT_ID}</strong>.</>,
+  <>Check that the name shows as <strong>{ACCOUNT_NAME}</strong>, then confirm.</>,
 ];
 
-const STATS = [
-  { number: '114', label: 'Surahs Available' },
-  { number: '30', label: 'Juz Covered' },
-  { number: '100%', label: 'Free Forever' },
+const INTL_STEPS = [
+  <>Send it through your own <strong>Wise</strong> account for the lowest fees.</>,
+  <>Or ask your bank for a <strong>SWIFT</strong> transfer to this IBAN.</>,
+  <>Check that the name shows as <strong>{ACCOUNT_NAME}</strong>, then confirm.</>,
 ];
 
-const TRUST_ITEMS = [
-  { icon: '🔒', text: 'Direct transfer' },
-  { icon: '🚫', text: 'No middleman' },
-  { icon: '✅', text: 'Verified account' },
+const TRUST = [
+  { Icon: IconBolt, text: 'Direct transfer' },
+  { Icon: IconShieldCheck, text: 'No middleman' },
+  { Icon: IconUserCheck, text: 'Verified account' },
 ];
 
-/* SadaPay official logo from user */
-const SadaPayLogo = () => (
-  <img
-    src="/images/sadapay-logo.png"
-    alt="SadaPay Logo"
-    style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '4px' }}
-  />
-);
+// Al-Baqarah 2:127, the dua of Ibrahim and Ismail (peace be upon them) while
+// raising the Kaaba: "Our Lord, accept [this] from us." Words 8 to 10 of the
+// ayah, copied from the site's own Quran data (data/surahs/Al-Baqara.json),
+// not typed by hand.
+const DUA_AR = 'رَبَّنَا تَقَبَّلْ مِنَّآ';
 
-function CopyField({ icon, label, value }) {
+const KEPT_FREE = [
+  { Icon: IconBook, text: 'All 114 Surahs and 30 Juz, with English and Urdu translation' },
+  { Icon: IconHeadphones, text: 'Quran recitation with no ads breaking your focus' },
+  { Icon: IconMoonStars, text: 'Ask Noor, the Islamic AI chatbot' },
+  { Icon: IconClock, text: 'Prayer times, tasbih and the Verse of the Day' },
+];
+
+function CopyField({ label, value, mono = true }) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(value).then(() => {
+  const copy = () => {
+    navigator.clipboard?.writeText(value).then(() => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
-    });
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {});
   };
 
   return (
-    <div className="donation-field">
-      <div className="donation-field-icon">{icon}</div>
-      <div className="donation-field-info">
-        <div className="donation-field-label">{label}</div>
-        <div className="donation-field-value">{value}</div>
+    <div className="sp-field">
+      <div className="sp-field-info">
+        <span className="sp-field-label">{label}</span>
+        <span className={`sp-field-value${mono ? ' sp-field-value--mono' : ''}`}>{value}</span>
       </div>
-      <button
-        className={`copy-btn ${copied ? 'copied' : ''}`}
-        onClick={handleCopy}
-        title="Copy to clipboard"
-      >
-        {copied ? (
-          <>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-              <path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z" />
-            </svg>
-            Copied!
-          </>
-        ) : (
-          <>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-              <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
-            </svg>
-            Copy
-          </>
-        )}
+      <button type="button" className={`sp-copy${copied ? ' is-copied' : ''}`} onClick={copy} aria-label={`Copy ${label}`}>
+        {copied ? <IconCheck size={15} stroke={2.2} /> : <IconCopy size={15} stroke={2} />}
+        <span>{copied ? 'Copied' : 'Copy'}</span>
       </button>
     </div>
   );
 }
 
-const TABS = [
-  { id: 'pk', label: 'In Pakistan', icon: '🇵🇰' },
-  { id: 'intl', label: 'International', icon: '🌍' },
-];
+function ShareButton() {
+  const [copied, setCopied] = useState(false);
+
+  async function share() {
+    const data = { title: 'Al-Quran Hub', text: 'Read and listen to the Holy Quran for free, with no ads.', url: SITE_URL };
+    try {
+      if (navigator.share) {
+        await navigator.share(data);
+        return;
+      }
+      await navigator.clipboard.writeText(SITE_URL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // share sheet closed, or clipboard blocked: nothing to show
+    }
+  }
+
+  return (
+    <button type="button" className="btn btn-secondary sp-help-action" onClick={share}>
+      {copied ? <IconCheck size={16} stroke={2} /> : <IconShare size={16} stroke={2} />}
+      {copied ? 'Link copied' : 'Share the site'}
+    </button>
+  );
+}
 
 export default function SupportPage() {
-  // Always defaults to "In Pakistan" — no persistence across sessions, most traffic is local.
+  // Defaults to "In Pakistan": most visitors are local.
   const [activeTab, setActiveTab] = useState('pk');
   const tabRefs = useRef({});
 
   function handleTabKeyDown(e) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
-    const currentIndex = TABS.findIndex((t) => t.id === activeTab);
-    const dir = e.key === 'ArrowRight' ? 1 : -1;
-    const nextTab = TABS[(currentIndex + dir + TABS.length) % TABS.length];
-    setActiveTab(nextTab.id);
-    tabRefs.current[nextTab.id]?.focus();
+    const current = TABS.findIndex((t) => t.id === activeTab);
+    const next = TABS[(current + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length];
+    setActiveTab(next.id);
+    tabRefs.current[next.id]?.focus();
   }
+
+  const isPk = activeTab === 'pk';
+  const steps = isPk ? PK_STEPS : INTL_STEPS;
 
   return (
     <div className="support-page page-enter">
       <Helmet>
-        <title>{pageSeo.support.title}</title>
-        <meta name="description" content={pageSeo.support.description} />
-        <meta name="keywords" content={pageSeo.support.keywords} />
-        <link rel="canonical" href={`https://alquranhub.org${pageSeo.support.path}`} />
+        <title>{seo.title}</title>
+        <meta name="description" content={seo.description} />
+        <meta name="keywords" content={seo.keywords} />
+        <link rel="canonical" href={PAGE_URL} />
+        <meta property="og:title" content={seo.title} />
+        <meta property="og:description" content={seo.description} />
+        <meta property="og:url" content={PAGE_URL} />
       </Helmet>
 
-      {/* ── Hero ── */}
-      <section className="support-hero">
-        <div className="support-hero-bg" />
-        <div className="support-hero-content">
-          <div className="support-hero-badge">
-            <span style={{ display: 'flex', alignItems: 'center' }}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-              </svg>
-            </span>
-            Support the Project
-          </div>
-          <h1>
-            Keep the Quran <span className="text-gold">Free &amp; Accessible</span>
-          </h1>
-          <p className="support-hero-sub">
-            Al-Quran Hub is built with love — no ads, no subscriptions, no paywalls.
-            Your sadaqah goes only toward the server and hosting costs that keep it online for the Ummah.
+      {/* Same width and side padding as the Surah and Juz pages (.container) */}
+      <div className="container sp-inner">
+        <Breadcrumb crumbs={[
+          { label: 'Home', href: '/' },
+          { label: 'Support', href: seo.path },
+        ]} />
+
+        <header className="sp-header">
+          <h1>Support <span className="text-gold">Al-Quran Hub</span></h1>
+          <p className="text-muted sp-subtitle">
+            Al-Quran Hub has no ads, no subscriptions and no paywalls. I build and run it on my own, and your
+            sadaqah pays for the servers and hosting that keep it online for everyone.
           </p>
-          <div className="support-hero-ayah">
-            <span className="arabic">مَن ذَا الَّذِي يُقْرِضُ اللَّهَ قَرْضًا حَسَنًا فَيُضَاعِفَهُ لَهُ أَضْعَافًا كَثِيرَةً</span>
-            <span className="ayah-translation">
-              "Who will lend Allah a goodly loan so He may multiply it for him many times over?"
-            </span>
-            <span className="ayah-ref">— Al-Baqarah 2:245</span>
-          </div>
-        </div>
-      </section>
+        </header>
 
-      {/* ── Impact Stats (trimmed to donation-relevant signals) ── */}
-      <RevealSection as="div" className="support-stats">
-        <div className="support-stats-inner">
-          {STATS.map(({ number, label }) => (
-            <div key={label} className="stat-item">
-              <div className="stat-number">{number}</div>
-              <div className="stat-label">{label}</div>
-            </div>
-          ))}
-        </div>
-      </RevealSection>
+        <div className="sp-grid">
+          {/* ── Payment details ── */}
+          <section className="sp-card sp-donate" aria-labelledby="sp-donate-title">
+            <h2 id="sp-donate-title">Send Your Donation</h2>
+            <p className="sp-lead">Any amount helps, big or small. It reaches me directly, with nobody in between.</p>
 
-      {/* ── Main Body — single focused donation flow ── */}
-      <div className="support-body">
-        <div className="support-body-inner">
-          <RevealSection className="support-section">
-            <span className="support-eyebrow">🏦 Payment Details</span>
-            <h2>Send Your Donation</h2>
-
-            {/* ── Tabs ── */}
-            <div
-              className="payment-tabs"
-              role="tablist"
-              aria-label="Choose your donation method"
-              onKeyDown={handleTabKeyDown}
-            >
+            <div className="sp-tabs" role="tablist" aria-label="Where are you sending from?" onKeyDown={handleTabKeyDown}>
               {TABS.map((tab) => (
                 <button
                   key={tab.id}
-                  ref={(el) => (tabRefs.current[tab.id] = el)}
+                  ref={(el) => { tabRefs.current[tab.id] = el; }}
+                  type="button"
                   role="tab"
-                  id={`tab-${tab.id}`}
+                  id={`sp-tab-${tab.id}`}
                   aria-selected={activeTab === tab.id}
-                  aria-controls={`panel-${tab.id}`}
+                  aria-controls="sp-panel"
                   tabIndex={activeTab === tab.id ? 0 : -1}
-                  className={`payment-tab ${activeTab === tab.id ? 'active' : ''}`}
+                  className={`sp-tab${activeTab === tab.id ? ' is-active' : ''}`}
                   onClick={() => setActiveTab(tab.id)}
                 >
-                  <span aria-hidden="true">{tab.icon}</span> {tab.label}
+                  {tab.id === 'intl' && <IconWorld size={16} stroke={1.8} aria-hidden="true" />}
+                  {tab.label}
                 </button>
               ))}
             </div>
 
-            {/* ── "In Pakistan" panel ── */}
-            {activeTab === 'pk' && (
-              <div
-                id="panel-pk"
-                role="tabpanel"
-                aria-labelledby="tab-pk"
-                tabIndex={0}
-              >
-                <div className="donation-card card">
-                  <div className="donation-card-top">
-                    <div className="donation-bank-avatar">
-                      <SadaPayLogo />
-                    </div>
-                    <div className="donation-bank-info">
-                      <h3>SadaPay Account</h3>
-                      <p>Pakistan · Digital Wallet · Instant Transfer</p>
-                      <span className="verified-badge">
-                        <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
-                          <path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z" />
-                        </svg>
-                        Verified Account
-                      </span>
-                    </div>
+            <div id="sp-panel" role="tabpanel" aria-labelledby={`sp-tab-${activeTab}`}>
+              <div className="sp-account">
+                <div className="sp-account-head">
+                  <span className="sp-account-logo" aria-hidden="true">
+                    {isPk
+                      ? <img src="/images/sadapay-logo.png" alt="" width="40" height="40" />
+                      : <IconWorld size={22} stroke={1.7} />}
+                  </span>
+                  <div>
+                    <p className="sp-account-name">{isPk ? 'SadaPay' : 'Bank transfer (IBAN)'}</p>
+                    <p className="sp-account-meta">
+                      {isPk ? 'Instant transfer from any Pakistani bank or wallet' : 'Works from any country'}
+                    </p>
                   </div>
-                  <div className="donation-fields">
-                    {ACCOUNT_DETAILS_PK.map((field) => (
-                      <CopyField key={field.label} {...field} />
-                    ))}
-                  </div>
+                  <span className="sp-verified">
+                    <IconRosetteDiscountCheck size={15} stroke={2} aria-hidden="true" />
+                    Verified
+                  </span>
                 </div>
 
-                <span className="support-eyebrow" style={{ marginTop: '2rem' }}>📋 Instructions</span>
-                <h3>How to Send Money</h3>
-
-                <div className="steps-list">
-                  {HOW_TO_STEPS.map(({ text }, i) => (
-                    <div key={i} className="step-item">
-                      <div className="step-left">
-                        <div className="step-number">{i + 1}</div>
-                        {i < HOW_TO_STEPS.length - 1 && <div className="step-line" />}
-                      </div>
-                      <p className="step-text">{text}</p>
-                    </div>
-                  ))}
+                <div className="sp-fields">
+                  {isPk
+                    ? <CopyField label="Account ID" value={ACCOUNT_ID} />
+                    : <CopyField label="IBAN" value={IBAN} />}
+                  <CopyField label="Account holder" value={ACCOUNT_NAME} mono={false} />
                 </div>
               </div>
-            )}
 
-            {/* ── "International" panel ── */}
-            {activeTab === 'intl' && (
-              <div
-                id="panel-intl"
-                role="tabpanel"
-                aria-labelledby="tab-intl"
-                tabIndex={0}
-              >
-                <div className="donation-card card">
-                  <div className="donation-card-top">
-                    <div className="donation-bank-avatar donation-bank-avatar-emoji">🌍</div>
-                    <div className="donation-bank-info">
-                      <h3>International Transfer</h3>
-                      <p>Works from any country · Same account</p>
-                      <span className="verified-badge">
-                        <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
-                          <path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z" />
-                        </svg>
-                        Verified Account
-                      </span>
-                    </div>
-                  </div>
-                  <div className="donation-fields">
-                    <CopyField {...IBAN_DETAIL} />
-                  </div>
-                  <div className="intl-notes">
-                    <p>💸 Send via your own Wise account for the lowest fees.</p>
-                    <p>🏦 Or use a standard SWIFT bank wire — ask your bank to send to this IBAN.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </RevealSection>
-
-          {/* ── Trust row ── */}
-          <RevealSection as="div" className="trust-row">
-            {TRUST_ITEMS.map(({ icon, text }) => (
-              <div key={text} className="trust-row-item">
-                <span aria-hidden="true">{icon}</span>
-                <span>{text}</span>
-              </div>
-            ))}
-          </RevealSection>
-
-          {/* ── Bottom Banner ── */}
-          <RevealSection as="div" className="support-bottom-banner">
-            <div className="support-bottom-banner-icon">
-              <svg viewBox="0 0 24 24" width="36" height="36" fill="none">
-                <path d="M6 2v6l2 2-2 2v8l6-2 6 2v-8l-2-2 2-2V2H6z" stroke="var(--accent-gold)" strokeWidth="1.5" strokeLinejoin="round" fill="rgba(201,168,76,0.1)" />
-                <path d="M10 8h4M10 12h4" stroke="var(--accent-gold)" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
+              <h3 className="sp-steps-title">How to send</h3>
+              <ol className="sp-steps">
+                {steps.map((step, i) => (
+                  <li key={i}>
+                    <span className="sp-step-num" aria-hidden="true">{i + 1}</span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
-            <p>
-              Built for the Ummah, sustained by the Ummah. Every rupee is Sadaqah Jariyah — JazakAllah Khair. 🤍
-            </p>
-          </RevealSection>
+
+            <ul className="sp-trust" aria-label="Why it is safe">
+              {TRUST.map(({ Icon, text }) => (
+                <li key={text}><Icon size={16} stroke={1.9} aria-hidden="true" />{text}</li>
+              ))}
+            </ul>
+          </section>
+
+          {/* ── Why it matters ── */}
+          <div className="sp-why">
+            <figure className="sp-card sp-ayah">
+              <p className="sp-ayah-ar" lang="ar" dir="rtl">
+                مَن ذَا الَّذِي يُقْرِضُ اللَّهَ قَرْضًا حَسَنًا فَيُضَاعِفَهُ لَهُ أَضْعَافًا كَثِيرَةً
+              </p>
+              <blockquote className="sp-ayah-en">
+                &ldquo;Who will lend Allah a goodly loan so He may multiply it for him many times over?&rdquo;
+              </blockquote>
+              <figcaption className="sp-ayah-ref">
+                <Link to="/surah/Al-Baqara#verse-245">Al-Baqarah 2:245</Link>
+              </figcaption>
+            </figure>
+
+            <section className="sp-card" aria-labelledby="sp-free-title">
+              <h2 id="sp-free-title" className="sp-card-title">What your support keeps free</h2>
+              <ul className="sp-list">
+                {KEPT_FREE.map(({ Icon, text }) => (
+                  <li key={text}>
+                    <span className="sp-list-icon" aria-hidden="true"><Icon size={18} stroke={1.8} /></span>
+                    {text}
+                  </li>
+                ))}
+              </ul>
+              <p className="sp-reach">
+                People from <strong>more than 70 countries</strong> have read and listened here since March 2026.
+                Every one of them uses it free, because of people like you.
+              </p>
+            </section>
+
+            <section className="sp-card sp-founder" aria-labelledby="sp-founder-title">
+              <img
+                className="sp-founder-photo"
+                src="https://avatars.githubusercontent.com/codebyheera?s=120"
+                srcSet="https://avatars.githubusercontent.com/codebyheera?s=120 1x, https://avatars.githubusercontent.com/codebyheera?s=240 2x"
+                alt="Muhammad Subhan Naeem, founder of Al-Quran Hub"
+                width={56}
+                height={56}
+                loading="lazy"
+              />
+              <div>
+                <h2 id="sp-founder-title" className="sp-card-title">Muhammad Subhan Naeem</h2>
+                <p className="sp-founder-role">Founder, Al-Quran Hub</p>
+                <p>
+                  I started Al-Quran Hub after ads kept breaking my tilawat on YouTube. I&apos;m a
+                  student with a job, and I run this alone in my free time. Your support helps me keep it free
+                  and keep building.
+                </p>
+                <Link to="/about" className="sp-founder-link">
+                  Read the full story <IconArrowRight size={15} stroke={2} aria-hidden="true" />
+                </Link>
+              </div>
+            </section>
+          </div>
         </div>
+
+        {/* ── Ways to help without money ── */}
+        <section className="sp-help" aria-labelledby="sp-help-title">
+          <h2 id="sp-help-title">Can&apos;t donate right now?</h2>
+          <p className="text-muted sp-help-lead">That&apos;s completely fine. You can still be part of this.</p>
+          {/* Every card: icon and title on one line, a short text, and a footer
+              of the same height (the dua or a button), so the three line up. */}
+          <div className="sp-help-grid">
+            <article className="sp-card sp-help-card">
+              <div className="sp-help-head">
+                <span className="sp-help-icon" aria-hidden="true"><IconHeartHandshake size={20} stroke={1.8} /></span>
+                <h3>Make dua</h3>
+              </div>
+              <p>Remember Al-Quran Hub and everyone who reads here in your duas.</p>
+              <Link
+                to="/surah/Al-Baqara#verse-127"
+                className="sp-help-action sp-help-dua"
+                title="Our Lord, accept [this] from us. Al-Baqarah 2:127"
+              >
+                <span className="sp-help-dua-ar" lang="ar" dir="rtl">{DUA_AR}</span>
+                <span className="sp-help-dua-en">Our Lord, accept from us</span>
+              </Link>
+            </article>
+            <article className="sp-card sp-help-card">
+              <div className="sp-help-head">
+                <span className="sp-help-icon" aria-hidden="true"><IconShare size={20} stroke={1.8} /></span>
+                <h3>Share it</h3>
+              </div>
+              <p>Send it to a friend or your family group. Someone may read the Quran because of you.</p>
+              <ShareButton />
+            </article>
+            <article className="sp-card sp-help-card">
+              <div className="sp-help-head">
+                <span className="sp-help-icon" aria-hidden="true"><IconMessageCircle size={20} stroke={1.8} /></span>
+                <h3>Send feedback</h3>
+              </div>
+              <p>Found a mistake, or have an idea? Tell me what to fix or build next.</p>
+              <Link to="/contact" className="btn btn-secondary sp-help-action">
+                <IconMessageCircle size={16} stroke={2} aria-hidden="true" />
+                Contact me
+              </Link>
+            </article>
+          </div>
+        </section>
+
       </div>
     </div>
   );
