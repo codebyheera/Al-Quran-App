@@ -228,6 +228,11 @@ export const surahSeo = {
     description:
       "Read and listen to Surah Al-Hadid (The Iron) - Ch 57. 29 verses on faith, charity & divine justice. Arabic & English. Free on Al-Quran Hub.",
   },
+  71: {
+    title: "Surah Nuh (Nooh): Read Online with Urdu Translation",
+    description:
+      "Read Surah Nuh (Surah Nooh) full online with Urdu and English translation and audio. All 28 verses, including ayat 10 to 12 on istighfar. Para 29.",
+  },
   94: {
     title: "Surah Ash-Sharh (Al-Inshirah) - The Relief | Al Quran Hub",
     description:

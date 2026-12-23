@@ -521,6 +521,56 @@ export const surahContent = {
     ],
   },
 
+  "Nooh": {
+    intro: [
+      "Surah Nooh, also written as Surah Nuh, is the 71st chapter of the Quran. It has 28 verses, was revealed in Makkah, and is part of the 29th Juz. It is named after Prophet Nuh (Noah), peace be upon him, and the whole surah is about him and his people. Most of it is in his own words, as he speaks to his people and then turns to Allah.",
+      "Nuh (peace be upon him) asked his people to worship Allah, fear Him, and obey His messenger. He called them by night and by day, in public and in private. They put their fingers in their ears and covered themselves with their clothes so they would not have to listen. Still, he told them to ask Allah for forgiveness. In verses 10 to 12 he says that Allah would then send them plenty of rain and give them wealth, children, gardens, and rivers. He also asked them to look at the seven heavens, the moon, the sun, and the earth spread out beneath them.",
+      "Their leaders told them to hold on to their idols, and verse 23 gives the names of five: Wadd, Suwa, Yaghuth, Yauq, and Nasr. Verse 25 says they were drowned because of their sins and found no one to help them against Allah. In the last verse, Nuh (peace be upon him) asks Allah to forgive him, his parents, everyone who enters his house as a believer, and all believing men and women. You can read more Surahs and explore the complete [Quran online free](/) on Al-Quran Hub.",
+    ],
+    faqs: [
+      {
+        question: "What is Surah Nooh about?",
+        answer:
+          "It tells how Prophet Nuh (peace be upon him) called his people to worship Allah alone, how they refused to listen, and how they were drowned. It also includes his complaint to Allah about them and his dua for the believers.",
+      },
+      {
+        question: "How many verses are in Surah Nooh, and which Juz is it in?",
+        answer:
+          "Surah Nooh has 28 verses. It is the 71st surah of the Quran and is part of the 29th Juz.",
+      },
+      {
+        question: "Is Surah Nooh a Meccan or Medinan surah?",
+        answer:
+          "Surah Nooh is a Meccan surah. It was revealed in Makkah, when the Prophet Muhammad ﷺ was also facing people who rejected his message.",
+      },
+      {
+        question: "What does Surah Nooh say about istighfar?",
+        answer:
+          "In verses 10 to 12, Nuh (peace be upon him) tells his people to ask their Lord for forgiveness because He is always forgiving. He says Allah will send them plenty of rain, increase them in wealth and children, and give them gardens and rivers.",
+      },
+      {
+        question: "Who were Wadd, Suwa, Yaghuth, Yauq, and Nasr?",
+        answer:
+          "They were idols worshipped by the people of Nuh (peace be upon him), named in verse 23. Ibn Abbas (may Allah be pleased with him) explained in Sahih al-Bukhari that these were first the names of righteous men. After they died, people made statues to remember them, and later generations began to worship those statues.",
+      },
+      {
+        question: "How long did Prophet Nuh (peace be upon him) preach to his people?",
+        answer:
+          "Surah Nooh does not give a number. Surah Al-Ankabut, verse 14, says he stayed among his people for a thousand years less fifty, which is 950 years.",
+      },
+      {
+        question: "What is the dua at the end of Surah Nooh?",
+        answer:
+          "It is in verse 28. Nuh (peace be upon him) says: \"My Lord, forgive me and my parents and whoever enters my house a believer and the believing men and believing women.\" The verse ends with his prayer against the wrongdoers.",
+      },
+    ],
+    related: [
+      { label: "Surah Hud", slug: "Hud" },
+      { label: "Surah Al-Ankabut", slug: "Al-Ankaboot" },
+      { label: "Surah Al-Ma'arij", slug: "Al-Ma'aarij" },
+    ],
+  },
+
   "Al-Muzzammil": {
     intro: [
       "Surah Al-Muzzammil is the 73rd chapter of the Quran. It has 20 verses and was revealed in Makkah. Its name means \"The Wrapped One\" and refers to the Prophet Muhammad ﷺ, who was wrapped in his garment. It is one of the earliest surahs revealed, from the first years of the Prophet's ﷺ mission, and it is part of the 29th Juz.",
