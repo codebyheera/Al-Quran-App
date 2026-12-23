@@ -28,7 +28,7 @@ export function stripLinks(text) {
   return String(text || "").replace(LINK_PATTERN, "$1");
 }
 
-function renderWithLinks(text) {
+export function renderWithLinks(text) {
   const nodes = [];
   let lastIndex = 0;
   let match;

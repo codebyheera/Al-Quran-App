@@ -203,3 +203,4 @@ Allow: /llms.txt
 
 # Sitemap
 Sitemap: https://alquranhub.org/sitemap.xml
+Sitemap: https://alquranhub.org/sitemap-ayahs.xml

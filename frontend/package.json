@@ -6,7 +6,8 @@
   "scripts": {
     "start": "vite",
     "dev": "vite",
-    "build": "node scripts/generate-sitemap.js && vite build && node scripts/prerender.js",
+    "build:ayahs": "node scripts/build-ayah-pages.js",
+    "build": "node scripts/generate-sitemap.js && node scripts/build-ayah-pages.js && vite build && node scripts/prerender.js",
     "preview": "vite preview",
     "test:search": "node scripts/test-search.js"
   },

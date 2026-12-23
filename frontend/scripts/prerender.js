@@ -23,6 +23,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import { getSurahSeo } from '../src/data/surahSeo.js';
 import { getJuzSeo } from '../src/data/juzSeo.js';
+import { AYAH_PAGES, ayahDataPath, ayahPath, ayahTitle } from '../src/data/ayahIndex.js';
 import { getJuzContent } from '../src/data/juz-content.js';
 import { pageSeo } from '../src/data/pageSeo.js';
 import { buildTasbihSchema } from '../src/data/tasbihFaqs.js';
@@ -431,6 +432,17 @@ async function run() {
     });
   }
 
+  // Single ayah pages (/surah/<slug>/<ayah>), from the files that
+  // scripts/build-ayah-pages.js wrote. Meta here, full snapshots further down.
+  const ayahPages = Object.entries(AYAH_PAGES).flatMap(([surah, { ayahs }]) => ayahs.map(({ number }) => ({
+    route: ayahPath(Number(surah), number),
+    data: JSON.parse(fs.readFileSync(path.join(distPath, ayahDataPath(surah, number)), 'utf-8')),
+  })));
+  console.log(`Prerendering ${ayahPages.length} ayah pages (meta)...`);
+  for (const { route, data } of ayahPages) {
+    writeRoute(template, route, { title: ayahTitle(data), description: data.description });
+  }
+
   // Quran Verses by Topic: hub + one page per topic. Meta here; the full
   // snapshots (every verse in the HTML) are rendered further down.
   console.log(`Prerendering /quran-verses + ${QURAN_TOPICS.length} topic pages (meta)...`);
@@ -804,6 +816,26 @@ async function run() {
         if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
         if (!hasArabic(html)) return 'no Arabic text';
         return cards === data.entries.length ? null : `${cards}/${data.entries.length} verses`;
+      },
+    });
+  }
+
+  console.log(`Prerendering ${ayahPages.length} ayah snapshots...`);
+  for (const { route, data } of ayahPages) {
+    await writeSnapshot({
+      route,
+      pattern: '/surah/:id/:ayah',
+      globalName: '__PRELOADED_AYAH__',
+      scriptId: 'preloaded-ayah',
+      data,
+      withHelmet: true,
+      check: (html) => {
+        if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
+        if (!html.includes(data.arabic) || !html.includes(data.urduTranslation)) return 'no verse text';
+        const words = (html.match(/class="ay-word"/g) || []).length;
+        if (words !== data.words.length) return `${words}/${data.words.length} words`;
+        const faqs = (html.match(/class="surah-faq__question"/g) || []).length;
+        return faqs === data.faqs.length ? null : `${faqs}/${data.faqs.length} FAQs`;
       },
     });
   }

@@ -157,3 +157,28 @@
   color: var(--accent-gold);
   text-decoration-color: currentColor;
 }
+
+/* Links to the single ayah pages (see data/ayahIndex.js) */
+.sv-ayahs { margin-top: 2.5rem; }
+.sv-ayahs h2 { margin: 0; font-size: clamp(1.25rem, 2.5vw, 1.5rem); font-family: var(--font-ui); }
+.sv-ayahs p { margin: 0.4rem 0 1rem; color: var(--text-secondary); }
+.sv-ayahs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.sv-ayahs a {
+  display: block;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.sv-ayahs a:hover { border-color: var(--accent-gold); background: var(--bg-card-hover); }

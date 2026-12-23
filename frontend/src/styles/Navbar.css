@@ -100,6 +100,15 @@
   }
 }
 
+/* Small laptops and tablets on their side: at 1024px the row was 26px wider
+   than the screen, which made every page scroll sideways. */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .navbar-inner { padding-inline: 1rem; gap: 0.5rem; }
+  .navbar-links { gap: 0; }
+  .navbar-link { padding-inline: 0.5rem; font-size: 0.86rem; }
+  .navbar-actions { gap: 0.15rem; }
+}
+
 .navbar-link:hover,
 .navbar-link.active {
   color: var(--accent-gold);

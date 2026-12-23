@@ -100,6 +100,11 @@
       "permanent": true
     },
     {
+      "source": "/surah/:name(1|Al-Fatihah|Al-Fatiha)/:ayah([1-7])",
+      "destination": "/surah/Al-Faatiha/:ayah",
+      "permanent": true
+    },
+    {
       "source": "/surah/Al-Baqarah",
       "destination": "/surah/Al-Baqara",
       "permanent": true
@@ -181,7 +186,7 @@
       "destination": "/blog/:slug/index.html"
     },
     {
-      "source": "/surah/:path*",
+      "source": "/surah/:name",
       "destination": "/app-shell.html"
     },
     {

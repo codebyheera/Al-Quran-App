@@ -60,6 +60,7 @@ function lazyWithPreload(factory) {
 // ── Lazy load all other pages ─────────────────────────────────────────────────
 const SurahList         = lazyWithPreload(() => import('./pages/SurahList'));
 const SurahView         = lazyWithPreload(() => import('./pages/SurahView'));
+const AyahPage          = lazyWithPreload(() => import('./pages/AyahPage'));
 const JuzList           = lazyWithPreload(() => import('./pages/JuzList'));
 const JuzView           = lazyWithPreload(() => import('./pages/JuzView'));
 const BookmarksPage     = lazyWithPreload(() => import('./pages/BookmarksPage'));
@@ -87,6 +88,7 @@ const NotFound          = lazyWithPreload(() => import('./pages/NotFound'));
 export const ROUTES = [
   { path: '/surah',                src: 'src/pages/SurahList.jsx',         Page: SurahList },
   { path: '/surah/:id',            src: 'src/pages/SurahView.jsx',         Page: SurahView },
+  { path: '/surah/:id/:ayah',      src: 'src/pages/AyahPage.jsx',          Page: AyahPage },
   { path: '/juz',                  src: 'src/pages/JuzList.jsx',           Page: JuzList },
   { path: '/juz/:id',              src: 'src/pages/JuzView.jsx',           Page: JuzView },
   { path: '/bookmarks',            src: 'src/pages/BookmarksPage.jsx',     Page: BookmarksPage },

@@ -23,6 +23,7 @@ import { getSurahSeo } from "../data/surahSeo";
 import SurahIntro, { stripLinks } from "../components/SurahIntro";
 import SurahSchema from "../components/seo/SurahSchema";
 import { getSurahContent } from "../data/surah-content";
+import { AYAH_PAGES, ayahPath } from "../data/ayahIndex";
 import { getRevelationOrder } from "../data/surahRevelationOrder";
 import { useReadingTimer } from "../hooks/useReadingTimer";
 import { useReadingProgress } from "../hooks/useReadingProgress";
@@ -660,6 +661,21 @@ function SurahReader() {
           onBookmark={handleBookmark}
           onClose={() => setActiveMenu(null)}
         />
+
+        {/* ── Links to the single ayah pages, for Surahs that have them ── */}
+        {AYAH_PAGES[surahNum] && (
+          <section className="sv-ayahs" aria-labelledby="sv-ayahs-title">
+            <h2 id="sv-ayahs-title">{AYAH_PAGES[surahNum].commonName} Ayat by Ayat</h2>
+            <p>Open an ayat to read its word by word meaning and explanation.</p>
+            <ul>
+              {AYAH_PAGES[surahNum].ayahs.map((a) => (
+                <li key={a.number}>
+                  <Link to={ayahPath(surahNum, a.number)}>Ayat {a.number}: {a.name}</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* ── Prev / Next navigation ──────────────────────── */}
         {faqItems.length > 0 && (
