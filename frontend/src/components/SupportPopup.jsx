@@ -92,7 +92,8 @@ export default function SupportPopup() {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
       document.body.style.paddingRight = '';
-      previouslyFocusedRef.current?.focus?.();
+      // preventScroll: the last button used may be far up the page by now
+      previouslyFocusedRef.current?.focus?.({ preventScroll: true });
     };
   }, [isOpen]);
 
