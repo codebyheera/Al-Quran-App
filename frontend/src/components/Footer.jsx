@@ -83,7 +83,7 @@ export default function Footer({
           <p className="footer-tagline">{tagline}</p>
           <p className="footer-verse">
             ❝ {quoteText} ❞
-            <span className="footer-verse-ref"> — {quoteRef}</span>
+            <span className="footer-verse-ref"> {quoteRef}</span>
           </p>
           {socialLinks.length > 0 && (
             <div className="footer-socials">

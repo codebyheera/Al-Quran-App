@@ -1,20 +1,24 @@
 /**
  * lib/popupQueue.js — Shows the site's popups one at a time, never on arrival.
  *
- * Nothing appears during the visitor's first FIRST_DELAY_MS on the site. After
- * that, the highest-priority popup that wants to show gets a turn; once it is
- * closed the next one waits GAP_MS. Timing is kept in sessionStorage so page
- * navigations and reloads don't restart the clock.
+ * The support popup runs on its own clock: 1 minute in, then again 10 minutes
+ * after each time it is closed. Everything else waits FIRST_DELAY_MS from arrival, or GAP_MS after the last popup was closed. When
+ * more than one is ready, the highest priority goes first. Timing is kept in
+ * sessionStorage so page navigations and reloads don't restart the clock.
  *
- * A popup may ask for an earlier first slot with { afterMs } (e.g. the daily
- * dua at 20s). That only applies while no popup has shown yet this session;
- * after that it waits the normal GAP_MS like everyone else.
+ * A popup asks for an earlier first slot with { afterMs } (the daily dua at 20s).
+ * That only applies while no popup has shown yet this session; after that it
+ * waits the normal GAP_MS like everyone else.
+ *
+ * With { afterMs, everyMs } (support) it ignores the shared delays and comes back
+ * everyMs after it was closed. A banner left open doesn't hold it up: the banner
+ * steps aside and returns later.
  */
 
 import { useEffect, useState } from 'react';
 
-const FIRST_DELAY_MS = 3 * 60 * 1000;
-const GAP_MS = 3 * 60 * 1000;
+const FIRST_DELAY_MS = 5 * 60 * 1000;
+const GAP_MS = 5 * 60 * 1000;
 const TICK_MS = 2000;
 const NEXT_AT_KEY = 'popupQueueNextAt';
 const START_KEY = 'popupQueueStart';     // session start (ms)
@@ -22,14 +26,15 @@ const SHOWN_KEY = 'popupQueueAnyShown';  // '1' once any popup has shown this se
 
 // Lower number = asked first.
 export const POPUP_PRIORITY = {
-  language: 1,
+  support: 1,
   notifications: 2,
   durood: 3,
-  support: 4,
-  dua: 5,
+  dua: 4,
 };
 
-const waiting = new Map(); // id -> { setVisible, afterMs }
+const CLOSED_KEY = 'popupQueueClosed:';   // + id: last time a repeating popup was up
+
+const waiting = new Map(); // id -> { setVisible, afterMs, everyMs }
 let activeId = null;
 let timer = null;
 
@@ -60,23 +65,33 @@ function sessionStart() {
   return now;
 }
 
-function isReady({ afterMs }, now) {
+function isReady(id, { afterMs, everyMs }, now) {
+  if (everyMs) {
+    const closedAt = Number(ssGet(CLOSED_KEY + id));
+    return now >= (closedAt ? closedAt + everyMs : sessionStart() + afterMs);
+  }
   if (now >= readNextAt()) return true;
   // Early slot: only before anything else has shown this session
   return afterMs != null && ssGet(SHOWN_KEY) !== '1' && now >= sessionStart() + afterMs;
 }
 
 function tryShowNext() {
-  if (activeId || waiting.size === 0) return;
+  if (waiting.size === 0) return;
   // Only offer a turn while the visitor is actually looking at the page.
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
 
   const now = Date.now();
   const [id] = [...waiting.keys()]
-    .filter((key) => isReady(waiting.get(key), now))
+    .filter((key) => key !== activeId && isReady(key, waiting.get(key), now))
     .sort((a, b) => (POPUP_PRIORITY[a] ?? 99) - (POPUP_PRIORITY[b] ?? 99));
   if (!id) return;
+  if (activeId) {
+    // Only a repeating popup may take the place of one that is showing
+    if (!waiting.get(id).everyMs) return;
+    waiting.get(activeId)?.setVisible(false);
+  }
   activeId = id;
+  if (waiting.get(id).everyMs) ssSet(CLOSED_KEY + id, String(now)); // in case of a reload while open
   ssSet(SHOWN_KEY, '1');
   waiting.get(id).setVisible(true);
 }
@@ -92,33 +107,36 @@ function release(id) {
   if (activeId !== id) return;
   activeId = null;
   writeNextAt(Date.now() + GAP_MS);
+  if (ssGet(CLOSED_KEY + id)) ssSet(CLOSED_KEY + id, String(Date.now()));
 }
 
 /**
- * usePopupTurn(id, wanted, { afterMs }) → [visible, done]
+ * usePopupTurn(id, wanted, { afterMs, everyMs }) → [visible, done]
  * `wanted`: whether this popup still has a reason to show.
  * `afterMs` (optional): earliest time after session start to show, instead
  * of the default FIRST_DELAY_MS.
+ * `everyMs` (optional, needs afterMs): show again this long after `done()`.
  * Call `done()` when the visitor closes or acts on it.
  */
-export function usePopupTurn(id, wanted, { afterMs } = {}) {
+export function usePopupTurn(id, wanted, { afterMs, everyMs } = {}) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (!wanted) return;
-    waiting.set(id, { setVisible, afterMs });
+    waiting.set(id, { setVisible, afterMs, everyMs });
     ensureTimer();
     tryShowNext();
     return () => {
       waiting.delete(id);
       // Unmounted (or no longer wanted) while showing — free the slot.
       if (activeId === id) release(id);
+      setVisible(false);
     };
-  }, [id, wanted, afterMs]);
+  }, [id, wanted, afterMs, everyMs]);
 
   function done() {
     setVisible(false);
-    waiting.delete(id);
+    if (!everyMs) waiting.delete(id);
     release(id);
   }
 

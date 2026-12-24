@@ -8,31 +8,22 @@
   position: relative;
 }
 
-.qibla-compass-svg {
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.25));
-}
-
 .qibla-ring-outer {
   fill: var(--bg-card);
-  stroke: rgba(201, 168, 76, 0.3);
+  stroke: var(--border-hover);
   stroke-width: 2;
 }
 
 .qibla-ring-face {
   fill: var(--bg-primary);
-  stroke: rgba(201, 168, 76, 0.1);
+  stroke: var(--border);
   stroke-width: 1;
 }
 
 .qibla-tick {
-  stroke: rgba(201, 168, 76, 0.4);
+  stroke: var(--border-hover);
   stroke-width: 1.5;
   stroke-linecap: round;
-}
-
-.qibla-tick-major {
-  stroke: var(--accent-gold);
-  stroke-width: 2;
 }
 
 .qibla-cardinal {
@@ -49,11 +40,10 @@
 
 .qibla-needle-north {
   fill: var(--accent-gold);
-  filter: drop-shadow(0 2px 8px rgba(201, 168, 76, 0.5));
 }
 
 .qibla-needle-south {
-  fill: #2a3a5a;
+  fill: var(--text-muted);
 }
 
 .qibla-pivot {
@@ -64,7 +54,6 @@
 
 .qibla-kaaba-icon {
   font-size: 1.2rem;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
 }
 
 .qibla-degree-label {

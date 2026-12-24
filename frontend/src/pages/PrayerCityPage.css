@@ -1,612 +1,710 @@
-/* PrayerCityPage.css */
+/* PrayerCityPage.css: /prayer-times/:city
+   Colors come only from the theme tokens in styles/global.css, so the page
+   follows every theme. Headings and buttons use the global styles. */
 
 .pt-city {
-  padding-bottom: 4rem;
+  /* One gap between sections and one under headings, on both prayer pages */
+  --section-gap: 2.5rem;
+  --heading-gap: 1rem;
+  padding: 1.5rem 0 var(--section-gap);
 }
-
-/* ── Breadcrumb wrapper ───────────────────────────────────────── */
-.pt-city-breadcrumb-wrap {
-  padding-top: 1.5rem;
-  padding-bottom: 0.5rem;
-}
-
-/* ── Hero ─────────────────────────────────────────────────────── */
-.pt-city-hero {
-  background-color: var(--bg-card);
-  border-bottom: 1px solid rgba(201, 168, 76, 0.15);
-  padding: 3rem 0;
-  margin-bottom: 2rem;
-  position: relative;
-  overflow: hidden;
-}
-
-.pt-city-hero::before {
-  content: '';
-  position: absolute;
-  top: 0; right: 0; left: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
-  opacity: 0.5;
-}
-
-.pt-city-hero__inner {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
-
-@media (min-width: 768px) {
-  .pt-city-hero__inner {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+@media (min-width: 800px) {
+  .pt-city {
+    --section-gap: 3.5rem;
+    --heading-gap: 1.25rem;
   }
 }
 
-.pt-city-hero__country {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--accent-gold);
-  margin-bottom: 0.5rem;
+.pt-city-header {
+  position: relative; /* the city menu spans it */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.pt-city-header h1 {
+  margin: 0 0 0.35rem;
+  line-height: 1.25;
+}
+.pt-city-date {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  min-height: 1.6em;
+  margin: 0;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 
-.pt-city-hero__title {
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  font-weight: 800;
-  line-height: 1.15;
-  margin-bottom: 0.75rem;
+/* ── City menu: one wide panel under the heading ──────────────── */
+.pt-city-menu__panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  padding: 0.75rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-md);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+}
+.pt-city-menu__panel.is-open {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+.pt-city-menu__panel ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pt-city-menu__panel a {
+  display: block;
+  padding: 0.65rem 0.75rem;
+  line-height: 1.45;
   color: var(--text-primary);
 }
-
-.pt-city-hero__dates {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  margin-bottom: 1rem;
+.pt-city-menu__panel strong {
+  display: block;
+  font-weight: 600;
+  transition: color 0.15s ease;
 }
-
-.pt-city-hero__hijri-sep {
-  color: var(--accent-gold);
-  margin-right: 0.6rem;
-  font-weight: 700;
-}
-
-.pt-city-hero__method {
+.pt-city-menu__panel a span {
   font-size: 0.85rem;
-  color: var(--text-muted);
-  background: rgba(201, 168, 76, 0.05);
-  display: inline-block;
-  padding: 0.4rem 0.8rem;
-  border-radius: 6px;
-  border: 1px solid rgba(201, 168, 76, 0.1);
-}
-
-/* ── Hero Countdown Box ───────────────────────────────────────── */
-.pt-city-hero__cd-box {
-  background: var(--bg-primary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem 2rem;
-  text-align: center;
-  min-width: 260px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-}
-
-.pt-city-hero__cd-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  margin-bottom: 0.2rem;
-}
-
-.pt-city-hero__cd-name {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--accent-gold);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.pt-city-hero__cd-time {
-  font-size: 0.9rem;
   color: var(--text-secondary);
-  margin-bottom: 1rem;
-}
-
-.pt-city-hero__cd-digits {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.pt-city-hero__cd-unit {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.pt-city-hero__cd-num {
-  font-size: 1.8rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-
-.pt-city-hero__cd-cap {
-  font-size: 0.6rem;
-  font-weight: 700;
+.pt-city-menu__panel a:hover strong,
+.pt-city-menu__panel a[aria-current] strong {
   color: var(--accent-gold);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
 }
-
-.pt-city-hero__cd-sep {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  opacity: 0.5;
-  padding-bottom: 0.2em;
+.pt-city-menu__panel a:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
 }
-
-/* ── Prayers Grid ─────────────────────────────────────────────── */
-.pt-city-prayers__grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
+@media (min-width: 800px) {
+  .pt-city-menu__panel {
+    padding: 1rem 1.25rem;
+  }
+  .pt-city-menu__panel ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 0.5rem;
+  }
 }
-
-@media (min-width: 640px) {
-  .pt-city-prayers__grid {
-    grid-template-columns: repeat(3, 1fr);
+@media (prefers-reduced-motion: reduce) {
+  .pt-city-menu__panel {
+    transition: none;
   }
 }
 
-@media (min-width: 900px) {
-  .pt-city-prayers__grid {
-    grid-template-columns: repeat(6, 1fr);
-  }
+/* ── Shared ───────────────────────────────────────────────────── */
+.pt-city-section {
+  margin-top: var(--section-gap);
 }
-
-.pt-city-prayer-card {
+.pt-city-section > h2 {
+  margin: 0 0 var(--heading-gap);
+  line-height: 1.3;
+}
+/* Same as the global h2, like the other headings here */
+.pt-city .pt-faq__title {
+  margin: 0 0 var(--heading-gap);
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-weight: 600;
+}
+.pt-city .pt-faq__header {
+  margin-bottom: 0;
+}
+.pt-city-panel {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-  transition: var(--transition);
 }
-
-.pt-city-prayer-card.is-sunrise {
-  opacity: 0.8;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.pt-city-prayer-card.is-next {
-  border-color: var(--accent-gold);
-  background: rgba(201, 168, 76, 0.08);
-  box-shadow: 0 0 0 1px rgba(201, 168, 76, 0.2), var(--shadow-gold);
-  transform: translateY(-4px);
-}
-
-.pt-city-prayer-card__icon {
-  font-size: 1.75rem;
-  margin-bottom: 0.5rem;
-}
-
-.pt-city-prayer-card__label {
-  font-size: 0.95rem;
-  font-weight: 700;
+.pt-city-text {
+  line-height: 1.8;
   color: var(--text-secondary);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  margin-bottom: 0.5rem;
 }
-
-.pt-city-prayer-card.is-next .pt-city-prayer-card__label {
-  color: var(--accent-gold);
+.pt-city-text p,
+p.pt-city-text {
+  max-width: 70ch;
+  margin: 0 0 1.1rem;
 }
-
-.pt-city-prayer-card__arabic {
-  font-size: 1.1rem;
-  color: var(--text-muted);
-  font-weight: normal;
-}
-
-.pt-city-prayer-card__time {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-
-.pt-city-prayer-card__cd {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--accent-gold);
-  margin-top: 0.4rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.pt-city-prayer-card__next-badge {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--accent-gold);
-  color: var(--bg-primary);
-  font-size: 0.65rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 0.15rem 0.6rem;
-  border-bottom-left-radius: 4px;
-  border-bottom-right-radius: 4px;
-}
-
-.pt-city-prayers__loading,
-.pt-city-prayers__error {
-  text-align: center;
-  padding: 2rem;
-  color: var(--text-muted);
-}
-
-/* ── Qibla Section ────────────────────────────────────────────── */
-.pt-city-qibla__inner {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 2.5rem;
-  align-items: center;
-}
-
-@media (min-width: 768px) {
-  .pt-city-qibla__inner {
-    grid-template-columns: 1fr auto;
-    padding: 3rem;
-  }
-}
-
-.pt-city-qibla__text h2 {
-  margin-bottom: 1rem;
-}
-.pt-city-qibla__text p {
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-/* ── Monthly Timetable ────────────────────────────────────────── */
-.pt-city-calendar {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-.pt-city-calendar__header {
-  padding: 1.5rem 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  border-bottom: 1px solid rgba(201, 168, 76, 0.1);
-}
-
-@media (min-width: 640px) {
-  .pt-city-calendar__header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-.pt-city-calendar__header h2 {
-  font-size: 1.25rem;
-  margin: 0;
-}
-
-.pt-city-calendar__actions {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.btn.pt-city-cal-toggle {
-  font-size: 0.85rem;
-  padding: 0.5rem 1rem;
-}
-
-.btn.pt-city-cal-print {
-  font-size: 0.85rem;
-  padding: 0.5rem 1rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-}
-.btn.pt-city-cal-print:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.pt-city-calendar__body {
-  padding: 0;
-}
-
-.pt-city-calendar__loading,
-.pt-city-calendar__error {
-  padding: 3rem;
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.pt-city-calendar__table-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.pt-city-cal__table {
-  width: 100%;
-  min-width: 600px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.pt-city-cal__table th,
-.pt-city-cal__table td {
-  padding: 0.85rem 1.25rem;
-  border-bottom: 1px solid rgba(201, 168, 76, 0.1);
+.pt-city-small {
+  max-width: 80ch;
+  margin: 1rem 0 0;
   font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+.pt-city .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.pt-city-cal__table th {
-  background: rgba(0, 0, 0, 0.15);
-  color: var(--text-secondary);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.8rem;
-}
-
-.pt-city-cal__table td {
-  color: var(--text-primary);
-}
-
-.pt-city-cal__day {
-  font-weight: 700;
-  color: var(--accent-gold) !important;
-}
-
-.pt-city-calendar__note {
-  padding: 1.25rem 2rem;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  text-align: center;
-  margin: 0;
-  background: rgba(0, 0, 0, 0.1);
-}
-
-/* ── Nearby Cities ────────────────────────────────────────────── */
-.pt-city-nearby__sub {
-  color: var(--text-secondary);
-  margin-bottom: 1.5rem;
-}
-
-.pt-city-nearby__grid {
+/* ── Hero: same card and gold countdown as the prayer times hub ── */
+.pt-city-hero {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1rem;
+  gap: 1.5rem;
+  padding: 1.5rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
 }
-
-.pt-city-nearby__card {
+.pt-city-hero p {
+  margin: 0;
+}
+.pt-city-hero__label {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.pt-city-hero p.pt-city-hero__count {
+  color: var(--accent-gold);
+  font-size: clamp(2.6rem, 12vw, 4rem);
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.pt-city-hero__bar {
+  height: 8px;
+  margin: 0.75rem 0 0.6rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-gold) 20%, var(--bg-card));
+}
+.pt-city-hero__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent-gold);
+}
+.pt-city-hero__ends {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  text-decoration: none;
-  padding: 1.25rem;
+  gap: 1rem;
+  font-size: 0.92rem;
+}
+.pt-city-hero__side {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.pt-city-hero__side dt {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.pt-city-hero__side dd {
+  margin: 0.1rem 0 0;
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 800px) {
+  .pt-city-hero {
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 3rem;
+    align-items: center;
+    padding: 2rem 2.25rem;
+  }
+  .pt-city-hero__side {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 0 0 0 2.25rem;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+  .pt-city-hero__side dd {
+    font-size: 1.35rem;
+  }
 }
 
-.pt-city-nearby__name {
-  font-weight: 700;
+/* ── Today's six times: rows on phones, cards from tablet up ──── */
+.pt-city-day {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.pt-city-day li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  column-gap: 0.9rem;
+  padding: 0.85rem 1.1rem;
   color: var(--text-primary);
 }
-
-.pt-city-nearby__arabic {
-  color: var(--accent-gold);
-  opacity: 0.7;
+.pt-city-day li + li {
+  border-top: 1px solid var(--border);
 }
-
-.pt-city-nearby__cta {
-  font-size: 0.8rem;
+.pt-city-day svg {
   color: var(--accent-gold);
+}
+.pt-city-day__name {
   font-weight: 600;
-  opacity: 1;
-  transform: translateX(0);
-  transition: transform 0.2s ease;
 }
-
-.pt-city-nearby__card:hover .pt-city-nearby__cta {
-  transform: translateX(4px);
-}
-
-/* ── Quran CTA ────────────────────────────────────────────────── */
-.pt-city-quran-cta {
-  display: flex;
-  gap: 2rem;
-  align-items: center;
-  padding: 2.5rem 2rem;
-  background: linear-gradient(135deg, var(--bg-card) 0%, rgba(22, 33, 62, 0.9) 100%);
-  border: 1px solid rgba(201, 168, 76, 0.15);
-  position: relative;
-  overflow: hidden;
-}
-
-.pt-city-quran-cta::before {
-  content: '';
-  position: absolute;
-  top: -40%;
-  right: -10%;
-  width: 300px;
-  height: 300px;
-  background: radial-gradient(circle, rgba(201, 168, 76, 0.08) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-.pt-city-quran-cta__icon {
-  font-size: 3.5rem;
-  line-height: 1;
-  flex-shrink: 0;
-  width: 72px;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(201, 168, 76, 0.1);
-  border: 1px solid rgba(201, 168, 76, 0.2);
-  border-radius: 16px;
-}
-
-.pt-city-quran-cta h2 {
-  margin: 0 0 0.5rem;
-  font-size: clamp(1.1rem, 3vw, 1.4rem);
-}
-
-.pt-city-quran-cta p {
+.pt-city-day__tag {
+  margin-left: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--text-secondary);
-  margin-bottom: 1.5rem;
-  max-width: 600px;
-  line-height: 1.6;
-  font-size: 0.9rem;
+}
+.pt-city-day__time {
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pt-city-day__note {
+  grid-column: 2 / 4;
+  text-align: right;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.pt-city-day .is-past .pt-city-day__name,
+.pt-city-day .is-past .pt-city-day__time {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.pt-city-day .is-past svg {
+  color: var(--text-muted);
 }
 
-.pt-city-quran-cta__btns {
+@media (min-width: 800px) {
+  .pt-city-day {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.75rem;
+    overflow: visible;
+    background: none;
+    border: 0;
+  }
+  .pt-city-day li,
+  .pt-city-day li + li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .pt-city-day li.is-next {
+    border-color: var(--accent-gold);
+  }
+  .pt-city-day__name {
+    margin-top: 0.7rem;
+  }
+  .pt-city-day__time {
+    font-size: 1.35rem;
+    line-height: 1.4;
+  }
+}
+
+/* ── Timetable ────────────────────────────────────────────────── */
+.pt-city-controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+/* Plain text tabs, the open one underlined */
+.pt-city-tabs {
+  display: flex;
+  gap: 1.25rem;
+  margin-right: 0.75rem;
+}
+.pt-city-tabs button {
+  padding: 0.45rem 0;
+  font: inherit;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.pt-city-tabs button:hover {
+  color: var(--text-primary);
+}
+.pt-city-tabs button[aria-selected='true'] {
+  font-weight: 600;
+  color: var(--text-primary);
+  border-bottom-color: var(--accent-gold);
+}
+.pt-city-tabs button:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+@media (min-width: 800px) {
+  .pt-city-print {
+    margin-left: auto;
+  }
+}
+.pt-city-print-title {
+  display: none;
+}
+.pt-city-timetable .pt-city-panel {
+  overflow: hidden; /* the header row follows the rounded corners */
 }
 
+.pt-city-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.pt-city-table th,
+.pt-city-table td {
+  padding: 1.05rem 0.5rem;
+  text-align: left;
+  font-size: 1rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.pt-city-table th:first-child {
+  padding-left: 1.5rem;
+}
+.pt-city-table thead th {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+}
+.pt-city-table tbody tr + tr {
+  border-top: 1px solid var(--border);
+}
+.pt-city-table tbody th {
+  font-weight: 600;
+}
+.pt-city-table tbody th span {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.pt-city-table small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.pt-city-table .is-today > * {
+  font-weight: 700;
+}
+.pt-city-table .is-today > th {
+  color: var(--accent-gold);
+}
+
+/* All columns fit a phone without sideways scrolling */
+@media (max-width: 700px) {
+  .pt-city-table small {
+    display: none;
+  }
+}
 @media (max-width: 560px) {
-  .pt-city-quran-cta {
-    flex-direction: column;
-    align-items: center;
-    padding: 1.75rem 1.25rem;
-    gap: 1.25rem;
+  .pt-city-table th,
+  .pt-city-table td {
+    padding: 0.85rem 0;
     text-align: center;
+    font-size: 0.85rem;
   }
-
-  .pt-city-quran-cta__icon {
-    font-size: 2.5rem;
-    width: 60px;
-    height: 60px;
-    background: none;
-    border: none;
+  .pt-city-table th:first-child {
+    padding-left: 0;
   }
-
-  .pt-city-quran-cta__btns {
-    flex-direction: column;
-    width: 100%;
+  .pt-city-table thead th {
+    padding: 0.75rem 0;
+    font-size: 0.7rem;
   }
-
-  .pt-city-quran-cta__btns .btn {
-    width: 100%;
-    text-align: center;
-    justify-content: center;
+  .pt-city-table tbody th span {
+    font-size: 0.68rem;
+  }
+  .pt-city-table:not(.is-ramadan) thead th:first-child {
+    width: 20%;
+  }
+  .pt-city-table.is-ramadan thead th:first-child {
+    width: 11%;
+  }
+  .pt-city-table.is-ramadan thead th:nth-child(2),
+  .pt-city-table.is-ramadan thead th:last-child {
+    width: 26%;
+  }
+}
+@media (max-width: 370px) {
+  .pt-city-table th,
+  .pt-city-table td {
+    font-size: 0.76rem;
+  }
+  .pt-city-table thead th {
+    font-size: 0.6rem;
+  }
+  .pt-city-table tbody th span {
+    font-size: 0.6rem;
   }
 }
 
-/* ── Print Styles (Gap 6) ─────────────────────────────────────── */
+/* ── Start, end, rakats ───────────────────────────────────────── */
+.pt-city-guide {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pt-city-guide li {
+  padding: 1.35rem;
+}
+.pt-city-guide h3 {
+  margin: 0 0 0.75rem;
+}
+.pt-city-guide dl {
+  margin: 0;
+}
+.pt-city-guide dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  line-height: 1.9;
+}
+.pt-city-guide dt {
+  color: var(--text-secondary);
+}
+.pt-city-guide dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.pt-city-guide p {
+  margin: 0.9rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.pt-city-guide p strong {
+  display: block;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+@media (min-width: 640px) {
+  .pt-city-guide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .pt-city-guide {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ── Year ─────────────────────────────────────────────────────── */
+.pt-city-chart {
+  padding: 1.25rem 1.1rem 1rem;
+}
+.pt-city-facts {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 1.5rem 1.1rem;
+  border-top: 1px solid var(--border);
+}
+.pt-city-facts dt {
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+.pt-city-facts dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+.pt-city-facts dd span {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+@media (min-width: 560px) {
+  .pt-city-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .pt-city-year {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .pt-city-chart {
+    padding: 2rem;
+  }
+  .pt-city-facts {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 1.75rem;
+    padding: 2rem;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+}
+.pt-city-about {
+  margin-top: 1.5rem;
+}
+.pt-city-about p:last-child {
+  margin-bottom: 0;
+}
+@media (min-width: 900px) {
+  .pt-city-about {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+  }
+  .pt-city-about p {
+    margin-bottom: 0;
+  }
+}
+
+/* ── Qibla ────────────────────────────────────────────────────── */
+.pt-city-qibla {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 1.5rem 1.25rem;
+}
+/* The degree is in the text beside it */
+.pt-city-qibla .qibla-degree-label {
+  display: none;
+}
+.pt-city-text p.pt-city-qibla__degree {
+  margin-bottom: 0.4rem;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+.pt-city-qibla .pt-city-text p:last-child {
+  margin-bottom: 0;
+}
+@media (min-width: 760px) {
+  .pt-city-qibla {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2.5rem;
+    padding: 1.75rem 2rem;
+  }
+}
+
+/* ── Other cities ─────────────────────────────────────────────── */
+.pt-city-others {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pt-city-others a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0.95rem 1.1rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.pt-city-others a:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+}
+.pt-city-others a:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+.pt-city-others__name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.pt-city-others strong {
+  margin-top: 0.35rem;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1000px) {
+  .pt-city-others {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ── Print: only the open timetable, on one page ──────────────── */
 @media print {
-  .no-print {
+  body * {
+    visibility: hidden;
+  }
+  .pt-city-timetable,
+  .pt-city-timetable * {
+    visibility: visible;
+    color: #000 !important;
+  }
+  .no-print,
+  .navbar,
+  .footer {
     display: none !important;
   }
-  
-  body {
-    background: white !important;
-    color: black !important;
+  body,
+  .pt-city-panel {
+    background: #fff !important;
   }
-
-  /* Reset layout constraints for print */
-  .container {
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
-  .pt-city-hero {
-    background: none;
-    border: none;
-    padding: 1rem 0;
-    margin-bottom: 1rem;
-    page-break-after: avoid;
-  }
-
-  .pt-city-hero__title {
-    color: black !important;
-  }
-  
-  .pt-city-hero__dates,
-  .pt-city-hero__method {
-    color: #333 !important;
-  }
-  .pt-city-hero__method {
-    border: none;
+  .pt-city,
+  .pt-city-section {
+    margin: 0;
     padding: 0;
   }
-
-  .pt-city-calendar {
-    border: none !important;
-    box-shadow: none !important;
+  .pt-city-timetable .pt-city-print-title {
+    display: block;
+    margin: 0 0 8pt;
+    font-size: 15pt;
   }
-
-  .pt-city-calendar__header {
+  .pt-city-panel {
     border: none;
-    padding: 0 0 1rem 0;
   }
-
-  .pt-city-calendar__header h2 {
-    font-size: 1.5rem;
-    color: black;
-  }
-
-  .pt-city-cal__table {
-    border-collapse: collapse;
-    width: 100%;
-  }
-
-  .pt-city-cal__table th,
-  .pt-city-cal__table td {
-    border: 1px solid #ddd;
-    padding: 0.5rem;
-    color: black !important;
+  .pt-city-table th,
+  .pt-city-table td {
+    padding: 0.15rem;
+    border: 1px solid #bbb;
+    font-size: 9.5pt;
+    line-height: 1.35;
     text-align: center;
+    background: none !important;
   }
-  
-  .pt-city-cal__table th {
-    background: #f5f5f5 !important;
-  }
-
-  .pt-city-cal__day {
-    color: black !important;
-    font-weight: bold;
-  }
-
-  .pt-city-calendar__note {
-    background: none;
-    text-align: left;
-    padding: 1rem 0;
-    color: #555;
+  .pt-city-table tbody th span {
+    display: inline;
+    margin-left: 0.4rem;
+    font-size: 8pt;
   }
 }

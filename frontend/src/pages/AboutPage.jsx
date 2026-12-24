@@ -163,7 +163,13 @@ export default function AboutPage() {
                 everyayah.com</li>
               <li><strong>Urdu translation audio:</strong> narrated by Shamshad Ali Khan</li>
               <li><strong>Durood Sharif audio:</strong> NooreSunnat.com</li>
-              <li><strong>Prayer times:</strong> Aladhan API</li>
+              <li><strong>Prayer times:</strong> worked out on this site for Pakistan (University of Islamic Sciences,
+                Karachi method), and from the Aladhan API for the homepage, other countries and the Hijri date</li>
+              <li><strong>Places:</strong>{' '}
+                <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">GeoNames</a>,{' '}
+                <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a> and{' '}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>{' '}
+                contributors</li>
             </ul>
             <p>
               For full usage terms, see our <Link to="/terms-and-conditions">Terms &amp; Conditions</Link>.

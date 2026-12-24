@@ -294,8 +294,6 @@
   overflow-x: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  /* Subtle shadow */
-  box-shadow: 4px 0 40px rgba(0, 0, 0, 0.4);
 }
 
 .sidebar::-webkit-scrollbar {
@@ -304,6 +302,8 @@
 
 .sidebar.open {
   transform: translateX(0);
+  /* Only while open: closed, it showed along the left edge of every page */
+  box-shadow: 4px 0 40px rgba(0, 0, 0, 0.4);
 }
 
 /* Sidebar Header */

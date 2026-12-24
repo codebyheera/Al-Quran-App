@@ -74,7 +74,7 @@ export default function QiblaCompass({ lat, lng, size = 220 }) {
     { dir: 'W', angle: 270 },
   ].map(({ dir, angle }) => {
     const rad  = ((angle - 90) * Math.PI) / 180;
-    const dist = R * 0.78;
+    const dist = R * 0.865; // middle of the outer ring
     return {
       dir,
       x: cx + dist * Math.cos(rad),
@@ -82,8 +82,8 @@ export default function QiblaCompass({ lat, lng, size = 220 }) {
     };
   });
 
-  // Tick marks at every 30°
-  const ticks = Array.from({ length: 12 }, (_, i) => {
+  // Tick marks at every 30°, except where N, E, S and W stand
+  const ticks = [1, 2, 4, 5, 7, 8, 10, 11].map((i) => {
     const angle = (i * 30 - 90) * (Math.PI / 180);
     const inner = R * 0.82;
     const outer = R * 0.93;
@@ -92,18 +92,18 @@ export default function QiblaCompass({ lat, lng, size = 220 }) {
       y1: cy + inner * Math.sin(angle),
       x2: cx + outer * Math.cos(angle),
       y2: cy + outer * Math.sin(angle),
-      isMajor: i % 3 === 0,
     };
   });
 
   return (
-    <div className="qibla-compass-wrap" aria-label={`Qibla direction: ${Math.round(bearing)}° from North`}>
+    <div className="qibla-compass-wrap">
       <svg
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         className="qibla-compass-svg"
         role="img"
+        aria-label={`Qibla direction: ${Math.round(bearing)}° from North`}
       >
         <g
           className="qibla-compass-dial"
@@ -113,7 +113,7 @@ export default function QiblaCompass({ lat, lng, size = 220 }) {
             transition: 'transform 0.1s linear'
           }}
         >
-          {/* Outer glow ring */}
+          {/* Outer ring */}
           <circle cx={cx} cy={cy} r={R - 2} className="qibla-ring-outer" />
 
           {/* Inner face */}
@@ -125,7 +125,7 @@ export default function QiblaCompass({ lat, lng, size = 220 }) {
               key={i}
               x1={t.x1} y1={t.y1}
               x2={t.x2} y2={t.y2}
-              className={`qibla-tick ${t.isMajor ? 'qibla-tick-major' : ''}`}
+              className="qibla-tick"
             />
           ))}
 

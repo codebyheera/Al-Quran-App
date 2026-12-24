@@ -107,9 +107,9 @@ export const pageSeo = {
   },
   prayerTimesHub: {
     path: '/prayer-times',
-    title: 'Namaz & Prayer Times in Pakistan | Al-Quran Hub',
-    description: 'Accurate daily prayer times for 10 Pakistani cities — Fajr, Dhuhr, Asr, Maghrib & Isha. Free Qibla compass, Hanafi method, updated daily.',
-    keywords: 'prayer times pakistan, namaz timings, qibla direction, fajr time, maghrib time, hanafi prayer times',
+    title: 'Prayer Times Today, Namaz Timing in Pakistan & Worldwide',
+    description: "Today's prayer times for your city, anywhere in the world: Fajr, Dhuhr, Asr, Maghrib and Isha with a live countdown, sehri, iftar and Qibla direction.",
+    keywords: 'prayer times, islamic prayer times, prayer times today, prayer times in my location, namaz time in pakistan, namaz timing, maghrib time',
   },
 };
 

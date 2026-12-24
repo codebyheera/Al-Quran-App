@@ -124,6 +124,8 @@
 }
 
 .sp-account {
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -175,14 +177,56 @@
   color: var(--text-muted);
 }
 
-.sp-verified {
-  display: inline-flex;
+/* The code stays black on white in every theme, or scanners can't read it */
+.sp-qr {
+  display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 1.1rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sp-qr img {
   flex-shrink: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--accent-gold);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.sp-qr p {
+  margin: 0 0 0.5rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.sp-qr p.sp-qr-title {
+  margin-bottom: 0.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* From abroad the IBAN is the main way, so the code comes after it */
+.sp-qr--after {
+  order: 1;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+}
+
+.sp-qr .sp-qr-phone {
+  display: none;
+}
+
+.sp-account--other {
+  flex-direction: row;
+  align-items: center;
+  padding-left: 1rem;
+}
+
+.sp-account--other .sp-field {
+  flex: 1;
+  min-width: 0;
 }
 
 .sp-fields {
@@ -533,5 +577,19 @@
   .sp-card { padding: 1.1rem; }
   .sp-account-head { flex-wrap: wrap; }
   .sp-field { padding: 0.75rem 0.85rem; }
+  /* The phone is the one that would scan, so the IBAN comes first there */
+  .sp-qr {
+    order: 1;
+    flex-direction: column;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+  }
+  .sp-qr p.sp-qr-phone { display: block; }
+  .sp-qr .btn.sp-qr-phone { display: inline-flex; }
+  .sp-qr .sp-qr-desktop { display: none; }
+  .sp-field { gap: 0.5rem; }
+  .sp-field-value--mono { font-size: 0.92rem; letter-spacing: 0; }
+  .sp-copy { padding-inline: 0.6rem; }
   .sp-ayah-ar { font-size: 1.35rem; }
 }

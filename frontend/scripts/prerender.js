@@ -963,17 +963,19 @@ async function run() {
     check: hasText('Ask <span class="text-gold">Noor</span>', 'How Noor answers your questions', 'Frequently Asked Questions', 'ask-chip'),
   });
 
-  // Prayer times: the hub and one page per city. Timings are not baked in —
-  // they change every day and the HTML is only rebuilt on deploy, so the
-  // snapshots carry the city's heading, Qibla, nearby cities and FAQ, and the
-  // browser fills in today's times.
+  // Prayer times: the hub and one page per city. Today's times are not baked in,
+  // since they change every day and the HTML is only rebuilt on deploy; the
+  // browser fills them in. The city snapshots do carry the build month's
+  // timetable (labelled with its month), the Ramadan timetable, Qibla and FAQ.
   console.log(`Prerendering /prayer-times + ${CITIES.length} city snapshots...`);
   await writeSnapshot({
     route: pageSeo.prayerTimesHub.path,
+    withHelmet: true,
     check: (html) => {
-      const cards = (html.match(/class="pt-hub-city-card /g) || []).length;
       if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
-      return cards === CITIES.length ? null : `${cards}/${CITIES.length} city cards`;
+      const missing = CITIES.find((city) => !html.includes(`href="/prayer-times/${city.slug}"`));
+      if (missing) return `no link to ${missing.name}`;
+      return hasText('pt-search', 'pt-city-qibla', 'pt-faq')(html);
     },
   });
   for (const city of CITIES) {
@@ -982,7 +984,7 @@ async function run() {
       pattern: '/prayer-times/:city',
       withHelmet: true,
       check: (html) => {
-        const problem = hasText('pt-city-qibla', 'pt-faq', 'pt-city-nearby')(html);
+        const problem = hasText('pt-city-qibla', 'pt-faq', 'pt-city-others', 'pt-city-facts', 'pt-panel-month', 'pt-city-chart')(html);
         if (problem) return problem;
         return new RegExp(`<h1[^>]*>[\\s\\S]*?${city.name}[\\s\\S]*?</h1>`).test(html) ? null : 'H1 without the city name';
       },

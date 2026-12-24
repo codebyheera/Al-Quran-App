@@ -2,9 +2,8 @@
  * prayerCities.js — Prayer times city config
  *
  * Structure is intentionally flat so it's easy to extend beyond Pakistan.
- * To add a new city: copy any entry below, update slug/name/lat/lng/nearby.
- *
- * nearby: up to 4 slugs of geographically closest cities (distance-based)
+ * To add a new city: copy any entry below, update slug/name/lat/lng, and write
+ * its text in prayerCityContent.js.
  */
 
 export const CITIES = [
@@ -15,7 +14,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     31.5497,
     lng:     74.3436,
-    nearby:  ['gujranwala', 'sialkot', 'faisalabad'],
   },
   {
     slug:    'karachi',
@@ -24,7 +22,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     24.8607,
     lng:     67.0011,
-    nearby:  ['quetta', 'multan', 'peshawar'],
   },
   {
     slug:    'islamabad',
@@ -33,7 +30,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     33.6844,
     lng:     73.0479,
-    nearby:  ['rawalpindi', 'peshawar', 'gujranwala'],
   },
   {
     slug:    'faisalabad',
@@ -42,7 +38,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     31.4504,
     lng:     73.1350,
-    nearby:  ['lahore', 'gujranwala', 'multan'],
   },
   {
     slug:    'rawalpindi',
@@ -51,7 +46,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     33.5651,
     lng:     73.0169,
-    nearby:  ['islamabad', 'peshawar', 'gujranwala'],
   },
   {
     slug:    'multan',
@@ -60,7 +54,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     30.1575,
     lng:     71.5249,
-    nearby:  ['faisalabad', 'lahore', 'quetta'],
   },
   {
     slug:    'peshawar',
@@ -69,7 +62,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     34.0151,
     lng:     71.5249,
-    nearby:  ['rawalpindi', 'islamabad', 'gujranwala'],
   },
   {
     slug:    'gujranwala',
@@ -78,7 +70,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     32.1877,
     lng:     74.1945,
-    nearby:  ['lahore', 'sialkot', 'faisalabad'],
   },
   {
     slug:    'sialkot',
@@ -87,7 +78,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     32.4945,
     lng:     74.5229,
-    nearby:  ['gujranwala', 'lahore', 'rawalpindi'],
   },
   {
     slug:    'quetta',
@@ -96,7 +86,6 @@ export const CITIES = [
     country: 'Pakistan',
     lat:     30.1798,
     lng:     66.9750,
-    nearby:  ['multan', 'karachi', 'peshawar'],
   },
 ];
 
@@ -106,13 +95,15 @@ export const CITY_MAP = new Map(CITIES.map((c) => [c.slug, c]));
 /**
  * Title + description of /prayer-times/<slug>. Shared by PrayerCityPage.jsx
  * (runtime <Helmet>) and scripts/prerender.js (static HTML), so both match.
- * Titles stay under 60 characters; "Namaz Timings" is how most people in
- * Pakistan search for them.
+ * Wording from Semrush (Pakistan, December 2026): for Lahore "namaz timing in"
+ * and "prayer time in" are the two biggest searches, 550K a month each. Titles
+ * stay under 60 characters.
  */
-export function getCitySeo(city) {
+export function getCitySeo({ name }) {
   return {
-    title: `${city.name} Prayer Times Today – Namaz Timings | Al-Quran Hub`,
-    description: `Today's prayer times in ${city.name}: Fajr, Dhuhr, Asr, Maghrib & Isha namaz timings, with Qibla direction and a monthly timetable. Hanafi method.`,
+    title: `Namaz Timing in ${name} Today, Prayer Time ${name}`,
+    description: `Today's namaz timing in ${name}: Fajr, Dhuhr, Asr (Hanafi), Maghrib and Isha start and end times, plus the monthly prayer timetable and Qibla.`,
+    keywords: `namaz timing in ${name}, prayer time in ${name}, namaz time ${name}, sehri time ${name} today, asar namaz time ${name}`.toLowerCase(),
   };
 }
 
@@ -137,4 +128,13 @@ export function calcQiblaBearing(fromLat, fromLng) {
 
   const bearing = (Math.atan2(x, y) * 180) / Math.PI;
   return (bearing + 360) % 360; // normalise to 0–360
+}
+
+/** Straight-line distance to the Kaaba in km, to the nearest 10. */
+export function distanceToKaaba({ lat, lng }) {
+  const r = Math.PI / 180;
+  const a =
+    Math.sin(((KAABA.lat - lat) * r) / 2) ** 2 +
+    Math.cos(lat * r) * Math.cos(KAABA.lat * r) * Math.sin(((KAABA.lng - lng) * r) / 2) ** 2;
+  return Math.round((2 * 6371 * Math.asin(Math.sqrt(a))) / 10) * 10;
 }

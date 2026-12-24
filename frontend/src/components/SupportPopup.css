@@ -1,272 +1,265 @@
+/* SupportPopup.css: the support dialog (components/SupportPopup.jsx)
+   Three layouts, each short enough not to scroll:
+   - computers and tablets: note and account on the left, QR on the right
+   - phones: a sheet at the bottom, no QR
+   - phones on their side: note on the left, account on the right */
+
 .support-popup-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.75);
+  inset: 0;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
   padding: 1rem;
-  backdrop-filter: blur(4px);
-  animation: fadeInOverlay 0.3s ease-out forwards;
+  background-color: rgba(0, 0, 0, 0.6);
+  animation: support-popup-fade 0.25s ease-out;
 }
-
-@keyframes fadeInOverlay {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-/* Mobile-first: base card fits the smallest phones (~320px) */
 .support-popup-content {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'note qr'
+    'pay qr';
+  gap: 1.25rem 2rem;
+  width: 100%;
+  max-width: 700px;
+  max-height: 100%;
+  overflow-y: auto; /* only for extreme zoom */
+  overscroll-behavior: contain;
+  padding: 2rem;
   background-color: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  width: 100%;
-  max-width: 440px;
-  max-height: 90vh;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding: 2.5rem 1.25rem 1.5rem;
-  box-shadow: var(--shadow);
-  position: relative;
-  text-align: center;
-  animation: slideUpPopup 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: support-popup-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-@keyframes slideUpPopup {
-  from { opacity: 0; transform: translateY(20px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes support-popup-fade {
+  from { opacity: 0; }
+}
+@keyframes support-popup-rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+@keyframes support-popup-sheet {
+  from { transform: translateY(100%); }
+}
+.support-popup-overlay.is-closing {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease-in;
+}
+.support-popup-overlay.is-closing .support-popup-content {
+  transform: translateY(24px);
+  transition: transform 0.2s ease-in;
 }
 
 .support-popup-close {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  top: 0.5rem;
+  right: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  border-radius: 50%;
   cursor: pointer;
-  font-size: 0.9rem;
-  line-height: 1;
-  flex-shrink: 0;
-  transition: var(--transition);
+  transition: background 0.18s, color 0.18s;
 }
-
 .support-popup-close:hover {
-  border-color: var(--border-hover);
-  color: var(--accent-gold);
-  background: rgba(201, 168, 76, 0.1);
-}
-
-.support-popup-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.9rem;
-  background: rgba(201, 168, 76, 0.12);
-  border: 1px solid rgba(201, 168, 76, 0.3);
-  border-radius: 100px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--accent-gold);
-  margin-bottom: 1rem;
-  white-space: nowrap;
-}
-
-.support-popup-badge svg {
-  flex-shrink: 0;
-}
-
-.support-popup-heading {
-  font-size: clamp(1.2rem, 6vw, 1.65rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  margin-bottom: 0.6rem;
-  word-wrap: break-word;
-}
-
-.support-popup-sub {
-  font-size: clamp(0.82rem, 2.4vw, 0.9rem);
-  color: var(--text-secondary);
-  line-height: 1.55;
-  margin-bottom: 1.25rem;
-}
-
-.support-popup-quote {
+  color: var(--text-primary);
   background: var(--bg-secondary);
-  border-left: 3px solid var(--accent-gold);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  padding: 0.85rem 1rem;
-  text-align: left;
-  margin-bottom: 1.25rem;
 }
-
-.support-popup-quote-text {
-  color: var(--text-secondary);
-  font-style: italic;
-  font-size: 0.83rem;
-  line-height: 1.55;
-  margin: 0 0 0.5rem 0;
-  word-wrap: break-word;
-}
-
-.support-popup-quote-ref {
-  color: var(--accent-gold);
-  font-size: 0.76rem;
-  font-weight: 600;
-  text-align: right;
-  margin: 0;
-}
-
-.support-popup-cta {
-  width: 100%;
-  justify-content: center;
-  padding: 0.85rem 1rem;
-  font-size: 0.92rem;
-  border-radius: var(--radius-sm) !important;
-  margin-bottom: 0.75rem;
-  white-space: normal;
-  text-align: center;
+.support-popup-close:focus-visible,
+.support-popup-status a:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
 
 .support-popup-note {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  margin-bottom: 1rem;
+  grid-area: note;
 }
-
-.support-popup-footnote {
+.support-popup-hello {
   display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  font-size: 0.71rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
-  margin: 0;
-  text-align: left;
+  align-items: center;
+  gap: 0.8rem;
 }
-
-.support-popup-footnote p {
-  margin: 0;
-  color: var(--text-muted);
-  word-wrap: break-word;
+.support-popup-hello img {
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
 }
-
-.support-popup-footnote strong {
+.support-popup-hello h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.support-popup-note p {
+  margin: 0.8rem 0 0;
+  font-size: 0.97rem;
+  line-height: 1.6;
+  text-wrap: pretty;
   color: var(--text-secondary);
+}
+
+.support-popup-pay {
+  grid-area: pay;
+  align-self: end;
+  min-width: 0;
+}
+.support-popup-account {
+  margin: 0 0 0.75rem;
+}
+.support-popup-account span {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.support-popup-account strong {
+  display: block;
+  margin-top: 0.1rem;
+  /* Shrinks with the screen, so the 24 characters stay on one line */
+  font-size: clamp(0.95rem, 4.6vw, 1.12rem);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  user-select: all;
+}
+.support-popup-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+.support-popup-actions .btn {
+  flex: 1;
+  justify-content: center;
+  min-height: 46px;
+  padding-inline: 0.75rem;
+  white-space: nowrap;
+}
+.support-popup-save {
+  display: none;
+}
+.support-popup-status {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+.support-popup-status a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-/* ── Very small phones (≤360px) ─────────────────────────────── */
-@media (max-width: 360px) {
+.support-popup-qr {
+  grid-area: qr;
+  align-self: center;
+  margin-top: 1rem; /* clear of the close button */
+  text-align: center;
+}
+/* The code stays black on white in every theme, or scanners can't read it */
+.support-popup-qr img {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.support-popup-qr p {
+  max-width: 176px;
+  margin: 0.6rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* Phones: nobody can scan their own screen, so offer the file instead */
+@media (max-width: 679px), (max-height: 420px) {
+  .support-popup-qr {
+    display: none;
+  }
+  .support-popup-save {
+    display: inline-flex;
+  }
+}
+@media (max-width: 679px) {
   .support-popup-overlay {
-    padding: 0.65rem;
+    align-items: flex-end;
+    padding: 0;
   }
-
   .support-popup-content {
-    padding: 2.25rem 1rem 1.25rem;
-    border-radius: var(--radius-md);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'note'
+      'pay';
+    gap: 1.1rem;
+    padding: 1.4rem 1.15rem calc(1rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation-name: support-popup-sheet;
   }
-
-  .support-popup-badge {
-    font-size: 0.64rem;
-    padding: 0.35rem 0.7rem;
-    white-space: normal;
-    text-align: center;
+  .support-popup-overlay.is-closing .support-popup-content {
+    transform: translateY(100%);
   }
-
-  .support-popup-quote {
-    padding: 0.7rem 0.85rem;
+  .support-popup-hello {
+    gap: 0.7rem;
+    padding-right: 1.5rem;
   }
-
-  .support-popup-cta {
+  .support-popup-hello img {
+    width: 42px;
+    height: 42px;
+  }
+  .support-popup-hello h2 {
+    font-size: 1.02rem;
+  }
+  .support-popup-status {
+    justify-content: center;
+  }
+}
+/* On its side, or a very short window */
+@media (max-height: 420px) and (min-width: 480px) {
+  .support-popup-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'note pay';
+    gap: 1.5rem;
+    max-width: 760px;
+    padding: 1.1rem 1.25rem;
+  }
+  .support-popup-hello {
+    padding-right: 0;
+  }
+  .support-popup-hello img {
+    width: 38px;
+    height: 38px;
+  }
+  .support-popup-hello h2 {
+    font-size: 1rem;
+  }
+  .support-popup-note p {
+    margin-top: 0.6rem;
     font-size: 0.88rem;
-    padding: 0.8rem 0.75rem;
+    line-height: 1.5;
+  }
+  .support-popup-pay {
+    padding-top: 1.5rem; /* clear of the close button */
+  }
+  .support-popup-account strong {
+    font-size: clamp(0.82rem, 2.5vw, 1.05rem);
   }
 }
-
-/* ── Small-to-medium phones / phablets (480px+) ─────────────── */
-@media (min-width: 480px) {
-  .support-popup-content {
-    padding: 2.5rem 1.75rem 1.75rem;
-  }
-
-  .support-popup-badge {
-    margin-bottom: 1.1rem;
-  }
-
-  .support-popup-sub {
-    margin-bottom: 1.4rem;
-  }
-
-  .support-popup-quote {
-    padding: 0.9rem 1.1rem;
-    margin-bottom: 1.5rem;
-  }
-}
-
-/* ── Tablets and up ───────────────────────────────────────────
-   Card already caps at 440px via max-width, so beyond this point
-   it simply stays centered — matches how .donation-card /
-   .trust-card behave once their grid column reaches its limit. */
-@media (min-width: 640px) {
-  .support-popup-content {
-    padding: 2.75rem 2rem 2rem;
-  }
-}
-
-/* ── Short / landscape viewports ─────────────────────────────
-   Keeps the dialog from clipping when viewport height is tight
-   (e.g. a phone rotated to landscape). */
-@media (max-height: 640px) {
-  .support-popup-content {
-    max-height: 94vh;
-    padding-top: 2.25rem;
-  }
-
-  .support-popup-badge {
-    margin-bottom: 0.6rem;
-  }
-
-  .support-popup-heading {
-    margin-bottom: 0.4rem;
-  }
-
-  .support-popup-sub {
-    margin-bottom: 0.85rem;
-  }
-
-  .support-popup-quote {
-    margin-bottom: 0.85rem;
-    padding: 0.65rem 0.85rem;
-  }
-
-  .support-popup-note {
-    margin-bottom: 0.65rem;
-  }
-
-  .support-popup-footnote {
-    padding-top: 0.65rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .support-popup-overlay,
-  .support-popup-content {
+  .support-popup-content,
+  .support-popup-overlay.is-closing,
+  .support-popup-overlay.is-closing .support-popup-content {
     animation: none;
+    transition: none;
   }
 }

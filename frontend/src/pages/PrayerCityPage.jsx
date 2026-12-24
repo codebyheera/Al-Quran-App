@@ -1,455 +1,493 @@
 /**
- * PrayerCityPage.jsx — /prayer-times/:city
+ * PrayerCityPage.jsx: /prayer-times/:city
  *
- * Sections (in order):
- *  1. Breadcrumb + SEO schemas
- *  2. H1 + date / Hijri date
- *  3. 6 Prayer cards (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha) with countdown
- *  4. Qibla compass
- *  5. Monthly timetable (lazy-loaded on toggle) + Print
- *  6. Nearby cities
- *  7. Quran CTA
+ * Sections, in order:
+ *  1. Heading, date, city switcher
+ *  2. Hero: countdown to the next prayer, sehri, iftar, tahajjud
+ *  3. The day's six times
+ *  4. Timetable tabs: next 7 days, month, Ramadan (print)
+ *  5. When each prayer starts and ends, with rakats
+ *  6. The year: chart, extremes, about the city
+ *  7. Qibla
  *  8. FAQ
+ *  9. Other cities
+ *
+ * Times are worked out in the browser (lib/prayerCalc.js) in Pakistan time, so
+ * they are right in any timezone and need no API. The backend is only asked for
+ * today's Hijri date. The prerendered HTML is built on deploy, so anything that
+ * depends on "today" is left blank there (IS_SSR) and filled in on load.
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { IconChevronDown, IconPrinter } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 import QiblaCompass from '../components/QiblaCompass';
 import PrayerFaqSection from '../components/PrayerFaqSection';
-import { RevealSection } from '../components/RevealSection';
-import { CITY_MAP, getCitySeo } from '../data/prayerCities';
+import PrayerYearChart from '../components/PrayerYearChart';
+import SelectMenu from '../components/SelectMenu';
+import TextTabs from '../components/TextTabs';
+import { Today, dayState, longDate, useClock, wrap } from '../components/PrayerToday';
+import { CITIES, CITY_MAP, calcQiblaBearing, distanceToKaaba, getCitySeo } from '../data/prayerCities';
+import {
+  CITY_TEXT, HIJRI_OFFSET, MONTHS, getCityFaqs, getCityYear, getMonthRows, getRamadan,
+  getWeekRows, hijriDate, matchHijriOffset, weekday,
+} from '../data/prayerCityContent';
+import { prayerTimes, addDays, clock, duration } from '../lib/prayerCalc';
 import api from '../lib/api';
 import './PrayerCityPage.css';
 
-// ── Prayers shown on city page (includes Sunrise) ──────────────
-const PRAYERS = [
-  { key: 'Fajr',    label: 'Fajr',    arabic: 'الفجر',  icon: '🌙' },
-  { key: 'Sunrise', label: 'Sunrise', arabic: 'الشروق', icon: '🌅' },
-  { key: 'Dhuhr',   label: 'Dhuhr',   arabic: 'الظهر',  icon: '☀️' },
-  { key: 'Asr',     label: 'Asr',     arabic: 'العصر',  icon: '🌤️' },
-  { key: 'Maghrib', label: 'Maghrib', arabic: 'المغرب', icon: '🌇' },
-  { key: 'Isha',    label: 'Isha',    arabic: 'العشاء',  icon: '🌃' },
+const IS_SSR = import.meta.env.SSR;
+
+const ASR_OPTIONS = [
+  { id: 'Asr', label: 'Hanafi' },
+  { id: 'AsrShafi', label: 'Shafi, Maliki, Hanbali' },
 ];
 
-const COUNTDOWN_PRAYERS = PRAYERS.filter((p) => p.key !== 'Sunrise');
-
-// ── Helpers ─────────────────────────────────────────────────────
-function to12h(timeStr) {
-  if (!timeStr) return '—';
-  const clean = timeStr.split(' ')[0];
-  const [h, m] = clean.split(':').map(Number);
-  const period = h >= 12 ? 'PM' : 'AM';
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${period}`;
+// Table cell: "5:32 AM", with the AM/PM small (and left out on phones)
+function Time({ at }) {
+  const [time, half] = clock(at).split(' ');
+  return <>{time}<small> {half}</small></>;
 }
 
-function parseToDate(timeStr) {
-  const clean = timeStr.split(' ')[0];
-  const [h, m] = clean.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d;
-}
+// ── City menu ────────────────────────────────────────────────────
+/** Opens across the page under the heading; every city is a real link. */
+function CityMenu({ city, now }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const btnRef = useRef(null);
 
-function getNextPrayerKey(timings) {
-  const now = new Date();
-  for (const { key } of COUNTDOWN_PRAYERS) {
-    if (parseToDate(timings[key]) > now) return key;
-  }
-  return 'Fajr';
-}
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => { if (!rootRef.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      btnRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 
-function computeCountdown(timings, nextKey, now) {
-  let t = parseToDate(timings[nextKey]);
-  if (t <= now) t = new Date(t.getTime() + 86_400_000);
-  const diff = t - now;
-  return {
-    h: Math.floor(diff / 3_600_000),
-    m: Math.floor((diff % 3_600_000) / 60_000),
-    s: Math.floor((diff % 60_000) / 1_000),
-  };
-}
-
-function fmt2(n) { return String(n).padStart(2, '0'); }
-
-function formatGregorianDate(dateObj) {
-  if (!dateObj) {
-    const now = new Date();
-    return now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  }
-  const { readable } = dateObj.gregorian;
-  return readable || new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-}
-
-function formatHijriDate(dateObj) {
-  if (!dateObj?.hijri) return '';
-  const { hijri } = dateObj;
-  return `${hijri.day} ${hijri.month?.en || ''} ${hijri.year} AH`;
-}
-
-// ── Monthly timetable row ────────────────────────────────────────
-function CalendarRow({ day }) {
-  const { date, timings } = day;
-  const greg = date?.gregorian?.day || '';
   return (
-    <tr>
-      <td className="pt-city-cal__day">{greg}</td>
-      <td>{to12h(timings.Fajr)}</td>
-      <td>{to12h(timings.Sunrise)}</td>
-      <td>{to12h(timings.Dhuhr)}</td>
-      <td>{to12h(timings.Asr)}</td>
-      <td>{to12h(timings.Maghrib)}</td>
-      <td>{to12h(timings.Isha)}</td>
-    </tr>
+    <div className="pt-city-menu" ref={rootRef}>
+      <button
+        ref={btnRef}
+        type="button"
+        className="select-menu-btn"
+        aria-expanded={open}
+        aria-controls="pt-city-menu"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="select-menu-label">City</span>
+        <span className="select-menu-value">{city.name}</span>
+        <IconChevronDown size={15} stroke={2} aria-hidden="true" className="select-menu-chevron" />
+      </button>
+
+      <nav id="pt-city-menu" className={`pt-city-menu__panel${open ? ' is-open' : ''}`} aria-label="Prayer times by city">
+        <ul>
+          {CITIES.map((c) => {
+            const { next, to } = dayState((date) => prayerTimes(c, date), now);
+            return (
+              <li key={c.slug}>
+                <Link
+                  to={`/prayer-times/${c.slug}`}
+                  aria-current={c.slug === city.slug ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  <strong>{c.name}</strong>
+                  <span>{IS_SSR ? 'Prayer times' : `${next} ${wrap(to)}`}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
   );
 }
 
-// ── Main component ───────────────────────────────────────────────
-export default function PrayerCityPage() {
-  const { city: slug } = useParams();
-  const cityData = CITY_MAP.get(slug?.toLowerCase());
+// ── Timetable tabs ───────────────────────────────────────────────
+const isSameDay = (a, b) => a.y === b.y && a.m === b.m && a.d === b.d;
 
-  // 404 for unknown slugs
-  if (!cityData) return <Navigate to="/prayer-times" replace />;
+function TimesTable({ caption, rows, asrKey, today, hijri, blank }) {
+  const cell = (minutes) => (blank ? '--' : <Time at={minutes} />);
+  return (
+    <table className="pt-city-table">
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr>
+          {['Date', 'Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map((h) => <th key={h} scope="col">{h}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ date, times }, i) => {
+          const isToday = !IS_SSR && isSameDay(date, today);
+          const h = hijri === null ? null : hijriDate(date, hijri);
+          return (
+            <tr key={i} className={isToday ? 'is-today' : undefined} aria-current={isToday ? 'date' : undefined}>
+              <th scope="row">
+                {blank ? '--' : `${weekday(date)} ${date.d}`}
+                {h && !blank && <span>{h.day} {h.monthName}</span>}
+              </th>
+              <td>{cell(times.Fajr)}</td>
+              <td>{cell(times.Sunrise)}</td>
+              <td>{cell(times.Dhuhr)}</td>
+              <td>{cell(times[asrKey])}</td>
+              <td>{cell(times.Maghrib)}</td>
+              <td>{cell(times.Isha)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
 
-  const { name, lat, lng, nearby } = cityData;
+function RamadanTable({ city, ramadan, today }) {
+  return (
+    <table className="pt-city-table is-ramadan">
+      <caption className="sr-only">Sehri and iftar times in {city.name}, Ramadan {ramadan.start.y}</caption>
+      <thead>
+        <tr>{['Roza', 'Date', 'Sehri ends', 'Iftar', 'Fast'].map((h) => <th key={h} scope="col">{h}</th>)}</tr>
+      </thead>
+      <tbody>
+        {ramadan.rows.map(({ roza, date, times }) => {
+          const isToday = !IS_SSR && isSameDay(date, today);
+          return (
+            <tr key={roza} className={isToday ? 'is-today' : undefined}>
+              <th scope="row">{roza}</th>
+              <td>{weekday(date)} {date.d} {MONTHS[date.m - 1].slice(0, 3)}</td>
+              <td><Time at={times.Fajr} /></td>
+              <td><Time at={times.Maghrib} /></td>
+              <td>{duration(times.Maghrib - times.Fajr)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
 
-  // ── State ──────────────────────────────────────────────────────
-  const [timings, setTimings]          = useState(null);
-  const [dateInfo, setDateInfo]        = useState(null);
-  const [loading, setLoading]          = useState(true);
-  const [error, setError]              = useState(false);
+// memo: the page re-renders every second for the countdown; the sections below
+// only change when the date does.
+const Timetable = memo(function Timetable({ city, y, m, d, hijri }) {
+  const today = { y, m, d };
+  const [tab, setTab] = useState('week');
+  const [offset, setOffset] = useState('0');
+  const [asrKey, setAsrKey] = useState('Asr');
 
-  const [nextKey, setNextKey]          = useState(null);
-  const [cd, setCd]                    = useState(null);
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const index = m - 1 + i;
+    const year = y + Math.floor(index / 12);
+    return { id: String(i), y: year, m: (index % 12) + 1, label: `${MONTHS[index % 12]} ${year}` };
+  });
+  const month = months[Number(offset)];
+  const ramadan = getRamadan(city, today);
 
-  const [calendarOpen, setCalendarOpen]   = useState(false);
-  const [calendar, setCalendar]           = useState(null);
-  const [calLoading, setCalLoading]       = useState(false);
-  const [calError, setCalError]           = useState(false);
+  const tabs = [
+    { id: 'week', label: '7 days' },
+    { id: 'month', label: 'Month' },
+    ...(ramadan ? [{ id: 'ramadan', label: `Ramadan ${ramadan.start.y}` }] : []),
+  ];
 
-  const tableRef = useRef(null);
+  const panel = (id) => ({
+    id: `pt-panel-${id}`, role: 'tabpanel', 'aria-labelledby': `pt-tab-${id}`, hidden: tab !== id,
+  });
 
-  // ── Fetch today's timings ──────────────────────────────────────
+  return (
+    <section className="pt-city-section pt-city-timetable">
+      <h2 className="no-print">{city.name} prayer timetable</h2>
+      <div className="pt-city-controls no-print">
+        <TextTabs tabs={tabs} value={tab} onChange={setTab} label="Timetable" />
+        {tab === 'month' && <SelectMenu id="pt-month" options={months} value={offset} onChange={setOffset} />}
+        {tab !== 'ramadan' && <SelectMenu id="pt-asr" label="Asr" options={ASR_OPTIONS} value={asrKey} onChange={setAsrKey} />}
+        <button type="button" className="btn btn-secondary pt-city-print" onClick={() => window.print()}>
+          <IconPrinter size={17} stroke={1.8} aria-hidden="true" />
+          Print
+        </button>
+      </div>
+
+      <div {...panel('week')}>
+        <h3 className="pt-city-print-title">{city.name} namaz times for the next 7 days</h3>
+        <div className="pt-city-panel">
+          <TimesTable
+            caption={`Prayer times in ${city.name} for the next 7 days`}
+            rows={getWeekRows(city, today)}
+            asrKey={asrKey}
+            today={today}
+            hijri={hijri}
+            blank={IS_SSR}
+          />
+        </div>
+      </div>
+
+      <div {...panel('month')}>
+        <h3 className="pt-city-print-title">{city.name} namaz times for {month.label}</h3>
+        <div className="pt-city-panel">
+          {/* Later Hijri months wait for the moon, so only this month shows them */}
+          <TimesTable
+            caption={`Prayer times in ${city.name}, ${month.label}`}
+            rows={getMonthRows(city, month.y, month.m)}
+            asrKey={asrKey}
+            today={today}
+            hijri={offset === '0' ? hijri : null}
+          />
+        </div>
+      </div>
+
+      {ramadan && (
+        <div {...panel('ramadan')}>
+          <h3 className="pt-city-print-title">{city.name} sehri and iftar times, Ramadan {ramadan.start.y}</h3>
+          <div className="pt-city-panel">
+            <RamadanTable city={city} ramadan={ramadan} today={today} />
+          </div>
+        </div>
+      )}
+
+      {tab === 'ramadan' && (
+        <p className="pt-city-small">
+          Expected to start around {ramadan.startLabel} {ramadan.start.y}. The moon decides the first fast and the last.
+        </p>
+      )}
+    </section>
+  );
+});
+
+// ── Start, end and rakats ────────────────────────────────────────
+// Rakats as commonly prayed in the Hanafi school, in order. "Optional" marks
+// sunnah ghair muakkadah (Darul Uloom Deoband, fatwa 671/671=M/1430).
+const GUIDE = [
+  { key: 'Fajr', end: 'Sunrise', rakats: '2 sunnah, 2 fard' },
+  { key: 'Dhuhr', end: 'Asr', rakats: '4 sunnah, 4 fard, 2 sunnah, 2 nafl' },
+  { key: 'Asr', end: 'Maghrib', rakats: '4 sunnah (optional), 4 fard' },
+  { key: 'Maghrib', end: 'Isha', rakats: '3 fard, 2 sunnah, 2 nafl' },
+  { key: 'Isha', end: 'Fajr', rakats: '4 sunnah (optional), 4 fard, 2 sunnah, 2 nafl, 3 witr, 2 nafl' },
+];
+const total = (rakats) => rakats.match(/\d+/g).reduce((sum, n) => sum + Number(n), 0);
+
+const Guide = memo(function Guide({ city, y, m, d }) {
+  const today = prayerTimes(city, { y, m, d });
+  const { Fajr: fajrTomorrow } = prayerTimes(city, addDays({ y, m, d }, 1));
+  const show = (minutes) => (IS_SSR ? '--:--' : clock(minutes));
+  return (
+    <section className="pt-city-section no-print">
+      <h2>When each prayer starts and ends</h2>
+      <ul className="pt-city-guide">
+        {GUIDE.map(({ key, end, rakats }) => (
+          <li key={key} className="pt-city-panel">
+            <h3>{key}</h3>
+            <dl>
+              <div><dt>Starts</dt><dd>{show(today[key])}</dd></div>
+              <div><dt>Ends</dt><dd>{show(key === 'Isha' ? fajrTomorrow : today[end])}</dd></div>
+            </dl>
+            {/* No-break spaces keep "2 sunnah" together when the line wraps */}
+            <p><strong>{total(rakats)} rakats</strong>{rakats.replace(/(\d) /g, '$1\u00a0')}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="pt-city-small">
+        Rakats are given for the Hanafi school. On Friday, Jummah takes the place of Dhuhr in the mosque.
+      </p>
+    </section>
+  );
+});
+
+// ── Year ─────────────────────────────────────────────────────────
+const YearSection = memo(function YearSection({ city, y, m, d }) {
+  const year = useMemo(() => getCityYear(city, y), [city, y]);
+  const month = (date) => MONTHS[date.m - 1];
+  const span = ({ min, max }, show) => [show(min), show(max)];
+  const facts = [
+    ['Fajr', ...span(year.fajr, clock), month(year.fajr.minDate), month(year.fajr.maxDate)],
+    ['Maghrib', ...span(year.maghrib, clock), month(year.maghrib.minDate), month(year.maghrib.maxDate)],
+    ['Length of fast', ...span(year.fast, duration), month(year.fast.minDate), month(year.fast.maxDate)],
+  ];
+
+  return (
+    <section className="pt-city-section no-print">
+      <h2>How prayer times change in {city.name}</h2>
+      <div className="pt-city-panel pt-city-year">
+        <div className="pt-city-chart">
+          <PrayerYearChart city={city} today={{ y, m, d }} live={!IS_SSR} />
+        </div>
+        <dl className="pt-city-facts">
+          {facts.map(([label, min, max, minMonth, maxMonth]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{min} <span>in {minMonth}</span></dd>
+              <dd>{max} <span>in {maxMonth}</span></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="pt-city-text pt-city-about">
+        {CITY_TEXT[city.slug].about.map((p) => <p key={p}>{p}</p>)}
+      </div>
+    </section>
+  );
+});
+
+// ── Qibla ────────────────────────────────────────────────────────
+const QiblaSection = memo(function QiblaSection({ city }) {
+  const bearing = Math.round(calcQiblaBearing(city.lat, city.lng));
+  return (
+    <section className="pt-city-section no-print">
+      <h2>Qibla direction from {city.name}</h2>
+      <div className="pt-city-panel pt-city-qibla">
+        <QiblaCompass lat={city.lat} lng={city.lng} size={190} />
+        <div className="pt-city-text">
+          <p className="pt-city-qibla__degree">{bearing}° from north</p>
+          <p>
+            Measured clockwise, so it is west, turned {270 - bearing}° towards the south.
+            Makkah is about {distanceToKaaba(city).toLocaleString('en-US')} km from {city.name} in a straight line.
+          </p>
+          <p>
+            No compass? Around 20 March and 23 September the sun sets almost exactly in the west.
+            Face the sunset on those days, turn {270 - bearing}° to your left, and note a landmark you can use all year.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+});
+
+// ── Other cities ─────────────────────────────────────────────────
+function maghribGap(minutes, name) {
+  if (minutes === 0) return `Same as ${name}`;
+  return `${Math.abs(minutes)} min ${minutes > 0 ? 'later' : 'earlier'}`;
+}
+
+const OtherCities = memo(function OtherCities({ city, y, m, d }) {
+  const here = prayerTimes(city, { y, m, d }).Maghrib;
+  return (
+    <section className="pt-city-section no-print">
+      <h2>Prayer times in other cities</h2>
+      <p className="pt-city-text">Today's Maghrib in each city, compared with {city.name}.</p>
+      <ul className="pt-city-others">
+        {CITIES.filter((c) => c.slug !== city.slug).map((c) => {
+          const there = prayerTimes(c, { y, m, d }).Maghrib;
+          return (
+            <li key={c.slug}>
+              <Link to={`/prayer-times/${c.slug}`} className="pt-city-panel">
+                <span className="pt-city-others__name">{c.name}</span>
+                <strong>{IS_SSR ? '--:--' : clock(there)}</strong>
+                <span>{IS_SSR ? 'Maghrib' : maghribGap(there - here, city.name)}</span>
+              </Link>
+            </li>
+          );
+        })}
+        <li>
+          <Link to="/prayer-times" className="pt-city-panel">
+            <span className="pt-city-others__name">Your location</span>
+            <span>See prayer times where you are</span>
+          </Link>
+        </li>
+      </ul>
+    </section>
+  );
+});
+
+// ── Page ─────────────────────────────────────────────────────────
+function CityPage({ city }) {
+  const { name } = city;
+  const now = useClock();
+  const { y, m, d } = now;
+
+  // Asked again when the date changes in Pakistan
+  const [hijri, setHijri] = useState(HIJRI_OFFSET);
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(false);
-
-    api.get(`/api/prayer-times/city/${slug}`)
-      .then(({ data }) => {
-        if (cancelled) return;
-        setTimings(data.timings);
-        setDateInfo(data.date);
-        const nk = getNextPrayerKey(data.timings);
-        setNextKey(nk);
-        setCd(computeCountdown(data.timings, nk, new Date()));
-      })
-      .catch(() => { if (!cancelled) setError(true); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-
+    api.get('/api/prayer-times/hijri-date')
+      .then(({ data }) => { if (!cancelled) setHijri(matchHijriOffset({ y, m, d }, data)); })
+      .catch(() => { /* keep the usual offset */ });
     return () => { cancelled = true; };
-  }, [slug]);
+  }, [y, m, d]);
+  const hijriToday = hijriDate(now, hijri);
 
-  // ── Single countdown interval ──────────────────────────────────
-  useEffect(() => {
-    if (!timings) return;
-    const id = setInterval(() => {
-      const now = new Date();
-      const nk  = getNextPrayerKey(timings);
-      setNextKey(nk);
-      setCd(computeCountdown(timings, nk, now));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [timings]);
+  const faqs = useMemo(() => getCityFaqs(city, { y, m, d }, !IS_SSR), [city, y, m, d]);
 
-  // ── Lazy-load monthly calendar when user expands ───────────────
-  useEffect(() => {
-    if (!calendarOpen || calendar || calLoading) return;
-    let cancelled = false;
-    setCalLoading(true);
-    setCalError(false);
-
-    api.get(`/api/prayer-times/city/${slug}/calendar`)
-      .then(({ data }) => {
-        if (!cancelled) setCalendar(data.calendar);
-      })
-      .catch(() => { if (!cancelled) setCalError(true); })
-      .finally(() => { if (!cancelled) setCalLoading(false); });
-
-    return () => { cancelled = true; };
-  }, [calendarOpen, slug]);
-
-  // ── Print handler ──────────────────────────────────────────────
-  function handlePrint() {
-    window.print();
-  }
-
-  // ── Computed values ────────────────────────────────────────────
-  const canonicalUrl   = `https://alquranhub.org/prayer-times/${cityData.slug}`;
-  const { title: pageTitle, description: metaDesc } = getCitySeo(cityData);
-  // Shown once today's timings arrive. The page is prerendered at build time
-  // (scripts/prerender.js), and a date rendered then would be stale in the HTML.
-  const gregorianDate  = dateInfo ? formatGregorianDate(dateInfo) : null;
-  const hijriDate      = formatHijriDate(dateInfo);
-
-  const nearbyCities = (nearby || [])
-    .map((s) => CITY_MAP.get(s))
-    .filter(Boolean);
-
-  // ── JSON-LD: WebPage schema ────────────────────────────────────
-  const webPageSchema = {
+  const url = `https://alquranhub.org/prayer-times/${city.slug}`;
+  const { title, description, keywords } = getCitySeo(city);
+  const schema = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: pageTitle,
-    description: metaDesc,
-    url: canonicalUrl,
+    name: title,
+    description,
+    url,
     inLanguage: 'en',
+    about: {
+      '@type': 'City',
+      name,
+      containedInPlace: { '@type': 'Country', name: city.country },
+      geo: { '@type': 'GeoCoordinates', latitude: city.lat, longitude: city.lng },
+    },
     isPartOf: { '@type': 'WebSite', url: 'https://alquranhub.org' },
   };
 
   return (
     <div className="pt-city page-enter">
       <Helmet>
-        <title>{pageTitle}</title>
-        <meta name="description" content={metaDesc} />
-        <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:title"       content={pageTitle} />
-        <meta property="og:description" content={metaDesc} />
-        <meta property="og:url"         content={canonicalUrl} />
-        <script type="application/ld+json" id="webpage-schema">{JSON.stringify(webPageSchema)}</script>
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={url} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={url} />
+        <meta name="keywords" content={keywords} />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:url" content={url} />
+        <script type="application/ld+json" id="webpage-schema">{JSON.stringify(schema)}</script>
       </Helmet>
 
-      {/* Breadcrumb (also renders BreadcrumbList JSON-LD) */}
-      <div className="container pt-city-breadcrumb-wrap no-print">
-        <Breadcrumb
-          crumbs={[
-            { label: 'Home',          href: '/' },
-            { label: 'Prayer Times',  href: '/prayer-times' },
-            { label: name },
-          ]}
-        />
-      </div>
-
-      {/* ── HERO ────────────────────────────────────────────── */}
-      <section className="pt-city-hero">
-        <div className="container">
-          <div className="pt-city-hero__inner">
-            <div>
-              <h1 className="pt-city-hero__title">
-                Prayer Times in <span className="text-gold">{name}</span> Today
-              </h1>
-              <div className="pt-city-hero__dates">
-                {gregorianDate && <span className="pt-city-hero__greg">{gregorianDate}</span>}
-                {hijriDate && (
-                  <span className="pt-city-hero__hijri">
-                    <span className="pt-city-hero__hijri-sep">·</span>
-                    {hijriDate}
-                  </span>
-                )}
-              </div>
-              <p className="pt-city-hero__method">
-                📐 University of Islamic Sciences, Karachi &mdash; Hanafi method
-              </p>
-            </div>
-
-            {/* Next prayer countdown (visible on larger screens) */}
-            <div className="pt-city-hero__cd-box no-print">
-              <div className="pt-city-hero__cd-label">Next Prayer</div>
-              <div className="pt-city-hero__cd-name">{nextKey || '—'}</div>
-              <div className="pt-city-hero__cd-time">{nextKey && timings ? to12h(timings[nextKey]) : '—'}</div>
-              <div className="pt-city-hero__cd-digits">
-                {[{ v: cd ? cd.h : 0, l: 'HRS' }, { v: cd ? cd.m : 0, l: 'MIN' }, { v: cd ? cd.s : 0, l: 'SEC' }].map(({ v, l }, i) => (
-                  <div key={l} className="pt-city-hero__cd-unit">
-                    {i > 0 && <span className="pt-city-hero__cd-sep">:</span>}
-                    <div>
-                      <div className="pt-city-hero__cd-num">{!timings ? '--' : fmt2(v)}</div>
-                      <div className="pt-city-hero__cd-cap">{l}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <div className="container">
+        <div className="no-print">
+          <Breadcrumb
+            crumbs={[
+              { label: 'Home', href: '/' },
+              { label: 'Prayer Times', href: '/prayer-times' },
+              { label: name },
+            ]}
+          />
+        </div>
 
-        {/* ── PRAYER CARDS ────────────────────────────────── */}
-        <section className="pt-city-prayers home-section print-section">
-          <div className="pt-city-prayers__grid">
-            {PRAYERS.map(({ key, label, arabic, icon }) => {
-              const isNext    = nextKey === key;
-              const isSunrise = key === 'Sunrise';
-              return (
-                <div
-                  key={key}
-                  className={`pt-city-prayer-card${isNext ? ' is-next' : ''}${isSunrise ? ' is-sunrise' : ''}`}
-                >
-                  <div className="pt-city-prayer-card__icon">{icon}</div>
-                  <div className="pt-city-prayer-card__info">
-                    <div className="pt-city-prayer-card__label">
-                      {label}
-                    </div>
-                    <div className="pt-city-prayer-card__time">
-                      {timings ? to12h(timings[key]) : '--:--'}
-                    </div>
-                    {isNext && cd && (
-                      <div className="pt-city-prayer-card__cd">
-                        {fmt2(cd.h)}h {fmt2(cd.m)}m {fmt2(cd.s)}s
-                      </div>
-                    )}
-                  </div>
-                  {isNext && (
-                    <span className="pt-city-prayer-card__next-badge">Next</span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          {error && !timings && (
-            <p className="pt-city-prayers__error">
-              ⚠️ Could not load prayer times. Please try refreshing.
+        <header className="pt-city-header no-print">
+          <div>
+            <h1>{name} <span className="text-gold">Prayer Times</span> Today, Namaz Timing</h1>
+            <p className="pt-city-date">
+              {IS_SSR ? '\u00a0' : longDate(now)}
+              {!IS_SSR && <span>{hijriToday.day} {hijriToday.monthName} {hijriToday.year}</span>}
             </p>
-          )}
+          </div>
+          <CityMenu city={city} now={now} />
+        </header>
+
+        <div className="no-print"><Today name={name} timesFor={(date) => prayerTimes(city, date)} now={now} /></div>
+        <Timetable city={city} y={y} m={m} d={d} hijri={hijri} />
+        <Guide city={city} y={y} m={m} d={d} />
+        <YearSection city={city} y={y} m={m} d={d} />
+        <QiblaSection city={city} />
+        <section className="pt-city-section no-print">
+          <PrayerFaqSection items={faqs} title={`Questions about namaz times in ${name}`} />
         </section>
-
-        {/* ── QIBLA ───────────────────────────────────────── */}
-        <RevealSection className="home-section pt-city-qibla no-print">
-          <div className="pt-city-qibla__inner">
-            <div className="pt-city-qibla__text">
-              <h2>Qibla Direction from {name}</h2>
-              <p>
-                The compass shows the direction of the Qibla from {name} toward
-                the Masjid al-Haram in Mecca (21.4225°N, 39.8262°E).
-                Calculated using the great-circle bearing formula.
-              </p>
-            </div>
-            <QiblaCompass lat={lat} lng={lng} size={220} />
-          </div>
-        </RevealSection>
-
-        {/* ── MONTHLY TIMETABLE ────────────────────────────── */}
-        <RevealSection className="home-section pt-city-calendar print-section">
-          <div className="pt-city-calendar__header">
-            <h2>Monthly Prayer Timetable — {name}</h2>
-            <div className="pt-city-calendar__actions no-print">
-              <button
-                type="button"
-                className="btn btn-ghost pt-city-cal-toggle"
-                onClick={() => setCalendarOpen((v) => !v)}
-                aria-expanded={calendarOpen}
-              >
-                {calendarOpen ? '▲ Hide Timetable' : '▼ Show Monthly Timetable'}
-              </button>
-              {calendarOpen && calendar && (
-                <button
-                  type="button"
-                  className="btn btn-ghost pt-city-cal-print"
-                  onClick={handlePrint}
-                  aria-label="Print monthly timetable"
-                >
-                  🖨️ Print
-                </button>
-              )}
-            </div>
-          </div>
-
-          {calendarOpen && (
-            <div className="pt-city-calendar__body" ref={tableRef}>
-              {calLoading && (
-                <div className="pt-city-calendar__loading">
-                  <div className="spinner" />
-                  <p>Loading monthly timetable…</p>
-                </div>
-              )}
-              {calError && (
-                <p className="pt-city-calendar__error">
-                  ⚠️ Could not load monthly timetable.
-                </p>
-              )}
-              {!calLoading && !calError && calendar && (
-                <>
-                  <div className="pt-city-calendar__table-wrap">
-                    <table className="pt-city-cal__table">
-                      <thead>
-                        <tr>
-                          <th>Day</th>
-                          <th>Fajr</th>
-                          <th>Sunrise</th>
-                          <th>Dhuhr</th>
-                          <th>Asr</th>
-                          <th>Maghrib</th>
-                          <th>Isha</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {calendar.map((day, i) => (
-                          <CalendarRow key={i} day={day} />
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <p className="pt-city-calendar__note">
-                    All times are calculated using the University of Islamic Sciences, Karachi method (Hanafi).
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-        </RevealSection>
-
-        {/* ── NEARBY CITIES ───────────────────────────────── */}
-        {nearbyCities.length > 0 && (
-          <RevealSection className="home-section pt-city-nearby no-print">
-            <h2>Nearby Cities</h2>
-            <p className="pt-city-nearby__sub">Prayer times for cities close to {name}:</p>
-            <div className="pt-city-nearby__grid">
-              {nearbyCities.map((c) => (
-                <Link
-                  key={c.slug}
-                  to={`/prayer-times/${c.slug}`}
-                  className="pt-city-nearby__card card"
-                >
-                  <span className="pt-city-nearby__name">{c.name}</span>
-                  <span className="pt-city-nearby__cta">View times →</span>
-                </Link>
-              ))}
-            </div>
-          </RevealSection>
-        )}
-
-        {/* ── QURAN CTA ───────────────────────────────────── */}
-        <RevealSection className="home-section no-print">
-          <div className="pt-city-quran-cta card">
-            <div className="pt-city-quran-cta__icon">📖</div>
-            <div>
-              <h2>Read Surah Al-Kahf This Friday</h2>
-              <p>
-                It is a Sunnah to recite Surah Al-Kahf every Friday. Use the
-                time between prayers to connect with the Quran — all 114 Surahs
-                available free, with Arabic, translation, and audio.
-              </p>
-              <div className="pt-city-quran-cta__btns">
-                <Link to="/surah/Al-Kahf" className="btn btn-primary">
-                  Read Surah Al-Kahf →
-                </Link>
-                <Link to="/surah" className="btn btn-ghost">
-                  All Surahs
-                </Link>
-              </div>
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* ── FAQ ─────────────────────────────────────────── */}
-        <RevealSection className="home-section no-print">
-          <PrayerFaqSection city={name} />
-        </RevealSection>
-
+        <OtherCities city={city} y={y} m={m} d={d} />
       </div>
     </div>
   );
+}
+
+export default function PrayerCityPage() {
+  const { city: slug } = useParams();
+  const city = CITY_MAP.get(slug?.toLowerCase());
+  if (!city) return <Navigate to="/prayer-times" replace />;
+  // key: moving to another city starts the page fresh (month, dropdowns)
+  return <CityPage key={city.slug} city={city} />;
 }

@@ -3,7 +3,8 @@
  *
  * Same width and card style as the other pages (.container, plain cards).
  * Left: the payment details people came for ("Send Your Donation", which
- * scripts/prerender.js checks for). Right: why it matters (the ayah, what
+ * scripts/prerender.js checks for): HBL first, SadaPay as the other way, both
+ * from data/donation.js. Right: why it matters (the ayah, what
  * the money keeps free, a note from the founder). Below: ways to help
  * without money, so nobody leaves feeling they can't take part.
  *
@@ -20,7 +21,6 @@ import {
   IconWorld,
   IconShieldCheck,
   IconBolt,
-  IconUserCheck,
   IconBook,
   IconHeadphones,
   IconMoonStars,
@@ -29,9 +29,11 @@ import {
   IconMessageCircle,
   IconHeartHandshake,
   IconArrowRight,
-  IconRosetteDiscountCheck,
+  IconBuildingBank,
+  IconQrcode,
 } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
+import { ACCOUNT_NAME, HBL, SADAPAY_ID, trackDonation } from '../data/donation';
 import { pageSeo } from '../data/pageSeo';
 import './SupportPage.css';
 
@@ -39,31 +41,36 @@ const seo = pageSeo.support;
 const PAGE_URL = `https://alquranhub.org${seo.path}`;
 const SITE_URL = 'https://alquranhub.org';
 
-const ACCOUNT_ID = '03201494772';
-const ACCOUNT_NAME = 'Subhan Naeem';
-const IBAN = 'PK35SADA0000003201494772';
-
 const TABS = [
   { id: 'pk', label: 'In Pakistan' },
   { id: 'intl', label: 'International' },
 ];
 
 const PK_STEPS = [
-  <>Open <strong>SadaPay</strong> or any banking app that supports IBFT.</>,
-  <>Go to <strong>Send Money</strong> and enter the account ID <strong>{ACCOUNT_ID}</strong>.</>,
-  <>Check that the name shows as <strong>{ACCOUNT_NAME}</strong>, then confirm.</>,
+  <>Scan the QR with your banking app, or copy the <strong>IBAN</strong> and paste it under Send Money.</>,
+  <>Check that the name shows as <strong>{ACCOUNT_NAME}</strong>.</>,
+  <>Enter any amount you like and confirm.</>,
 ];
 
 const INTL_STEPS = [
-  <>Send it through your own <strong>Wise</strong> account for the lowest fees.</>,
-  <>Or ask your bank for a <strong>SWIFT</strong> transfer to this IBAN.</>,
+  <>With <strong>Wise</strong>, send Pakistani rupees (PKR) to this IBAN. Wise does not offer this from the UAE yet.</>,
+  <>Or ask your bank for an international transfer with the <strong>IBAN</strong> and <strong>SWIFT code</strong>.</>,
   <>Check that the name shows as <strong>{ACCOUNT_NAME}</strong>, then confirm.</>,
 ];
+
+/** Visitors whose clock isn't on Pakistan time start on the International tab. */
+function firstTab() {
+  if (import.meta.env.SSR) return 'pk';
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Karachi' ? 'pk' : 'intl';
+  } catch {
+    return 'pk';
+  }
+}
 
 const TRUST = [
   { Icon: IconBolt, text: 'Direct transfer' },
   { Icon: IconShieldCheck, text: 'No middleman' },
-  { Icon: IconUserCheck, text: 'Verified account' },
 ];
 
 // Al-Baqarah 2:127, the dua of Ibrahim and Ismail (peace be upon them) while
@@ -79,13 +86,14 @@ const KEPT_FREE = [
   { Icon: IconClock, text: 'Prayer times, tasbih and the Verse of the Day' },
 ];
 
-function CopyField({ label, value, mono = true }) {
+function CopyField({ label, value, mono = true, bank = 'HBL' }) {
   const [copied, setCopied] = useState(false);
 
   const copy = () => {
     navigator.clipboard?.writeText(value).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      trackDonation('donate_copy', { field: `${bank} ${label}`, place: 'support_page' });
     }).catch(() => {});
   };
 
@@ -130,8 +138,7 @@ function ShareButton() {
 }
 
 export default function SupportPage() {
-  // Defaults to "In Pakistan": most visitors are local.
-  const [activeTab, setActiveTab] = useState('pk');
+  const [activeTab, setActiveTab] = useState(firstTab);
   const tabRefs = useRef({});
 
   function handleTabKeyDown(e) {
@@ -203,27 +210,50 @@ export default function SupportPage() {
               <div className="sp-account">
                 <div className="sp-account-head">
                   <span className="sp-account-logo" aria-hidden="true">
-                    {isPk
-                      ? <img src="/images/sadapay-logo.png" alt="" width="40" height="40" />
-                      : <IconWorld size={22} stroke={1.7} />}
+                    <IconBuildingBank size={22} stroke={1.7} />
                   </span>
                   <div>
-                    <p className="sp-account-name">{isPk ? 'SadaPay' : 'Bank transfer (IBAN)'}</p>
+                    <p className="sp-account-name">{isPk ? 'HBL' : 'HBL, by international transfer'}</p>
                     <p className="sp-account-meta">
-                      {isPk ? 'Instant transfer from any Pakistani bank or wallet' : 'Works from any country'}
+                      {isPk ? 'Send from any Pakistani bank or wallet' : 'Send with Wise or from your own bank'}
                     </p>
                   </div>
-                  <span className="sp-verified">
-                    <IconRosetteDiscountCheck size={15} stroke={2} aria-hidden="true" />
-                    Verified
-                  </span>
+                </div>
+
+                {/* A Raast code: only Pakistani bank and wallet apps can read it */}
+                <div className={`sp-qr${isPk ? '' : ' sp-qr--after'}`}>
+                  <img src={HBL.qr} alt={`QR code to pay ${ACCOUNT_NAME}'s HBL account`} width="168" height="168" />
+                  <div>
+                    <p className="sp-qr-title">{isPk ? 'Pay with QR' : 'Have a Pakistani bank app?'}</p>
+                    <p className="sp-qr-desktop">
+                      {isPk
+                        ? 'Open the QR scanner in your banking app and point it at this code. You only enter the amount.'
+                        : 'Scan this code with it from any country. Foreign banking apps can\'t read it, so use the IBAN with those.'}
+                    </p>
+                    <p className="sp-qr-phone">
+                      {isPk
+                        ? 'Save the QR, then open it from the gallery inside your banking app.'
+                        : 'Save the QR and open it from the gallery inside that app. Foreign banking apps can\'t read it, so use the IBAN with those.'}
+                    </p>
+                    <a
+                      className="btn btn-secondary sp-qr-phone"
+                      href={HBL.qrDownload}
+                      download="Al-Quran-Hub-HBL-QR.png"
+                      onClick={() => trackDonation('donate_qr_save', { place: 'support_page' })}
+                    >
+                      <IconQrcode size={17} stroke={1.9} aria-hidden="true" />
+                      Save QR
+                    </a>
+                  </div>
                 </div>
 
                 <div className="sp-fields">
+                  <CopyField label="IBAN" value={HBL.iban} />
                   {isPk
-                    ? <CopyField label="Account ID" value={ACCOUNT_ID} />
-                    : <CopyField label="IBAN" value={IBAN} />}
+                    ? <CopyField label="Account number" value={HBL.account} />
+                    : <CopyField label="SWIFT code" value={HBL.swift} />}
                   <CopyField label="Account holder" value={ACCOUNT_NAME} mono={false} />
+                  {!isPk && <CopyField label="Bank" value={HBL.bank} mono={false} />}
                 </div>
               </div>
 
@@ -236,6 +266,18 @@ export default function SupportPage() {
                   </li>
                 ))}
               </ol>
+
+              {isPk && (
+                <>
+                  <h3 className="sp-steps-title">Or use SadaPay</h3>
+                  <div className="sp-account sp-account--other">
+                    <span className="sp-account-logo" aria-hidden="true">
+                      <img src="/images/sadapay-logo.png" alt="" width="40" height="40" />
+                    </span>
+                    <CopyField label="Account ID" value={SADAPAY_ID} bank="SadaPay" />
+                  </div>
+                </>
+              )}
             </div>
 
             <ul className="sp-trust" aria-label="Why it is safe">
@@ -271,7 +313,7 @@ export default function SupportPage() {
               </ul>
               <p className="sp-reach">
                 People from <strong>more than 70 countries</strong> have read and listened here since March 2026.
-                Every one of them uses it free, because of people like you.
+                Every one of them uses it for free.
               </p>
             </section>
 

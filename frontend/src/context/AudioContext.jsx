@@ -55,7 +55,7 @@ export const AudioProvider = ({ children }) => {
   }, [showUr]);
 
   // ── Translation language preference ────────────────────────────────────────
-  // 'english' | 'urdu', or null when the visitor has never been asked. This is
+  // 'english' | 'urdu', or null when the visitor never picked one (English). This is
   // the single switch behind both the on-page translation (showEn/showUr) and
   // which combined recitation the Play button will use — it never starts
   // playback by itself.

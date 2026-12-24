@@ -4,6 +4,7 @@ import { Routes, Route, useLocation, matchPath } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import ScrollToTop from './components/ScrollToTop';
 import Navbar from './components/Navbar';
+import RamadanBar from './components/RamadanBar';
 import Footer from './components/Footer';
 import RouteErrorBoundary, { QuietBoundary } from './components/RouteErrorBoundary';
 import { useAudio } from './context/AudioContext';
@@ -25,7 +26,6 @@ const DaroodReminderToast = lazy(() => import('./components/DaroodReminderToast'
 const DuaPill             = lazy(() => import('./components/DuaPill'));
 // Floating dua button switch — false hides it site-wide (its code isn't even loaded).
 const SHOW_DUA_PILL = false;
-const LanguagePrompt      = lazy(() => import('./components/LanguagePrompt'));
 const LoginModal          = lazy(() => import('./components/LoginModal'));
 
 // ── Home is eagerly loaded (critical first paint) ────────────────────────────
@@ -202,6 +202,9 @@ export default function App() {
         {routeSeo && <meta property="og:description" content={routeSeo.ogDescription || routeSeo.description} />}
       </Helmet>
       <ScrollToTop />
+      <OptionalWidget>
+        <RamadanBar />
+      </OptionalWidget>
       {/* Persistent top navigation */}
       <Navbar />
 
@@ -242,11 +245,6 @@ export default function App() {
       </OptionalWidget>
 
       {/* Floating back-to-top arrow — site-wide, appears past 300px of scroll */}
-
-      {/* First-visit translation language prompt — desktop only, dismissible */}
-      <OptionalWidget>
-        <LanguagePrompt />
-      </OptionalWidget>
 
       {/* Push notification permission banner */}
       <OptionalWidget>

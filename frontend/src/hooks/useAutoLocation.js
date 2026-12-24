@@ -7,7 +7,7 @@ const CACHE_KEY = 'autoLocation';
 function readCache() {
   try {
     const c = JSON.parse(sessionStorage.getItem(CACHE_KEY));
-    return c && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? c : null;
+    return c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && 'country' in c ? c : null;
   } catch {
     return null;
   }
@@ -29,31 +29,35 @@ async function hasGeoPermission() {
   }
 }
 
-function fromGps() {
+/** Precise position. Asks for permission if the visitor hasn't decided yet. */
+export function fromGps(timeout = 7000) {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude: lat, longitude: lng } = pos.coords;
         let city = 'Your Location';
+        let country = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Karachi' ? 'PK' : '';
         try {
-          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=en`);
           const json = await r.json();
           city = json.address?.city || json.address?.town || json.address?.village || city;
+          country = json.address?.country_code?.toUpperCase() || country;
         } catch {}
-        resolve({ lat, lng, city });
+        resolve({ lat, lng, city, country });
       },
       reject,
-      { timeout: 7000 }
+      // A position from the last 10 minutes is fine and comes back at once
+      { timeout, maximumAge: 600_000 }
     );
   });
 }
 
 // Approximate city from the visitor's IP — no browser permission prompt.
-async function fromIp() {
-  const r = await fetch('https://ipwho.is/?fields=success,latitude,longitude,city');
+export async function fromIp() {
+  const r = await fetch('https://ipwho.is/?fields=success,latitude,longitude,city,country_code');
   const json = await r.json();
   if (!json.success || !Number.isFinite(json.latitude)) throw new Error('ip lookup failed');
-  return { lat: json.latitude, lng: json.longitude, city: json.city || 'Your Location' };
+  return { lat: json.latitude, lng: json.longitude, city: json.city || 'Your Location', country: json.country_code || '' };
 }
 
 /**
@@ -63,13 +67,14 @@ async function fromIp() {
  *
  * Never asks for location permission: uses precise GPS only if the visitor
  * already granted it, otherwise an IP-based estimate. Cached per session.
+ * `country` is a two-letter code, or '' when unknown.
  */
 export function useAutoLocation() {
   const [loc, setLoc] = useState(() => {
     const cached = readCache();
     return cached
-      ? { coords: { lat: cached.lat, lng: cached.lng, isFallback: false }, city: cached.city }
-      : { coords: { lat: DEFAULT_CITY.lat, lng: DEFAULT_CITY.lng, isFallback: true }, city: DEFAULT_CITY.name };
+      ? { coords: { lat: cached.lat, lng: cached.lng, isFallback: false }, city: cached.city, country: cached.country }
+      : { coords: { lat: DEFAULT_CITY.lat, lng: DEFAULT_CITY.lng, isFallback: true }, city: DEFAULT_CITY.name, country: 'PK' };
   });
 
   useEffect(() => {
@@ -86,7 +91,7 @@ export function useAutoLocation() {
       }
       if (!result || cancelled) return; // stay on the Lahore fallback
       writeCache(result);
-      setLoc({ coords: { lat: result.lat, lng: result.lng, isFallback: false }, city: result.city });
+      setLoc({ coords: { lat: result.lat, lng: result.lng, isFallback: false }, city: result.city, country: result.country });
     })();
 
     return () => { cancelled = true; };

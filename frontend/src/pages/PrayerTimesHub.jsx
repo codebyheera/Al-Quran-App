@@ -1,402 +1,277 @@
 /**
- * PrayerTimesHub.jsx — /prayer-times
+ * PrayerTimesHub.jsx: /prayer-times
  *
- * Sections (in order):
- *  1. Hero  — geolocation-based live prayer times
- *  2. Top Cities grid — 10 city cards, single shared interval countdown
- *  3. Qibla Direction — compass for detected/default location
- *  4. Quran CTA — link to /surah + lazy VerseOfDay
- *  5. FAQ — general prayer time questions
+ * Sections, in order:
+ *  1. Heading, date, city search
+ *  2. Today's times for the visitor's place (countdown card and six times)
+ *  3. Start and end of each prayer in the ten cities
+ *  4. Qibla
+ *  5. FAQ
+ *
+ * Times in Pakistan are worked out in the browser (lib/prayerCalc.js), so they
+ * show at once and match the city pages. Abroad they come from Aladhan; the
+ * place before stays on screen until they arrive. The prerendered HTML has no times in it,
+ * because it is only rebuilt on deploy (IS_SSR).
  */
 
-import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { IconArrowRight } from '@tabler/icons-react';
-import { CITIES, calcQiblaBearing } from '../data/prayerCities';
-import QiblaCompass from '../components/QiblaCompass';
 import Breadcrumb from '../components/Breadcrumb';
+import PlaceSearch from '../components/PlaceSearch';
 import PrayerFaqSection from '../components/PrayerFaqSection';
-import { RevealSection } from '../components/RevealSection';
+import QiblaCompass from '../components/QiblaCompass';
+import TextTabs from '../components/TextTabs';
+import { PRAYERS, Today, dayState, longDate, useClock, wrap } from '../components/PrayerToday';
+import { CITIES, calcQiblaBearing, distanceToKaaba } from '../data/prayerCities';
+import { findPlace } from '../data/pakistanPlaces';
+import { HIJRI_OFFSET, getHubFaqs, hijriDate, matchHijriOffset } from '../data/prayerCityContent';
+import { pageSeo } from '../data/pageSeo';
 import { useAutoLocation } from '../hooks/useAutoLocation';
+import { addDays, clock, pakistanNow, prayerTimes } from '../lib/prayerCalc';
+import { NoSunError, dayKey, loadAbroad } from '../lib/prayerAbroad';
 import api from '../lib/api';
+import './PrayerCityPage.css';
 import './PrayerTimesHub.css';
-import './SurahList.css';
-import SurahCard from '../components/SurahCard';
-import { getSurah } from '../data/surahIndex';
 
-const VerseOfDay = lazy(() => import('../components/VerseOfDay'));
+const IS_SSR = import.meta.env.SSR;
+const PAGE_URL = 'https://alquranhub.org/prayer-times';
+const LAHORE = findPlace('Lahore');
 
-// ── Prayer list (no Sunrise on hub to keep cards tight) ────────────────────
-const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+// ── The place on screen ──────────────────────────────────────────
+const SAVED_KEY = 'prayerPlace';
 
-// ── Popular Surahs ─────────────────────────────────────────────────────────
-// Same data (and harakat Arabic names) as every other Surah card.
-const POPULAR_SURAHS = [1, 36, 18, 55, 67, 56, 2, 19, 12, 112, 113, 114].map(getSurah);
-
-// ── Helpers ─────────────────────────────────────────────────────────────────
-function to12h(timeStr) {
-  if (!timeStr) return '—';
-  const clean = timeStr.split(' ')[0];
-  const [h, m] = clean.split(':').map(Number);
-  const period = h >= 12 ? 'PM' : 'AM';
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${period}`;
-}
-
-function parseToDate(timeStr) {
-  const clean = timeStr.split(' ')[0];
-  const [h, m] = clean.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d;
-}
-
-function getNextPrayer(timings) {
-  if (!timings) return null;
-  const now = new Date();
-  for (const key of PRAYERS) {
-    if (parseToDate(timings[key]) > now) return key;
+function readSaved() {
+  try {
+    const p = JSON.parse(localStorage.getItem(SAVED_KEY));
+    return p?.name && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? p : null;
+  } catch {
+    return null;
   }
-  return 'Fajr'; // wrap to next day
 }
 
-/**
- * Compute countdown to next prayer.
- * now is a Date object (from parent interval — Gap 3 fix).
- */
-function computeCountdown(timings, nextKey, now) {
-  if (!timings || !nextKey) return null;
-  let t = parseToDate(timings[nextKey]);
-  if (t <= now) t = new Date(t.getTime() + 86_400_000);
-  const diff = t - now;
+/** The place picked by the visitor, else the detected one, else Lahore. */
+function usePlace() {
+  const [picked, setPicked] = useState(readSaved);
+  const { coords, city, country } = useAutoLocation();
+
+  const wanted = useMemo(() => {
+    if (picked) return picked;
+    if (coords.isFallback) return LAHORE;
+    // Detected from the internet connection: use the town's own coordinates, so
+    // the times are the same as when it is picked in the search
+    return (country === 'PK' && findPlace(city)) || { name: city, lat: coords.lat, lng: coords.lng, country };
+  }, [picked, coords, city, country]);
+
+  const isAbroad = wanted.country !== 'PK';
+  const [abroad, setAbroad] = useState(null); // { place, read, days }
+  const [failed, setFailed] = useState(null); // { place, noSun }
+  useClock(); // ticks every second
+
+  const loaded = isAbroad && abroad?.place === wanted;
+  // Loaded a week ahead; asked again when it runs out on a page left open
+  const isFresh = loaded && Boolean(abroad.days[dayKey(addDays(abroad.read(), 2))]);
+  useEffect(() => {
+    if (!isAbroad || isFresh) return undefined;
+    let cancelled = false;
+    setFailed(null);
+    loadAbroad(wanted)
+      .then((data) => { if (!cancelled) setAbroad({ place: wanted, ...data }); })
+      .catch((err) => { if (!cancelled) setFailed({ place: wanted, noSun: err instanceof NoSunError }); });
+    return () => { cancelled = true; };
+  }, [wanted, isAbroad, isFresh]);
+
+  const pick = useCallback((place) => {
+    setPicked({ ...place });
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(place)); } catch { /* private mode */ }
+  }, []);
+
+  // What is on screen: the wanted place once its times are there, until then
+  // the one before it
+  const shownRef = useRef({ place: LAHORE });
+  if (!isAbroad) shownRef.current = { place: wanted };
+  else if (loaded) shownRef.current = abroad;
+  let shown = shownRef.current;
+  if (shown.days && !shown.days[dayKey(addDays(shown.read(), 1))]) shown = { place: LAHORE };
+
+  const { place } = shown;
   return {
-    h: Math.floor(diff / 3_600_000),
-    m: Math.floor((diff % 3_600_000) / 60_000),
-    s: Math.floor((diff % 60_000) / 1_000),
+    place,
+    pick,
+    now: (shown.read || pakistanNow)(),
+    timesFor: shown.days ? (date) => shown.days[dayKey(date)] : (date) => prayerTimes(place, date),
+    isPicked: Boolean(picked) && place === wanted,
+    wanted,
+    failed: failed?.place === wanted ? failed : null,
   };
 }
 
-function fmt2(n) { return String(n).padStart(2, '0'); }
+// ── Every city, one prayer at a time ─────────────────────────────
+const TABS = PRAYERS.map((id) => ({ id, label: id }));
+const ENDS = { Fajr: 'Sunrise', Dhuhr: 'Asr', Asr: 'Maghrib', Maghrib: 'Isha' };
 
-// ── Default location: Lahore (Gap 4) ────────────────────────────────────────
-const DEFAULT_CITY = CITIES.find((c) => c.slug === 'lahore');
-
-// ── Sub-component: single city card in the grid ──────────────────────────────
-function CityCard({ city, now }) {
-  const [timings, setTimings] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function fetchCity() {
-      try {
-        const { data } = await api.get(`/api/prayer-times/city/${city.slug}`);
-        if (!cancelled) setTimings(data.timings);
-      } catch (err) {
-        try {
-          const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${city.lat}&longitude=${city.lng}&method=1&school=1`);
-          const json = await res.json();
-          if (!cancelled) setTimings(json.data.timings);
-        } catch (e) {}
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    fetchCity();
-    return () => { cancelled = true; };
-  }, [city.slug, city.lat, city.lng]);
-
-  const nextKey  = timings ? getNextPrayer(timings) : null;
-  // Gap 3: countdown computed from shared `now` prop — no per-card interval
-  const cd       = timings && nextKey && now ? computeCountdown(timings, nextKey, now) : null;
+const ByCity = memo(function ByCity({ y, m, d }) {
+  const today = { y, m, d };
+  const [prayer, setPrayer] = useState(() =>
+    (IS_SSR ? 'Maghrib' : dayState((date) => prayerTimes(LAHORE, date), pakistanNow()).next));
 
   return (
-    <Link
-      to={`/prayer-times/${city.slug}`}
-      className="pt-hub-city-card card"
-      aria-label={`Prayer times in ${city.name}`}
-    >
-      <div className="pt-hub-city-card__top">
-        <span className="pt-hub-city-card__name">{city.name}</span>
-        <IconArrowRight className="pt-hub-city-card__arrow" size={16} stroke={2} aria-hidden="true" />
+    <section className="pt-city-section">
+      <h2>Namaz time in Pakistan by city</h2>
+      <div className="pt-city-controls">
+        <TextTabs tabs={TABS} value={prayer} onChange={setPrayer} label="Prayer" panelId="pt-hub-cities" />
       </div>
-
-      {loading ? (
-        <div className="pt-hub-city-card__skeleton">
-          <div className="skeleton-line" />
-          <div className="skeleton-line short" />
-        </div>
-      ) : timings && nextKey ? (
-        <>
-          <div className="pt-hub-city-card__next-prayer">
-            <span className="pt-hub-city-card__prayer-name">{nextKey}</span>
-            <span className="pt-hub-city-card__prayer-time">
-              {to12h(timings[nextKey])}
-            </span>
-          </div>
-          {cd && (
-            <div className="pt-hub-city-card__countdown">
-              <span className="pt-hub-city-card__cd-label">in</span>
-              <span className="pt-hub-city-card__cd-value">
-                {fmt2(cd.h)}:{fmt2(cd.m)}:{fmt2(cd.s)}
-              </span>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="pt-hub-city-card__error">Times unavailable</div>
-      )}
-    </Link>
-  );
-}
-
-// ── Hero: user's detected location + live widget ─────────────────────────────
-function HeroWidget() {
-  const { coords, city }       = useAutoLocation();
-  const [timings, setTimings] = useState(null);
-  const [nextKey, setNextKey] = useState(null);
-  const [cd, setCd]           = useState(null);
-
-  // Fetch timings once coords resolved
-  useEffect(() => {
-    let cancelled = false;
-    let interval  = null;
-
-    async function load() {
-      try {
-        let t;
-        if (coords.isFallback) {
-          try {
-            const { data } = await api.get('/api/prayer-times/city/lahore');
-            t = data.timings;
-          } catch (err) {
-            const res = await fetch(
-              `https://api.aladhan.com/v1/timings?latitude=${DEFAULT_CITY.lat}&longitude=${DEFAULT_CITY.lng}&method=1&school=1`
+      <div id="pt-hub-cities" role="tabpanel" aria-labelledby={`pt-tab-${prayer}`}>
+        <ul className="pt-city-others">
+          {CITIES.map((city) => {
+            const times = prayerTimes(city, today);
+            const end = prayer === 'Isha' ? prayerTimes(city, addDays(today, 1)).Fajr : times[ENDS[prayer]];
+            return (
+              <li key={city.slug}>
+                <Link to={`/prayer-times/${city.slug}`} className="pt-city-panel">
+                  <span className="pt-city-others__name">{city.name}</span>
+                  <strong>{IS_SSR ? '--:--' : clock(times[prayer])}</strong>
+                  <span>{IS_SSR ? 'Prayer times' : `Ends ${clock(end)}`}</span>
+                  {prayer === 'Asr' && !IS_SSR && <span>Shafi {clock(times.AsrShafi)}</span>}
+                </Link>
+              </li>
             );
-            const json = await res.json();
-            t = json.data.timings;
-          }
-        } else {
-          // Direct Aladhan call for arbitrary coords
-          const res = await fetch(
-            `https://api.aladhan.com/v1/timings?latitude=${coords.lat}&longitude=${coords.lng}&method=1&school=1`
-          );
-          const json = await res.json();
-          t = json.data.timings;
-        }
-        if (cancelled) return;
-        setTimings(t);
-        const nk = getNextPrayer(t);
-        setNextKey(nk);
-
-        interval = setInterval(() => {
-          const now = new Date();
-          const newNk = getNextPrayer(t);
-          setNextKey(newNk);
-          setCd(computeCountdown(t, newNk, now));
-        }, 1000);
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    load();
-    return () => { cancelled = true; if (interval) clearInterval(interval); };
-  }, [coords]);
-
-  return (
-    <div className="pt-hub-hero__widget">
-      {/* Next prayer countdown */}
-      <div className="pt-hub-hero__countdown">
-        <div className="pt-hub-hero__location">
-          <span className="pt-hub-hero__loc-dot" />
-          <span>{city}</span>
-        </div>
-        <div className="pt-hub-hero__cd-label">Next: <strong>{nextKey || '—'}</strong> at {nextKey && timings ? to12h(timings[nextKey]) : '—'}</div>
-        <div className="pt-hub-hero__cd-digits">
-          {[
-            { v: cd ? cd.h : 0, l: 'HRS' },
-            { v: cd ? cd.m : 0, l: 'MIN' },
-            { v: cd ? cd.s : 0, l: 'SEC' },
-          ].map(({ v, l }, i) => (
-            <div key={l} className="pt-hub-hero__cd-unit">
-              {i > 0 && <span className="pt-hub-hero__cd-sep">:</span>}
-              <div className="pt-hub-hero__cd-block">
-                <span className="pt-hub-hero__cd-num">{!timings ? '--' : fmt2(v)}</span>
-                <span className="pt-hub-hero__cd-cap">{l}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+          })}
+        </ul>
       </div>
-
-      {/* 5 prayer pills */}
-      <div className="pt-hub-hero__prayers">
-        {PRAYERS.map((key) => (
-          <div
-            key={key}
-            className={`pt-hub-hero__prayer-pill${nextKey === key ? ' active' : ''}`}
-          >
-            <span className="pt-hub-hero__prayer-key">{key}</span>
-            {(() => {
-              // "5:30" and "AM" as separate spans so phones can stack them
-              // and fit all five prayers in one row.
-              const [time, period] = timings ? to12h(timings[key]).split(' ') : ['--:--', ''];
-              return (
-                <span className="pt-hub-hero__prayer-val">
-                  {time}
-                  {period && <span className="pt-hub-hero__prayer-ampm"> {period}</span>}
-                </span>
-              );
-            })()}
-          </div>
-        ))}
-      </div>
-    </div>
+      <p className="pt-city-small">
+        Open a city for its 7 day, monthly and Ramadan timetable.
+      </p>
+    </section>
   );
-}
+});
 
-// ── Main page component ──────────────────────────────────────────────────────
+// ── Qibla ────────────────────────────────────────────────────────
+const Qibla = memo(function Qibla({ place }) {
+  const { name, lat, lng } = place;
+  const from = name === 'Your Location' ? 'your location' : name;
+  return (
+    <section className="pt-city-section">
+      <h2>Qibla direction from {from}</h2>
+      <div className="pt-city-panel pt-city-qibla">
+        <QiblaCompass lat={lat} lng={lng} size={190} />
+        <div className="pt-city-text">
+          <p className="pt-city-qibla__degree">{Math.round(calcQiblaBearing(lat, lng))}° from north</p>
+          <p>
+            Measured clockwise from true north. Makkah is about{' '}
+            {distanceToKaaba(place).toLocaleString('en-US')} km from {from} in a straight line.
+          </p>
+          <p>
+            On a phone, tap Enable Compass, hold it flat and turn until the needle points to the Kaaba.
+            Keep away from metal and magnets, which throw a compass off.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+});
+
+// ── Page ─────────────────────────────────────────────────────────
 export default function PrayerTimesHub() {
-  // Gap 3: single shared `now` ticker — all city cards read from this
-  const [now, setNow] = useState(new Date());
+  const { place, pick, now, timesFor, isPicked, wanted, failed } = usePlace();
+  const [hasPicked, setHasPicked] = useState(false); // on this visit
+  const onPick = useCallback((p) => { setHasPicked(true); pick(p); }, [pick]);
+  const inPakistan = place.country === 'PK';
+  const { y, m, d } = pakistanNow();
 
+  const [hijri, setHijri] = useState(HIJRI_OFFSET);
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
+    let cancelled = false;
+    api.get('/api/prayer-times/hijri-date')
+      .then(({ data }) => { if (!cancelled) setHijri(matchHijriOffset({ y, m, d }, data)); })
+      .catch(() => { /* keep the usual offset */ });
+    return () => { cancelled = true; };
+  }, [y, m, d]);
+  const hijriToday = hijriDate(now, hijri);
 
-  // Hero-section user coords for Qibla — shares detection with HeroWidget
-  const { coords: userCoords } = useAutoLocation();
+  const faqs = useMemo(() => getHubFaqs({ y, m, d }, !IS_SSR), [y, m, d]);
+  const { title, description, keywords } = pageSeo.prayerTimesHub;
+  const placeName = place.name === 'Your Location' ? 'your location' : place.name;
 
-  const canonicalUrl = 'https://alquranhub.org/prayer-times';
+  // What the search says under its bar
+  const isLoading = hasPicked && wanted !== place && !failed;
+  let message = { text: 'Search any city in Pakistan or around the world.', tone: '' };
+  if (isLoading) {
+    message = { text: `Getting prayer times for ${wanted.name}`, tone: 'busy' };
+  } else if (hasPicked && failed) {
+    message = {
+      text: failed.noSun
+        ? `The sun does not rise or set in ${wanted.name} at this time of year, so follow the timetable of your local mosque. Still showing ${place.name}.`
+        : `Could not get prayer times for ${wanted.name}. Still showing ${place.name}. Please try again.`,
+      tone: 'error',
+    };
+  } else if (hasPicked) {
+    const { next, to } = dayState(timesFor, now);
+    message = { text: `Updated for ${placeName}. Next is ${next} at ${wrap(to)}.`, tone: 'done' };
+  }
+
+  const citySlug = place.slug || (inPakistan && findPlace(place.name)?.slug);
 
   return (
-    <div className="pt-hub page-enter">
+    <div className="pt-city page-enter">
       <Helmet>
-        <title>Namaz &amp; Prayer Times in Pakistan | Al-Quran Hub</title>
-        <meta
-          name="description"
-          content="Accurate daily prayer times for 10 Pakistani cities — Fajr, Dhuhr, Asr, Maghrib & Isha. Free Qibla compass, Hanafi method, updated daily."
-        />
-        <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:title" content="Namaz &amp; Prayer Times in Pakistan | Al-Quran Hub" />
-        <meta property="og:description" content="Accurate daily prayer times for 10 Pakistani cities — Fajr, Dhuhr, Asr, Maghrib & Isha. Free Qibla compass, Hanafi method, updated daily." />
-        <meta property="og:url" content={canonicalUrl} />
-        {/* WebPage schema */}
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={PAGE_URL} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={PAGE_URL} />
+        <meta name="keywords" content={keywords} />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:url" content={PAGE_URL} />
         <script type="application/ld+json" id="hub-webpage-schema">{JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'WebPage',
-          name: 'Namaz & Prayer Times in Pakistan | Al-Quran Hub',
-          description: 'Accurate daily prayer times for 10 Pakistani cities — Fajr, Dhuhr, Asr, Maghrib & Isha. Free Qibla compass, Hanafi method, updated daily.',
-          url: canonicalUrl,
+          name: title,
+          description,
+          url: PAGE_URL,
           inLanguage: 'en',
           isPartOf: { '@type': 'WebSite', url: 'https://alquranhub.org' },
-        })}</script>
-        {/* BreadcrumbList schema */}
-        <script type="application/ld+json" id="hub-breadcrumb-schema">{JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://alquranhub.org' },
-            { '@type': 'ListItem', position: 2, name: 'Prayer Times', item: canonicalUrl },
-          ],
         })}</script>
       </Helmet>
 
       <div className="container">
+        <Breadcrumb crumbs={[{ label: 'Home', href: '/' }, { label: 'Prayer Times' }]} />
 
-        {/* ── HEADER + LIVE TIMES (same layout as Surah/Juz/Tasbih) ── */}
-        <section className="pt-hub-top" aria-labelledby="pt-hub-title">
-          {/* BreadcrumbList JSON-LD is in the Helmet above */}
-          <Breadcrumb schema={false} crumbs={[
-            { label: 'Home', href: '/' },
-            { label: 'Prayer Times', href: '/prayer-times' },
-          ]} />
-          <div className="pt-hub-header">
-            <h1 id="pt-hub-title" className="pt-hub-title">
-              Prayer <span className="text-gold">Times</span>
-            </h1>
-            <p className="pt-hub-sub text-muted">
-              Accurate daily prayer times for your location: Fajr, Dhuhr, Asr, Maghrib and Isha.
-              Hanafi method (University of Islamic Sciences, Karachi).
-            </p>
-          </div>
-          <HeroWidget />
+        <header className="pt-hub-header">
+          <h1><span className="text-gold">Prayer Times</span> Today, Namaz Timing Worldwide</h1>
+          <p className="pt-city-date">
+            {IS_SSR ? '\u00a0' : longDate(now)}
+            {!IS_SSR && inPakistan && <span>{hijriToday.day} {hijriToday.monthName} {hijriToday.year}</span>}
+          </p>
+          <PlaceSearch onPick={onPick} message={message} />
+        </header>
+
+        {/* key: a new place fades in */}
+        <section
+          key={`${place.name} ${place.lat}`}
+          className={`pt-hub-now${hasPicked ? ' is-new' : ''}${isLoading ? ' is-loading' : ''}`}
+          aria-busy={isLoading}
+        >
+          <h2 className="pt-hub-place">Namaz timing in {placeName}</h2>
+          <Today name={placeName} timesFor={timesFor} now={now} />
+          <p className="pt-city-small">
+            {citySlug
+              ? <Link to={`/prayer-times/${citySlug}`}>See the full {place.name} timetable</Link>
+              : 'Prayer start times. Jamaat times are set by each mosque.'}
+            {!IS_SSR && !isPicked && <span className="pt-hub-guess">Not your city? Search for it above.</span>}
+          </p>
         </section>
 
-
-        {/* ── TOP CITIES GRID ───────────────────────────────── */}
-        <RevealSection className="home-section">
-          <div className="flex-between mb-2">
-            <h2>Prayer Times by City</h2>
-          </div>
-          <p className="pt-hub-cities-sub">
-            Select a city to see full daily schedule, monthly timetable, and Qibla direction.
+        <ByCity y={y} m={m} d={d} />
+        <Qibla place={place} />
+        <section className="pt-city-section">
+          <PrayerFaqSection items={faqs} title="Questions about prayer times" />
+          <p className="pt-city-small">
+            Finished praying? <Link to="/surah">Read the Quran</Link> or open the <Link to="/tasbih">tasbih counter</Link>.
           </p>
-          <div className="pt-hub-cities-grid">
-            {CITIES.map((city) => (
-              <CityCard key={city.slug} city={city} now={now} />
-            ))}
-          </div>
-        </RevealSection>
-
-        {/* ── QIBLA DIRECTION ──────────────────────────────── */}
-        <RevealSection className="home-section pt-hub-qibla-section">
-          <div className="pt-hub-qibla-inner">
-            <div className="pt-hub-qibla-text">
-              <h2>Find Your Qibla</h2>
-              <p>
-                The compass below shows the Qibla direction from your current location (or Lahore
-                by default). It uses the great-circle bearing toward the Masjid al-Haram in Mecca
-                (21.4225°N, 39.8262°E).
-              </p>
-              <p className="pt-hub-qibla-note">
-                For a precise reading, face the direction indicated by the gold needle.
-              </p>
-            </div>
-            <div className="pt-hub-qibla-compass">
-              <QiblaCompass lat={userCoords.lat} lng={userCoords.lng} size={240} />
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* ── VERSE OF THE DAY ────────────────────────────────────────────── */}
-        <RevealSection className="home-section">
-          <div className="flex-between mb-2">
-            <h2>Verse of the Day</h2>
-            <Link to="/surah" className="btn btn-ghost pt-hub-view-all">Read Quran →</Link>
-          </div>
-          <p className="pt-hub-cities-sub">
-            Take a moment to reflect on today's verse before your next prayer.
-          </p>
-          <div className="pt-hub-vod-wrapper">
-            <Suspense fallback={<div className="skeleton-vod" />}>
-              <VerseOfDay />
-            </Suspense>
-          </div>
-        </RevealSection>
-
-        {/* ── POPULAR SURAHS ────────────────────────────────────────────── */}
-        <RevealSection className="home-section">
-          <div className="flex-between mb-2">
-            <h2>Popular Surahs</h2>
-            <Link to="/surah" className="btn btn-ghost pt-hub-view-all">View All 114 →</Link>
-          </div>
-          <p className="pt-hub-cities-sub">
-            Quick links to the most frequently recited Surahs.
-          </p>
-          <div className="surah-grid">
-            {POPULAR_SURAHS.map(s => (
-              <SurahCard key={s.number} surah={s} />
-            ))}
-          </div>
-        </RevealSection>
-
-        {/* ── FAQ ───────────────────────────────────────────── */}
-        <RevealSection className="home-section">
-          <PrayerFaqSection />
-        </RevealSection>
-
+        </section>
       </div>
     </div>
   );

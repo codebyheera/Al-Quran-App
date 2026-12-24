@@ -70,27 +70,35 @@ const CITIES = {
 const METHOD = 1;
 const SCHOOL = 1; // Hanafi Asr calculation
 
-// ── Helper: today's date string ──────────────────────────────────────────────
+// ── Helper: today's date in Pakistan ─────────────────────────────────────────
+// The server runs in UTC, 5 hours behind: from midnight to 5 AM in Pakistan its
+// own date is still yesterday's. The UTC fields of this Date are Pakistan's.
+function pakistanNow() {
+  return new Date(Date.now() + 5 * 60 * 60 * 1000);
+}
+
 function today() {
-  return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  return pakistanNow().toISOString().slice(0, 10); // YYYY-MM-DD
 }
 
 // Whole-day offset applied to the Hijri date, to correct for Aladhan's
 // calculated date running ahead of what regional moon-sighting committees
 // (and apps like Muslim Pro / Islam360) actually announce. Confirmed via
 // live testing on 2026-09-19: Aladhan returned "8 Rabīʿ al-thānī" while
-// Muslim Pro / Islam360 showed "6", so the default here is -2. Override with
-// the HIJRI_ADJUSTMENT env var if the drift changes at the next new moon.
+// Muslim Pro / Islam360 showed "6", so the default was -2 then. Since Rajab
+// 1448 the gap is one day: the Ruet-e-Hilal Committee put 1 Rajab on
+// 11 December 2026, Aladhan on the 10th. Override with the HIJRI_ADJUSTMENT
+// env var if the drift changes at the next new moon.
 const HIJRI_ADJUSTMENT = Number.isFinite(parseInt(process.env.HIJRI_ADJUSTMENT, 10))
   ? parseInt(process.env.HIJRI_ADJUSTMENT, 10)
-  : -2;
+  : -1;
 
-// Returns the Gregorian date `offsetDays` away from today, formatted as
+// Returns the Gregorian date `offsetDays` away from today in Pakistan, formatted as
 // Aladhan's expected DD-MM-YYYY. Shifting the Gregorian date before asking
 // Aladhan for its Hijri equivalent (rather than adding/subtracting the Hijri
 // day number by hand) gets month/year rollovers correct for free.
 function shiftedGregorianDDMMYYYY(offsetDays) {
-  const d = new Date();
+  const d = pakistanNow();
   d.setUTCDate(d.getUTCDate() + offsetDays);
   const dd = String(d.getUTCDate()).padStart(2, '0');
   const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
@@ -136,7 +144,7 @@ router.get('/city/:slug', async (req, res) => {
     // shift this call. The Hijri date shown alongside it is corrected
     // separately below.
     const url =
-      `https://api.aladhan.com/v1/timings?latitude=${city.lat}&longitude=${city.lng}` +
+      `https://api.aladhan.com/v1/timings/${shiftedGregorianDDMMYYYY(0)}?latitude=${city.lat}&longitude=${city.lng}` +
       `&method=${METHOD}&school=${SCHOOL}&tune=0,0,0,0,0,0,0,0,0`;
 
     const resp = await fetch(url);
@@ -169,9 +177,9 @@ router.get('/city/:slug/calendar', async (req, res) => {
   const city = CITIES[slug];
   if (!city) return res.status(404).json({ error: 'City not found' });
 
-  const now   = new Date();
-  const year  = now.getFullYear();
-  const month = now.getMonth() + 1; // 1-indexed
+  const now   = pakistanNow();
+  const year  = now.getUTCFullYear();
+  const month = now.getUTCMonth() + 1; // 1-indexed
 
   const cacheKey = `calendar_${slug}_${year}_${month}`;
   const cached = getCached(cacheKey);

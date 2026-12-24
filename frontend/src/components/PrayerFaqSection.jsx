@@ -1,64 +1,16 @@
 /**
  * PrayerFaqSection.jsx
  *
- * Accordion FAQ for prayer time pages.
- * Accepts { city } prop to insert city name into questions dynamically.
- * When city is provided, also injects FAQPage JSON-LD schema via <Helmet>.
+ * Accordion FAQ for the prayer time pages, with its FAQPage JSON-LD.
+ * `items`: [{ question, answer }], written in data/prayerCityContent.js.
  */
 
 import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import './PrayerFaqSection.css';
 
-const BASE_FAQS = [
-  {
-    q: (city) =>
-      city
-        ? `What time is Fajr prayer in ${city} today?`
-        : 'What time is Fajr prayer today?',
-    a: (city) =>
-      `Fajr time in ${city ? city + ' ' : ''}changes daily based on the position of the sun. Our prayer times are calculated using the University of Islamic Sciences, Karachi method (Hanafi) and updated automatically every day. Check the prayer cards above for today's exact Fajr time.`,
-  },
-  {
-    q: (city) =>
-      city
-        ? `What is the Qibla direction from ${city}?`
-        : 'What is the Qibla direction?',
-    a: (city) =>
-      `The Qibla direction from ${city || 'your location'} is displayed on the compass above, calculated using the great-circle bearing formula toward the Masjid al-Haram in Mecca (21.4225°N, 39.8262°E). The degree shown is measured clockwise from true North.`,
-  },
-  {
-    q: (city) =>
-      city
-        ? `Which calculation method is used for prayer times in ${city}?`
-        : 'Which calculation method is used?',
-    a: () =>
-      'We use the University of Islamic Sciences, Karachi method with the Hanafi school for Asr time calculation. This is the standard method followed in Pakistan, India, and Bangladesh.',
-  },
-  {
-    q: () => 'Do prayer times change daily?',
-    a: () =>
-      "Yes. Prayer times shift slightly each day as the sun's position changes throughout the year. Our times are generated daily based on precise astronomical calculations to ensure accuracy with minimal load.",
-  },
-  {
-    q: () => 'What is the difference between Sunrise and Fajr time?',
-    a: () =>
-      'Fajr marks the beginning of the pre-dawn twilight, which is the start of the obligatory Fajr prayer. Sunrise (Shuruq) marks when the sun actually appears above the horizon. Prayer time ends at Sunrise, so Fajr must be prayed between Fajr time and Sunrise.',
-  },
-  {
-    q: () => 'How accurate are these prayer timings?',
-    a: () =>
-      'Our times are generated using precise astronomical calculations with the exact latitude and longitude of each city. They are as accurate as any printed timetable using the same calculation method.',
-  },
-];
-
-export default function PrayerFaqSection({ city = null }) {
+export default function PrayerFaqSection({ items, title }) {
   const [openIndex, setOpenIndex] = useState(0);
-
-  const items = BASE_FAQS.map((faq) => ({
-    question: faq.q(city),
-    answer:   faq.a(city),
-  }));
 
   // Build FAQPage JSON-LD schema
   const faqSchema = {
@@ -83,7 +35,7 @@ export default function PrayerFaqSection({ city = null }) {
       <section className="pt-faq" aria-label="Frequently asked questions about prayer times">
         <div className="pt-faq__header">
           <h2 className="pt-faq__title">
-            Common Questions{city ? ` About Prayer Times in ${city}` : ' About Prayer Times'}
+            {title}
           </h2>
         </div>
 

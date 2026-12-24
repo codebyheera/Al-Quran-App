@@ -12,7 +12,7 @@ import { pageSeo } from '../data/pageSeo';
 import './LegalPage.css';
 
 const PAGE_URL = `https://alquranhub.org${pageSeo.privacyPolicy.path}`;
-const LAST_UPDATED = '17th December 2026';
+const LAST_UPDATED = '24th December 2026';
 
 export default function PrivacyPolicyPage() {
   return (
@@ -60,6 +60,7 @@ export default function PrivacyPolicyPage() {
             <li>Your browser type (Chrome, Firefox, Safari, etc.)</li>
             <li>How long you stay on our site</li>
             <li>Which pages you read</li>
+            <li>Some buttons you press, such as copying our bank details (never any payment or amount)</li>
             <li>When you visit us</li>
           </ul>
 
@@ -76,6 +77,19 @@ export default function PrivacyPolicyPage() {
             <li>These help us understand if you&apos;re a new visitor or returning reader</li>
             <li>We don&apos;t use these cookies for advertising or selling your data</li>
           </ul>
+
+          <h2>Your Location for Prayer Times</h2>
+          <p>To show prayer times and the Qibla for where you are, we need to know your city:</p>
+          <ul>
+            <li>Your approximate city is found from your IP address, using ipwho.is</li>
+            <li>Your exact location is used only if you allow it in your browser. It is sent to OpenStreetMap to find the name of your city</li>
+            <li>If you search for a city, the name you type may be sent to Open-Meteo</li>
+            <li>The coordinates of your city may be sent to the Aladhan API to get the times</li>
+          </ul>
+          <p>
+            We don&apos;t save your location on our servers. Your city stays in your own browser, so the page
+            opens faster next time.
+          </p>
 
           <h2>Why We Collect This Information</h2>
           <p>We collect this data for honest, simple reasons:</p>

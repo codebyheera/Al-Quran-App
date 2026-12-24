@@ -19,7 +19,7 @@ import { pageSeo } from '../data/pageSeo';
 import './LegalPage.css';
 
 const PAGE_URL = `https://alquranhub.org${pageSeo.terms.path}`;
-const LAST_UPDATED = '17th December 2026';
+const LAST_UPDATED = '24th December 2026';
 
 export default function TermsPage() {
   return (
@@ -192,9 +192,12 @@ export default function TermsPage() {
 
           <h3>C. Prayer Times &amp; Islamic Calendar</h3>
           <p>
-            Prayer times and the Hijri (Islamic) calendar date are calculated via the Aladhan API, using the
-            University of Islamic Sciences, Karachi calculation method and the Hanafi school for Asr timing.
-            These are third-party calculations, not our own religious rulings.
+            On our Prayer Times pages, times for Pakistan are calculated with the University of Islamic Sciences, Karachi
+            method, with Hanafi timing for Asr unless you choose otherwise. Times on the homepage and for
+            other countries come from the Aladhan API, which for other countries uses the method of a nearby
+            authority. The Hijri (Islamic) date is based on the Aladhan
+            API and can differ from your local moon sighting by a day. All of these are calculations, not
+            religious rulings, so follow your local masjid if its times differ.
           </p>
 
           <h3>D. AI Assistant (Ask Noor)</h3>
@@ -380,7 +383,7 @@ export default function TermsPage() {
           </ul>
           <p><strong>Third-Party APIs &amp; Services:</strong></p>
           <ul>
-            <li>We use third-party APIs to provide content: Al Quran Cloud and Quran.com (Quranic text, translations, and audio), and Aladhan (prayer times and the Hijri calendar)</li>
+            <li>We use third-party APIs to provide content: Al Quran Cloud and Quran.com (Quranic text, translations, and audio), Aladhan (prayer times and the Hijri calendar), and Open-Meteo, OpenStreetMap and ipwho.is (finding your city for prayer times)</li>
             <li>These services have their own terms and policies</li>
             <li>We are not responsible for their availability or accuracy</li>
             <li>Service interruptions on their end may affect Al-Quran Hub&apos;s availability</li>

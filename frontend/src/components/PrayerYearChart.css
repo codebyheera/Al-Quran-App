@@ -1,0 +1,108 @@
+/* PrayerYearChart.css */
+
+.pt-chart {
+  margin: 0;
+}
+.pt-chart__readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.1rem;
+  min-height: 1.6em;
+  margin-bottom: 1rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.pt-chart__readout strong {
+  color: var(--text-primary);
+}
+
+.pt-chart__body {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+}
+.pt-chart__y {
+  position: relative;
+}
+.pt-chart__y span {
+  position: absolute;
+  right: 0.6rem;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+.pt-chart__plot {
+  position: relative;
+  height: 250px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.pt-chart__plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pt-chart__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.pt-chart__band {
+  fill: var(--accent-gold);
+  opacity: 0.18;
+}
+.pt-chart__line {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.pt-chart__name {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, calc(-100% - 5px));
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  pointer-events: none;
+}
+.pt-chart__name.is-below {
+  transform: translate(-50%, calc(-100% - 8px));
+}
+.pt-chart__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--text-secondary);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.pt-chart__dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-card);
+  pointer-events: none;
+}
+.pt-chart__x {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.pt-chart__x i {
+  font-style: normal;
+}
+@media (max-width: 560px) {
+  .pt-chart__plot { height: 210px; }
+  .pt-chart__x i { display: none; }
+}

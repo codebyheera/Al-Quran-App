@@ -1,27 +1,61 @@
+/**
+ * SupportPopup.jsx: asks for support 1 minute after the visitor arrives and
+ * again 10 minutes after each time it is closed (lib/popupQueue.js), with everything needed to pay right there.
+ *
+ * On a computer it is a wide card and the visitor scans the QR with their
+ * phone. On a phone it is a sheet at the bottom: they can't scan their own
+ * screen, so the QR gives way to "Copy IBAN" and "Save QR" (many banking apps
+ * read a QR from the gallery). Sized to fit without scrolling: check short
+ * laptop windows and landscape phones after adding anything here.
+ */
+
 import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { IconArrowRight, IconCheck, IconCopy, IconQrcode, IconX } from '@tabler/icons-react';
 import { usePopupTurn } from '../lib/popupQueue';
+import { ACCOUNT_NAME, HBL, trackDonation } from '../data/donation';
 import './SupportPopup.css';
 
+const TIMING = { afterMs: 60 * 1000, everyMs: 10 * 60 * 1000 };
+const CLOSE_MS = 200; // same as the closing animation in the CSS
+
 export default function SupportPopup() {
-  // Once per session, and only when its turn comes in the popup queue.
-  const [alreadyShown] = useState(() => {
-    try { return Boolean(sessionStorage.getItem('supportPopupShown')); } catch { return false; }
-  });
-  const [isOpen, done] = usePopupTurn('support', !alreadyShown);
+  // Not over the support page, which has the same details
+  const onSupportPage = useLocation().pathname.replace(/\/$/, '') === '/support';
+  const [isOpen, done] = usePopupTurn('support', !onSupportPage, TIMING);
+  const [copyState, setCopyState] = useState('idle'); // 'idle' | 'copied' | 'failed'
+  const [closing, setClosing] = useState(false);
   const contentRef = useRef(null);
   const closeBtnRef = useRef(null);
   const previouslyFocusedRef = useRef(null);
 
-  const handleClose = () => {
-    try { sessionStorage.setItem('supportPopupShown', 'true'); } catch {}
+  function finish() {
     done();
+    setClosing(false);
+    setCopyState('idle');
+  }
+
+  const handleClose = () => {
+    if (closing) return;
+    setClosing(true);
+    setTimeout(finish, CLOSE_MS);
   };
+
+  async function copyIban() {
+    try {
+      await navigator.clipboard.writeText(HBL.iban);
+      setCopyState('copied');
+      trackDonation('donate_copy', { field: 'IBAN', place: 'popup' });
+    } catch {
+      setCopyState('failed');
+    }
+  }
 
   // Focus trap + Escape-to-close + restore focus on close
   useEffect(() => {
     if (!isOpen) return;
 
+    trackDonation('support_popup_view');
     previouslyFocusedRef.current = document.activeElement;
     closeBtnRef.current?.focus();
 
@@ -32,11 +66,8 @@ export default function SupportPopup() {
       }
 
       if (e.key === 'Tab' && contentRef.current) {
-        const focusable = contentRef.current.querySelectorAll(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusable.length === 0) return;
-
+        // Save QR is hidden on computers
+        const focusable = [...contentRef.current.querySelectorAll('button, [href]')].filter((el) => el.offsetParent);
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
 
@@ -51,11 +82,16 @@ export default function SupportPopup() {
     };
 
     document.addEventListener('keydown', handleKeyDown);
+    // Locking the scroll removes the page's scrollbar: fill its width, so the
+    // page behind doesn't jump sideways
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = 'hidden';
+    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
       previouslyFocusedRef.current?.focus?.();
     };
   }, [isOpen]);
@@ -63,7 +99,7 @@ export default function SupportPopup() {
   if (!isOpen) return null;
 
   return (
-    <div className="support-popup-overlay" onClick={handleClose}>
+    <div className={`support-popup-overlay${closing ? ' is-closing' : ''}`} onClick={handleClose}>
       <div
         className="support-popup-content"
         role="dialog"
@@ -74,52 +110,71 @@ export default function SupportPopup() {
       >
         <button
           ref={closeBtnRef}
+          type="button"
           className="support-popup-close"
           onClick={handleClose}
-          aria-label="Close popup"
+          aria-label="Close"
         >
-          ✕
+          <IconX size={20} stroke={2} aria-hidden="true" />
         </button>
 
-        <div className="support-popup-badge">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-          </svg>
-          Support the project
+        <div className="support-popup-note">
+          <div className="support-popup-hello">
+            <img
+              src="https://avatars.githubusercontent.com/codebyheera?s=120"
+              alt=""
+              width="48"
+              height="48"
+            />
+            <h2 id="support-popup-heading">Assalamu Alaikum, I&apos;m Subhan</h2>
+          </div>
+          <p>
+            I run this site on my own and keep it free of ads, so nothing comes between you and the
+            Quran. If it helps you, please help me keep it going. Even a small amount counts.
+          </p>
         </div>
 
-        <h2 id="support-popup-heading" className="support-popup-heading">
-          Keep the Quran <span className="text-gold">free &amp; accessible</span>
-        </h2>
-
-        <p className="support-popup-sub">
-          No ads, no paywalls — just the Holy Quran, free forever for everyone.
-        </p>
-
-        <div className="support-popup-quote">
-          <p className="support-popup-quote-text">
-            "Who will lend Allah a goodly loan so He may multiply it for him many times over?"
+        <div className="support-popup-pay">
+          <p className="support-popup-account">
+            <span>HBL, {ACCOUNT_NAME}</span>
+            <strong>{HBL.iban}</strong>
           </p>
-          <p className="support-popup-quote-ref">— Al-Baqarah 2:245</p>
+          <div className="support-popup-actions">
+            <button type="button" className="btn btn-primary" onClick={copyIban}>
+              {copyState === 'copied'
+                ? <IconCheck size={18} stroke={2.2} aria-hidden="true" />
+                : <IconCopy size={18} stroke={2} aria-hidden="true" />}
+              {copyState === 'copied' ? 'IBAN copied' : 'Copy IBAN'}
+            </button>
+            <a
+              className="btn btn-secondary support-popup-save"
+              href={HBL.qrDownload}
+              download="Al-Quran-Hub-HBL-QR.png"
+              onClick={() => trackDonation('donate_qr_save', { place: 'popup' })}
+            >
+              <IconQrcode size={18} stroke={1.9} aria-hidden="true" />
+              Save QR
+            </a>
+          </div>
+          {/* One line, always there, so the card never changes height */}
+          <p className="support-popup-status" role="status">
+            {copyState === 'copied' && 'Now paste it in your banking app.'}
+            {copyState === 'failed' && 'Press and hold the IBAN to copy it.'}
+            {copyState === 'idle' && (
+              <Link
+                to="/support"
+                onClick={() => { trackDonation('support_popup_more'); finish(); }}
+              >
+                Outside Pakistan? More ways
+                <IconArrowRight size={16} stroke={2} aria-hidden="true" />
+              </Link>
+            )}
+          </p>
         </div>
 
-        <Link to="/support" className="btn btn-primary support-popup-cta" onClick={handleClose}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
-          View donation details
-        </Link>
-
-        <p className="support-popup-note">Direct bank transfer · SadaPay · No fees to us</p>
-
-        <div className="support-popup-footnote">
-          <p>
-            <strong>In Pakistan:</strong> SadaPay or direct bank transfer, instant.
-          </p>
-          <p>
-            <strong>Outside Pakistan:</strong> send to our IBAN via your Wise account for the
-            lowest fees, or a standard SWIFT bank wire.
-          </p>
+        <div className="support-popup-qr">
+          <img src={HBL.qr} alt={`QR code to pay ${ACCOUNT_NAME}'s HBL account`} width="176" height="176" />
+          <p>For Pakistani bank apps</p>
         </div>
       </div>
     </div>
