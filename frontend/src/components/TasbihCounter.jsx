@@ -9,8 +9,8 @@ export default function TasbihCounter() {
         Click to count your dhikr: SubhanAllah, Alhamdulillah, Allahu Akbar.
       </p>
 
-      <div className="star-card home-card tasbih-preview">
-        <div className="star-row">
+      <div className="star-card home-card star-cta">
+        <div className="star-row star-cta__main">
           <span className="star star--icon" aria-hidden="true">
             {/* A string of beads */}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round">

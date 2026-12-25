@@ -13,7 +13,7 @@
  * All playback logic stays in context/AudioContext.jsx.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   IconPlayerPlayFilled, IconPlayerPauseFilled, IconPlayerSkipBackFilled,
@@ -31,7 +31,7 @@ const LANGUAGES = [
   { id: 'ar', name: 'Arabic' },
   { id: 'en', name: 'English' },
   { id: 'ur', name: 'Urdu' },
-  { id: 'combine', name: 'Arabic + translation' },
+  { id: 'combine', name: 'Combine' }, // Arabic, then the translation; same word as AudioDropdown
 ];
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 // How many times each ayah plays (context repeatMode = extra plays; 3 = loop).
@@ -127,7 +127,7 @@ function ReciterArt({ reciter }) {
   );
 }
 
-/** The line on the bar's top edge: the playing ayah, with a draggable thumb. */
+/** The playing ayah as a line to drag: on the bar's top edge, on phones inside the card. */
 function SeekLine({ seek }) {
   const { progress, duration } = useAudioTime();
   const [dragValue, setDragValue] = useState(null);
@@ -168,7 +168,6 @@ export default function BottomPlayer() {
   const navigate = useNavigate();
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [optionsClosing, setOptionsClosing] = useState(false);
-  const [optionsScrolled, setOptionsScrolled] = useState(false);
   const optionsRef = useRef(null);
   const optionsBtnRef = useRef(null);
   const closeTimerRef = useRef(null);
@@ -180,7 +179,6 @@ export default function BottomPlayer() {
     closeTimerRef.current = window.setTimeout(() => {
       setOptionsOpen(false);
       setOptionsClosing(false);
-      setOptionsScrolled(false);
     }, 200);
   }
   useEffect(() => () => window.clearTimeout(closeTimerRef.current), []);
@@ -344,19 +342,20 @@ export default function BottomPlayer() {
           aria-label="Player options"
           tabIndex={-1}
         >
-          <div className={`pl-options-head${optionsScrolled ? ' is-scrolled' : ''}`}>
+          <div className="pl-options-head">
             <span className="pl-options-title">Player options</span>
             <button type="button" className="pl-icon-btn" onClick={closeOptions} aria-label="Close options">
               <IconX size={18} stroke={2} />
             </button>
           </div>
 
-          {/* Only this part scrolls; the header stays put */}
-          <div className="pl-options-body" onScroll={(e) => setOptionsScrolled(e.currentTarget.scrollTop > 4)}>
+          {/* Fits without scrolling on every screen (BottomPlayer.css): check the
+              smallest phones and a phone held sideways after adding anything. */}
+          <div className="pl-options-body">
 
           <div className="pl-group" role="radiogroup" aria-labelledby="pl-lang-title">
             <span className="pl-group-title" id="pl-lang-title">Recitation language</span>
-            <div className="pl-chips pl-chips--2">
+            <div className="pl-chips pl-chips--4">
               {LANGUAGES.map((l) => (
                 <button key={l.id} type="button" role="radio" aria-checked={audioLanguage === l.id}
                   className={`pl-chip${audioLanguage === l.id ? ' active' : ''}`}
@@ -394,19 +393,20 @@ export default function BottomPlayer() {
             <span className="pl-hint">{REPEAT_HINT[repeatMode]}</span>
           </div>
 
-          <div className="pl-group" role="radiogroup" aria-labelledby="pl-reciter-title">
+          <div className="pl-group pl-group--reciter" role="radiogroup" aria-labelledby="pl-reciter-title">
             <span className="pl-group-title" id="pl-reciter-title">Reciter</span>
             <div className="pl-reciters">
               {reciters.map((r) => (
                 <button key={r.id} type="button" role="radio" aria-checked={reciter === r.id}
                   className={`pl-reciter${reciter === r.id ? ' active' : ''}`}
                   onClick={() => changeReciter(r.id)}>
-                  <span className="pl-radio" aria-hidden="true" />
-                  {r.name}
+                  <ReciterArt reciter={r} />
+                  {/* A new line only between words, never inside "Al-Sudais" */}
+                  <span>{r.name.split(' ').map((word) => <Fragment key={word}><span className="pl-word">{word}</span>{' '}</Fragment>)}</span>
                 </button>
               ))}
+              <span className="pl-hint">Starts from the next ayah.</span>
             </div>
-            <span className="pl-hint">The new reciter starts from the next ayah.</span>
           </div>
           </div>
         </div>

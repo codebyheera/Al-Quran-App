@@ -1,11 +1,4 @@
-/* ── Preview card ──────────────────────────────────────────── */
-.tasbih-preview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.9rem;
-  padding: 1.1rem 1rem;
-}
+/* The card: .star-card .star-cta (global.css) */
 
 /* Open Tasbih button — no change on hover */
 .tasbih-open-btn,
