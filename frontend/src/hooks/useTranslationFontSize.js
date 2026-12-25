@@ -3,23 +3,26 @@
  *
  * One preference for every translation, English and Urdu alike: the
  * "Translation" stepper on Surah/Juz pages and Settings → Translation font
- * size change the same value. Persisted in localStorage ('translationFontSize',
- * a multiplier where 1 = normal) and applied as the --translation-size CSS
+ * size change the same value. Persisted in localStorage ('translationTextSize',
+ * a multiplier) and applied as the --translation-size CSS
  * variable on <html>. global.css folds it into --urdu-scale, so all Urdu text
  * follows it too (Surah, Juz, Verse of the Day, topics, Dua …) with no React
  * re-render. index.html applies a saved size before first paint (keep the
- * limits there in sync).
+ * limits there in sync), and global.css holds the default.
+ *
+ * The key was 'translationFontSize' until December 2026, renamed for the same
+ * reason as in useArabicFontSize.js.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 
-const STORAGE_KEY = 'translationFontSize';
+const STORAGE_KEY = 'translationTextSize'; // also in index.html and lib/cloudSync.js
 const CHANGE_EVENT = 'translation-font-size-change';
 
 export const TRANSLATION_FONT_MIN = 0.8;
 export const TRANSLATION_FONT_MAX = 2.0;
 export const TRANSLATION_FONT_STEP = 0.1;
-export const TRANSLATION_FONT_DEFAULT = 1.0;
+export const TRANSLATION_FONT_DEFAULT = 1.1; // shown as 4 in Settings; also --translation-size in global.css
 
 function clamp(v) {
   const n = Math.round(v * 10) / 10;

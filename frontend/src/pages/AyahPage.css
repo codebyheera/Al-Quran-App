@@ -1,7 +1,7 @@
 /* ── Single ayah page (/surah/<slug>/<ayah>) ──
    Every block is the same plain card. From 1000px the ayahs around this one
    sit in a side column; below that they follow the verse card. */
-.ay-page { min-height: 80vh; padding: 2rem 0 3rem; }
+.ay-page { min-height: 80vh; padding: var(--page-top) 0 3rem; }
 .ay-inner { display: flex; flex-direction: column; gap: 1.5rem; }
 .ay-inner > .breadcrumb { margin-bottom: -0.25rem; }
 
@@ -80,12 +80,7 @@
   .ay-context { position: sticky; top: 84px; }
 }
 
-.ay-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 1.5rem;
-}
+.ay-card { padding: 1.5rem; }
 
 .ay-card h2 { margin: 0; font-size: 1.1rem; font-weight: 700; line-height: 1.4; }
 
@@ -270,35 +265,20 @@ a.ay-context-row:hover { color: var(--text-primary); }
 /* Previous / next at the end */
 .ay-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 
-.ay-nav-link {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font-size: 0.92rem;
-  font-weight: 600;
-  line-height: 1.4;
-  text-decoration: none;
-}
+.ay-nav-link { padding: 0.8rem 1rem; }
 
-.ay-nav-link:hover { border-color: var(--accent-gold); }
-.ay-nav-link svg { flex-shrink: 0; color: var(--accent-gold); }
-.ay-nav-link small { display: block; font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
-.ay-nav-link--next { grid-column: 2; justify-content: flex-end; text-align: right; }
+.ay-nav-link--next { grid-column: 2; flex-direction: row-reverse; text-align: right; }
 
 .ay-step:focus-visible, .ay-audio:focus-visible, .ay-lang button:focus-visible,
-.ay-word:focus-visible, .ay-context-row:focus-visible, .ay-nav-link:focus-visible {
+.ay-word:focus-visible, .ay-context-row:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
 }
 
 @media (max-width: 640px) {
-  .ay-page { padding: 1.25rem 0 2.5rem; }
+  .ay-page { padding: var(--page-top) 0 2.5rem; }
   .ay-inner { gap: 1.1rem; }
+  .ay-inner > .breadcrumb { margin-bottom: 0.15rem; }
   .ay-header { flex-direction: column; align-items: stretch; gap: 0.75rem; }
   .ay-ref { flex: 1; }
   .ay-step { width: 48px; }
@@ -306,5 +286,6 @@ a.ay-context-row:hover { color: var(--text-primary); }
   .ay-card { padding: 1rem; }
   .ay-context { padding: 0 1rem; }
   .ay-words { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
-  .ay-nav-link { padding: 0.75rem; font-size: 0.85rem; }
+  .ay-nav { grid-template-columns: 1fr; }
+  .ay-nav-link--next { grid-column: auto; flex-direction: row; text-align: left; }
 }

@@ -38,6 +38,17 @@ export const PARA_NAMES = [
   'Ha Meem', 'Qala Fama Khatbukum', 'Qad Sami Allah', 'Tabarakallazi', 'Amma Yatasaaloon',
 ];
 
+// The same names in Arabic: the words themselves, copied from the Quran text in
+// backend/data/surahs (without the ۞ mark in front of some), not typed by hand.
+const PARA_NAMES_ARABIC = [
+  'الٓمٓ', 'سَيَقُولُ', 'تِلْكَ ٱلرُّسُلُ', 'لَن تَنَالُوا۟', 'وَٱلْمُحْصَنَـٰتُ',
+  'لَّا يُحِبُّ ٱللَّهُ', 'وَإِذَا سَمِعُوا۟', 'وَلَوْ أَنَّنَا', 'قَالَ ٱلْمَلَأُ', 'وَٱعْلَمُوٓا۟',
+  'يَعْتَذِرُونَ', 'وَمَا مِن دَآبَّةٍۢ', 'وَمَآ أُبَرِّئُ', 'رُّبَمَا', 'سُبْحَـٰنَ ٱلَّذِىٓ',
+  'قَالَ أَلَمْ', 'ٱقْتَرَبَ', 'قَدْ أَفْلَحَ', 'وَقَالَ ٱلَّذِينَ', 'أَمَّنْ خَلَقَ',
+  'ٱتْلُ مَآ أُوحِىَ', 'وَمَن يَقْنُتْ', 'وَمَا لِىَ', 'فَمَنْ أَظْلَمُ', 'إِلَيْهِ يُرَدُّ',
+  'حمٓ', 'قَالَ فَمَا خَطْبُكُمْ', 'قَدْ سَمِعَ ٱللَّهُ', 'تَبَـٰرَكَ ٱلَّذِى', 'عَمَّ يَتَسَآءَلُونَ',
+];
+
 // First verse of each Juz (1–30) — same table as backend/routes/juz.js.
 const JUZ_START = [
   [1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41],
@@ -55,6 +66,19 @@ export function getParaName(juzNum) {
   return PARA_NAMES[juzNum - 1] || null;
 }
 
+export function getParaNameArabic(juzNum) {
+  return PARA_NAMES_ARABIC[juzNum - 1] || null;
+}
+
+// How many verses a Juz has: from its first verse up to the next Juz.
+export function getJuzVerseCount(juzNum) {
+  const [surah, verse] = JUZ_START[juzNum - 1];
+  const [nextSurah, nextVerse] = JUZ_START[juzNum] || [115, 1];
+  let count = nextVerse - verse;
+  for (let n = surah; n < nextSurah; n++) count += getSurah(n).versesCount;
+  return count;
+}
+
 // First and last Surah a Juz contains, e.g. Juz 30 → { first: An-Naba, last: An-Naas }.
 export function getJuzSurahRange(juzNum) {
   const start = JUZ_START[juzNum - 1];
@@ -63,6 +87,24 @@ export function getJuzSurahRange(juzNum) {
   // The next Juz starting at verse 1 means this one ends with the Surah before it.
   const lastNum = !next ? 114 : next[1] === 1 ? next[0] - 1 : next[0];
   return { first: getSurah(start[0]), last: getSurah(lastNum) };
+}
+
+// Which Juz an ayah is in.
+export function getJuzOf(surah, verse) {
+  let juz = 1;
+  while (juz < 30) {
+    const [s, v] = JUZ_START[juz];
+    if (surah < s || (surah === s && verse < v)) break;
+    juz += 1;
+  }
+  return juz;
+}
+
+// Every Juz a Surah runs through, e.g. Al-Baqara → [1, 2, 3].
+export function getSurahJuz(surah) {
+  const first = getJuzOf(surah, 1);
+  const last = getJuzOf(surah, getSurah(surah).versesCount);
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 }
 
 export function getJuzSeo(juzNum) {

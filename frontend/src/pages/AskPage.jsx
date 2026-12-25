@@ -32,6 +32,8 @@ import {
   IconPlus,
   IconHourglass,
   IconClock,
+  IconShieldCheck,
+  IconLanguage,
 } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 import SurahFaqSection from '../components/SurahFaqSection';
@@ -798,27 +800,36 @@ export default function AskPage() {
         <section className="ask-about" aria-labelledby="ask-about-title">
           <h2 id="ask-about-title">How Noor answers your questions</h2>
           {/* Keep the three texts about the same length (~145 characters) so the cards line up. */}
-          <div className="ask-about-grid">
-            <div className="ask-about-item">
-              <h3>Quran first</h3>
-              <p>
-                Noor checks this site&rsquo;s Sahih International translation, Surah introductions and articles
-                first, and links each verse number it cites, like 2:255.
-              </p>
+          <div className="ask-about-grid list-cards">
+            <div className="star-card star-row ask-about-item">
+              <span className="star star--icon" aria-hidden="true"><IconBook2 stroke={1.7} /></span>
+              <div>
+                <h3 className="star-card__title">Quran first</h3>
+                <p>
+                  Noor checks this site&rsquo;s Sahih International translation, Surah introductions and articles
+                  first, and links each verse number it cites, like 2:255.
+                </p>
+              </div>
             </div>
-            <div className="ask-about-item">
-              <h3>Honest about its limits</h3>
-              <p>
-                Noor is built not to invent hadith or issue fatwas. Where scholars differ, it says so, and for
-                detailed rulings it points you to a qualified scholar.
-              </p>
+            <div className="star-card star-row ask-about-item">
+              <span className="star star--icon" aria-hidden="true"><IconShieldCheck stroke={1.7} /></span>
+              <div>
+                <h3 className="star-card__title">Honest about its limits</h3>
+                <p>
+                  Noor is built not to invent hadith or issue fatwas. Where scholars differ, it says so, and for
+                  detailed rulings it points you to a qualified scholar.
+                </p>
+              </div>
             </div>
-            <div className="ask-about-item">
-              <h3>Free, in your language</h3>
-              <p>
-                Ask in English or Urdu and Noor replies in the same language. Enjoy {ASK_DAILY_LIMIT} free
-                questions every day, with no account or sign-up needed to get started.
-              </p>
+            <div className="star-card star-row ask-about-item">
+              <span className="star star--icon" aria-hidden="true"><IconLanguage stroke={1.7} /></span>
+              <div>
+                <h3 className="star-card__title">Free, in your language</h3>
+                <p>
+                  Ask in English or Urdu and Noor replies in the same language. Enjoy {ASK_DAILY_LIMIT} free
+                  questions every day, with no account or sign-up needed to get started.
+                </p>
+              </div>
             </div>
           </div>
           <p className="ask-about-more">

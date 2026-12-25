@@ -47,7 +47,7 @@
         document.head.appendChild(ul);
       }
       // Translation text size, English + Urdu (src/hooks/useTranslationFontSize.js, 0.8 – 2.0)
-      var us = parseFloat(localStorage.getItem('translationFontSize'));
+      var us = parseFloat(localStorage.getItem('translationTextSize'));
       if (us >= 0.8 && us <= 2) {
         document.documentElement.style.setProperty('--translation-size', String(us));
       }

@@ -1,13 +1,14 @@
 /**
  * components/BottomPlayer.jsx — Recitation player (bottom of every page).
  *
- * One compact bar on every screen size:
- *   [reciter · Surah · "Ayah 12 of 286"]  [⏮ ▶ ⏭ + ayah time]  [Options ⌄ ✕]
- * with a thin line on top showing progress through the Surah/Juz playlist.
- * Tapping the track info scrolls to the playing ayah.
+ * One slim bar in the card colour (white in the light theme):
+ *   [photo · Surah · "Ayah 12 of 286"]  [⏮ ▶ ⏭]  [time · speed · repeat · Options ⌄ ✕]
+ * The line on its top edge is the playing ayah: drag it to seek. Tapping the
+ * track info scrolls to that ayah.
  *
- * Every setting lives in one labelled "Options" panel (popover on desktop,
- * bottom sheet on phones): recitation language, speed, repeat, reciter.
+ * Every setting is in the "Options" panel (popover on desktop, bottom sheet on
+ * phones): recitation language, speed, repeat, reciter. Speed and repeat are
+ * also in the bar where there is room; there a click moves to the next choice.
  * Chevron shrinks the player to a draggable pill; ✕ stops recitation.
  * All playback logic stays in context/AudioContext.jsx.
  */
@@ -17,11 +18,12 @@ import { useNavigate } from 'react-router-dom';
 import {
   IconPlayerPlayFilled, IconPlayerPauseFilled, IconPlayerSkipBackFilled,
   IconPlayerSkipForwardFilled, IconAdjustmentsHorizontal, IconChevronDown,
-  IconX, IconMusic, IconAlertCircle,
+  IconX, IconMusic, IconAlertCircle, IconRepeat,
 } from '@tabler/icons-react';
-import { useAudio } from '../context/AudioContext';
+import { useAudio, useAudioTime } from '../context/AudioContext';
 import { useQari } from '../context/QariContext';
 import { getSurah } from '../data/surahIndex';
+import { RECITER_PHOTOS } from '../data/reciterPhotos';
 import { scrollToVerse } from '../lib/scrollToVerse';
 import './BottomPlayer.css';
 
@@ -37,8 +39,9 @@ const REPEATS = [
   { id: 0, name: '1×' },
   { id: 1, name: '2×' },
   { id: 2, name: '3×' },
-  { id: 3, name: '∞' },
+  { id: 3, name: 'Loop' },
 ];
+const REPEAT_LABEL = ['Repeat', '2 times', '3 times', 'Loop']; // in the bar
 const REPEAT_HINT = [
   'Each ayah plays once, then the next one.',
   'Each ayah plays 2 times, then the next one.',
@@ -114,59 +117,49 @@ function useHideOnScroll(enabled) {
   return hidden;
 }
 
-/** Reciter photo with a music-note fallback while it loads or if it fails. */
-function ReciterArt({ reciter, className }) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setLoaded(false); setFailed(false); }, [reciter?.image]);
+/** Reciter photo, or a music note for a reciter without one. */
+function ReciterArt({ reciter }) {
+  const photo = RECITER_PHOTOS[reciter?.id];
   return (
-    <span className={`pl-art ${className || ''}`} aria-hidden="true">
-      {reciter?.image && !failed && (
-        <img
-          src={reciter.image}
-          alt=""
-          style={{ opacity: loaded ? 1 : 0 }}
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-        />
-      )}
-      {(!loaded || failed) && <IconMusic size={18} stroke={1.8} />}
+    <span className="pl-art" aria-hidden="true">
+      {photo ? <img src={photo} alt="" decoding="sync" /> : <IconMusic size={18} stroke={1.8} />}
     </span>
   );
 }
 
-/** Ayah progress bar with a draggable thumb. */
-function Scrubber({ progress, duration, seek, id }) {
+/** The line on the bar's top edge: the playing ayah, with a draggable thumb. */
+function SeekLine({ seek }) {
+  const { progress, duration } = useAudioTime();
   const [dragValue, setDragValue] = useState(null);
   const value = dragValue ?? progress;
-  const pct = duration ? Math.min(100, (value / duration) * 100) : 0;
+  const played = duration ? Math.min(1, value / duration) : 0;
   return (
-    <div className="pl-scrub">
-      <span className="pl-time">{formatTime(value)}</span>
-      <input
-        id={id}
-        type="range"
-        className="pl-range"
-        min="0"
-        max={duration || 0}
-        step="0.1"
-        value={value}
-        style={{ '--fill': `${pct}%` }}
-        aria-label="Seek within this ayah"
-        aria-valuetext={`${formatTime(value)} of ${formatTime(duration)}`}
-        onChange={(e) => { const v = parseFloat(e.target.value); setDragValue(v); seek(v); }}
-        onPointerUp={() => setDragValue(null)}
-        onKeyUp={() => setDragValue(null)}
-        onBlur={() => setDragValue(null)}
-      />
-      <span className="pl-time">{formatTime(duration)}</span>
-    </div>
+    <input
+      type="range"
+      className="pl-range"
+      min="0"
+      max={duration || 0}
+      step="0.1"
+      value={value}
+      style={{ '--played': played }}
+      aria-label="Seek within this ayah"
+      aria-valuetext={`${formatTime(value)} of ${formatTime(duration)}`}
+      onChange={(e) => { const v = parseFloat(e.target.value); setDragValue(v); seek(v); }}
+      onPointerUp={() => setDragValue(null)}
+      onKeyUp={() => setDragValue(null)}
+      onBlur={() => setDragValue(null)}
+    />
   );
+}
+
+function PlayTime() {
+  const { progress, duration } = useAudioTime();
+  return <span className="pl-time">{formatTime(progress)} / {formatTime(duration)}</span>;
 }
 
 export default function BottomPlayer() {
   const {
-    currentVerse, isPlaying, playlist, currentIndex, progress, duration,
+    currentVerse, isPlaying, playlist, currentIndex,
     togglePlay, stop, skipNext, skipPrev, seek, isMinimized, setIsMinimized,
     repeatMode, setRepeat, playbackSpeed, setSpeed, audioLanguage, setAudioLanguage,
     audioError, retryAudio,
@@ -226,7 +219,6 @@ export default function BottomPlayer() {
     ? `Ayah ${currentVerse.number} of ${surahInfo.versesCount}`
     : `Ayah ${currentVerse.number}`;
   const hasList = playlist.length > 0 && currentIndex >= 0;
-  const listPct = hasList ? ((currentIndex + (duration ? progress / duration : 0)) / playlist.length) * 100 : 0;
   const canPrev = hasList && currentIndex > 0;
   const canNext = hasList && currentIndex < playlist.length - 1;
 
@@ -264,63 +256,66 @@ export default function BottomPlayer() {
       role="region"
       aria-label="Recitation player"
     >
-      {/* Progress through the whole Surah / Juz */}
-      {hasList && (
-        <div
-          className="pl-list-progress"
-          role="progressbar"
-          aria-label="Progress through this recitation"
-          aria-valuemin={0}
-          aria-valuemax={playlist.length}
-          aria-valuenow={currentIndex + 1}
-          aria-valuetext={`Ayah ${currentIndex + 1} of ${playlist.length} in this recitation`}
-        >
-          <span style={{ width: `${listPct}%` }} />
-        </div>
-      )}
+      <SeekLine seek={seek} />
 
       <div className="pl-bar">
         {/* Track info → scroll to the ayah */}
         <button type="button" className="pl-track" onClick={goToAyah} title="Go to this ayah">
           <ReciterArt reciter={selectedReciter} />
           <span className="pl-track-text">
-            <span className="pl-title">{surahName} <span className="pl-dot">·</span> <span className="pl-ayah">{ayahLabel}</span></span>
-            <span className="pl-sub pl-sub--reciter">{selectedReciter?.name}</span>
-            <span className="pl-sub pl-sub--ayah">{ayahLabel}</span>
+            <span className="pl-title">{surahName}</span>
+            <span className="pl-sub">
+              {ayahLabel}
+              {selectedReciter?.name && <span className="pl-sub-reciter"> · {selectedReciter.name}</span>}
+            </span>
           </span>
         </button>
 
-        {/* Transport + ayah time */}
-        <div className="pl-center">
-          <div className="pl-transport">
-            <button type="button" className="pl-icon-btn" onClick={skipPrev} disabled={!canPrev} aria-label="Previous ayah" title="Previous ayah">
-              <IconPlayerSkipBackFilled size={18} />
-            </button>
-            <button type="button" className="pl-play" onClick={togglePlay} aria-label={playLabel} title={playLabel}>
-              <PlayIcon size={22} />
-            </button>
-            <button type="button" className="pl-icon-btn" onClick={skipNext} disabled={!canNext} aria-label="Next ayah" title="Next ayah">
-              <IconPlayerSkipForwardFilled size={18} />
-            </button>
-          </div>
-          <div className="pl-desktop-only">
-            <Scrubber progress={progress} duration={duration} seek={seek} id="pl-seek" />
-          </div>
+        <div className="pl-transport">
+          <button type="button" className="pl-icon-btn" onClick={skipPrev} disabled={!canPrev} aria-label="Previous ayah" title="Previous ayah">
+            <IconPlayerSkipBackFilled size={18} />
+          </button>
+          <button type="button" className="pl-play" onClick={togglePlay} aria-label={playLabel} title={playLabel}>
+            <PlayIcon size={20} />
+          </button>
+          <button type="button" className="pl-icon-btn" onClick={skipNext} disabled={!canNext} aria-label="Next ayah" title="Next ayah">
+            <IconPlayerSkipForwardFilled size={18} />
+          </button>
         </div>
 
-        {/* Options, minimize, close */}
+        {/* Time, speed, repeat (not on phones), options, minimize, close */}
         <div className="pl-actions">
+          <PlayTime />
+          <button
+            type="button"
+            className="pl-text-btn pl-speed"
+            onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(playbackSpeed) + 1) % SPEEDS.length])}
+            aria-label={`Speed ${playbackSpeed}×. Click to change.`}
+            title="Speed"
+          >
+            {playbackSpeed}×
+          </button>
+          <button
+            type="button"
+            className={`pl-text-btn pl-repeat${repeatMode > 0 ? ' is-on' : ''}`}
+            onClick={() => setRepeat((repeatMode + 1) % REPEATS.length)}
+            aria-label={`${REPEAT_HINT[repeatMode]} Click to change.`}
+            title={REPEAT_HINT[repeatMode]}
+          >
+            <IconRepeat size={18} stroke={2} />
+            <span className="pl-btn-label">{REPEAT_LABEL[repeatMode]}</span>
+          </button>
           <button
             ref={optionsBtnRef}
             type="button"
-            className={`pl-options-btn${optionsOpen ? ' is-open' : ''}`}
+            className={`pl-text-btn pl-options-btn${optionsOpen ? ' is-open' : ''}`}
             onClick={() => (optionsOpen ? closeOptions() : setOptionsOpen(true))}
             aria-expanded={optionsOpen && !optionsClosing}
             aria-controls="pl-options"
             title="Player options"
           >
-            <IconAdjustmentsHorizontal size={18} stroke={1.8} />
-            <span className="pl-options-label">Options</span>
+            <IconAdjustmentsHorizontal size={18} stroke={2} />
+            <span className="pl-btn-label">Options</span>
             {(repeatMode > 0 || playbackSpeed !== 1) && <span className="pl-options-dot" aria-hidden="true" />}
           </button>
           <button type="button" className="pl-icon-btn" onClick={() => setIsMinimized(true)} aria-label="Minimize player" title="Minimize">
@@ -358,12 +353,6 @@ export default function BottomPlayer() {
 
           {/* Only this part scrolls; the header stays put */}
           <div className="pl-options-body" onScroll={(e) => setOptionsScrolled(e.currentTarget.scrollTop > 4)}>
-
-          {/* Phones: ayah time lives here (the bar has no room for it) */}
-          <div className="pl-group pl-mobile-only">
-            <span className="pl-group-title">{surahName} · {ayahLabel}</span>
-            <Scrubber progress={progress} duration={duration} seek={seek} id="pl-seek-sheet" />
-          </div>
 
           <div className="pl-group" role="radiogroup" aria-labelledby="pl-lang-title">
             <span className="pl-group-title" id="pl-lang-title">Recitation language</span>

@@ -1,143 +1,135 @@
 /**
  * lib/popupQueue.js — Shows the site's popups one at a time, never on arrival.
  *
- * The support popup runs on its own clock: 1 minute in, then again 10 minutes
- * after each time it is closed. Everything else waits FIRST_DELAY_MS from arrival, or GAP_MS after the last popup was closed. When
- * more than one is ready, the highest priority goes first. Timing is kept in
- * sessionStorage so page navigations and reloads don't restart the clock.
+ * Each popup says how long after arrival it may show (afterMs):
+ *   support 1 minute, notifications 10 minutes, durood 20 minutes.
+ * It shows at most once per visit, and never sooner than GAP_MS after another
+ * popup was closed. A banner the visitor ignores for GAP_MS makes way for the
+ * next popup; a dialog (modal) stays until it is closed.
  *
- * A popup asks for an earlier first slot with { afterMs } (the daily dua at 20s).
- * That only applies while no popup has shown yet this session; after that it
- * waits the normal GAP_MS like everyone else.
+ * A visit is kept in sessionStorage, so page navigations and reloads don't
+ * restart the clock. Coming back to the tab after AWAY_MS counts as a new visit:
+ * phones keep tabs open for days, and a popup shouldn't greet them on return.
  *
- * With { afterMs, everyMs } (support) it ignores the shared delays and comes back
- * everyMs after it was closed. A banner left open doesn't hold it up: the banner
- * steps aside and returns later.
+ * With { everyMs } (support, 24 hours) a popup also waits that long after it was
+ * last closed. That is kept in localStorage, so new tabs and visits respect it.
  */
 
 import { useEffect, useState } from 'react';
 
-const FIRST_DELAY_MS = 5 * 60 * 1000;
 const GAP_MS = 5 * 60 * 1000;
+const AWAY_MS = 30 * 60 * 1000;
 const TICK_MS = 2000;
-const NEXT_AT_KEY = 'popupQueueNextAt';
-const START_KEY = 'popupQueueStart';     // session start (ms)
-const SHOWN_KEY = 'popupQueueAnyShown';  // '1' once any popup has shown this session
+const VISIT_KEY = 'popupVisit';
+const LAST_KEY = 'popupLast:'; // + id: when a popup with everyMs was last up
 
 // Lower number = asked first.
 export const POPUP_PRIORITY = {
   support: 1,
   notifications: 2,
   durood: 3,
-  dua: 4,
 };
 
-const CLOSED_KEY = 'popupQueueClosed:';   // + id: last time a repeating popup was up
-
-const waiting = new Map(); // id -> { setVisible, afterMs, everyMs }
+const waiting = new Map(); // id -> { setVisible, afterMs, everyMs, modal }
 let activeId = null;
+let activeSince = 0;
 let timer = null;
+let visit = null; // { start, seen, closedAt, shown: [ids] }
 
-function readNextAt() {
-  try {
-    const saved = Number(sessionStorage.getItem(NEXT_AT_KEY));
-    if (saved) return saved;
-    const first = Date.now() + FIRST_DELAY_MS;
-    sessionStorage.setItem(NEXT_AT_KEY, String(first));
-    return first;
-  } catch {
-    return Date.now() + FIRST_DELAY_MS;
+function saveVisit() {
+  try { sessionStorage.setItem(VISIT_KEY, JSON.stringify(visit)); } catch {}
+}
+
+/** The current visit, or a new one after AWAY_MS without looking at the page. */
+function touchVisit(now) {
+  if (!visit) {
+    try { visit = JSON.parse(sessionStorage.getItem(VISIT_KEY)); } catch {}
   }
-}
-
-function writeNextAt(value) {
-  try { sessionStorage.setItem(NEXT_AT_KEY, String(value)); } catch {}
-}
-
-function ssGet(key) { try { return sessionStorage.getItem(key); } catch { return null; } }
-function ssSet(key, v) { try { sessionStorage.setItem(key, v); } catch {} }
-
-function sessionStart() {
-  const saved = Number(ssGet(START_KEY));
-  if (saved) return saved;
-  const now = Date.now();
-  ssSet(START_KEY, String(now));
-  return now;
-}
-
-function isReady(id, { afterMs, everyMs }, now) {
-  if (everyMs) {
-    const closedAt = Number(ssGet(CLOSED_KEY + id));
-    return now >= (closedAt ? closedAt + everyMs : sessionStart() + afterMs);
+  if (!visit || now - visit.seen >= AWAY_MS) {
+    visit = { start: now, seen: now, closedAt: 0, shown: [] };
   }
-  if (now >= readNextAt()) return true;
-  // Early slot: only before anything else has shown this session
-  return afterMs != null && ssGet(SHOWN_KEY) !== '1' && now >= sessionStart() + afterMs;
+  visit.seen = now;
+  saveVisit();
+}
+
+function readLast(id) {
+  try { return Number(localStorage.getItem(LAST_KEY + id)) || 0; } catch { return 0; }
+}
+
+function writeLast(id, now) {
+  try { localStorage.setItem(LAST_KEY + id, String(now)); } catch {}
+}
+
+function isReady(id, now) {
+  const { afterMs, everyMs } = waiting.get(id);
+  if (id === activeId || visit.shown.includes(id)) return false;
+  if (now < visit.start + afterMs) return false;
+  return !everyMs || now >= readLast(id) + everyMs;
 }
 
 function tryShowNext() {
-  if (waiting.size === 0) return;
-  // Only offer a turn while the visitor is actually looking at the page.
-  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  // The clock only runs from when the visitor is actually looking at the page.
+  if (document.visibilityState === 'hidden') return;
 
   const now = Date.now();
+  touchVisit(now);
+
+  if (activeId) {
+    if (waiting.get(activeId)?.modal || now < activeSince + GAP_MS) return;
+  } else if (now < visit.closedAt + GAP_MS) {
+    return;
+  }
+
   const [id] = [...waiting.keys()]
-    .filter((key) => key !== activeId && isReady(key, waiting.get(key), now))
+    .filter((key) => isReady(key, now))
     .sort((a, b) => (POPUP_PRIORITY[a] ?? 99) - (POPUP_PRIORITY[b] ?? 99));
   if (!id) return;
-  if (activeId) {
-    // Only a repeating popup may take the place of one that is showing
-    if (!waiting.get(id).everyMs) return;
-    waiting.get(activeId)?.setVisible(false);
-  }
+
+  if (activeId) waiting.get(activeId)?.setVisible(false); // ignored banner makes way
   activeId = id;
-  if (waiting.get(id).everyMs) ssSet(CLOSED_KEY + id, String(now)); // in case of a reload while open
-  ssSet(SHOWN_KEY, '1');
+  activeSince = now;
+  visit.shown.push(id);
+  saveVisit();
+  if (waiting.get(id).everyMs) writeLast(id, now); // in case the page is left while it's open
   waiting.get(id).setVisible(true);
 }
 
-function ensureTimer() {
-  if (timer || typeof window === 'undefined') return;
-  sessionStart(); // starts the clock on first load
-  readNextAt();
-  timer = setInterval(tryShowNext, TICK_MS);
-}
-
-function release(id) {
+function release(id, everyMs) {
   if (activeId !== id) return;
+  const now = Date.now();
   activeId = null;
-  writeNextAt(Date.now() + GAP_MS);
-  if (ssGet(CLOSED_KEY + id)) ssSet(CLOSED_KEY + id, String(Date.now()));
+  visit.closedAt = now;
+  saveVisit();
+  if (everyMs) writeLast(id, now);
 }
 
 /**
- * usePopupTurn(id, wanted, { afterMs, everyMs }) → [visible, done]
+ * usePopupTurn(id, wanted, { afterMs, everyMs, modal }) → [visible, done]
  * `wanted`: whether this popup still has a reason to show.
- * `afterMs` (optional): earliest time after session start to show, instead
- * of the default FIRST_DELAY_MS.
- * `everyMs` (optional, needs afterMs): show again this long after `done()`.
+ * `afterMs`: earliest time after arrival to show.
+ * `everyMs` (optional): don't show again until this long after it was closed.
+ * `modal` (optional): covers the page, so nothing may take its place.
  * Call `done()` when the visitor closes or acts on it.
  */
-export function usePopupTurn(id, wanted, { afterMs, everyMs } = {}) {
+export function usePopupTurn(id, wanted, { afterMs, everyMs, modal }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!wanted) return;
-    waiting.set(id, { setVisible, afterMs, everyMs });
-    ensureTimer();
-    tryShowNext();
+    if (!wanted) return undefined;
+    waiting.set(id, { setVisible, afterMs, everyMs, modal });
+    // Only the timer shows popups: shown right here, one that is already due would
+    // be closed again by StrictMode's second mount and count as seen
+    if (!timer) timer = setInterval(tryShowNext, TICK_MS);
     return () => {
       waiting.delete(id);
-      // Unmounted (or no longer wanted) while showing — free the slot.
-      if (activeId === id) release(id);
+      release(id, everyMs); // unmounted or no longer wanted while showing
       setVisible(false);
     };
-  }, [id, wanted, afterMs, everyMs]);
+  }, [id, wanted, afterMs, everyMs, modal]);
 
   function done() {
     setVisible(false);
-    if (!everyMs) waiting.delete(id);
-    release(id);
+    release(id, everyMs);
   }
 
   return [visible && wanted, done];

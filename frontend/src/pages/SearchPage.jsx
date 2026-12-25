@@ -5,7 +5,10 @@
  * any spelling, typos, Arabic/Urdu names, "2:255", "para 30".
  * Enter: opens the result when the match is certain ("surah yaseen"), else
  * searches the verses' English translation (`?q=` → /api/search), with Load more.
- * Empty: popular shortcuts and all 114 Surahs to browse.
+ * Empty: popular Surahs and all 114 to browse.
+ *
+ * Every result is a card of the homepage's design (components/QuranTile.jsx,
+ * .star-card in styles/global.css).
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,32 +16,47 @@ import { useSearchParams, Link, useLocation, useNavigate } from 'react-router-do
 import { Helmet } from 'react-helmet-async';
 import api from '../lib/api';
 import { pageSeo } from '../data/pageSeo';
-import { SURAHS } from '../data/surahIndex';
+import { SURAHS, getSurah } from '../data/surahIndex';
 import { searchQuran } from '../lib/searchEngine';
-import SearchSuggestions, { moveActive } from '../components/SearchSuggestions';
-import SurahCard from '../components/SurahCard';
+import { moveActive } from '../components/SearchSuggestions';
+import { AyahTile, JuzTile, SurahTile } from '../components/QuranTile';
+import SelectMenu from '../components/SelectMenu';
+import Breadcrumb from '../components/Breadcrumb';
+import './SurahList.css';
+import '../components/ListSearch.css';
 import './SearchPage.css';
 
 const PAGE_SIZE = 20;
 
-const POPULAR = [
-  { label: 'Yaseen', to: '/surah/Yaseen' },
-  { label: 'Ar-Rahman', to: '/surah/Ar-Rahmaan' },
-  { label: 'Al-Mulk', to: '/surah/Al-Mulk' },
-  { label: 'Al-Kahf', to: '/surah/Al-Kahf' },
-  { label: 'Al-Waqiah', to: '/surah/Al-Waaqia' },
-  { label: 'Ayat al-Kursi', to: '/surah/Al-Baqara#verse-255' },
-  { label: 'Juz 30', to: '/juz/30' },
+// Yaseen, Ar-Rahmaan, Al-Mulk, Al-Kahf, Al-Waaqia; Juz 30 is the sixth card
+const POPULAR = [36, 55, 67, 18, 56].map(getSurah);
+
+// A Surah in another spelling, a known Ayah, a Juz and a word
+const EXAMPLES = ['Rehman', 'Ayatul Kursi', 'Para 30', 'Mercy'];
+
+const TYPE_OPTIONS = [
+  { id: 'all', label: 'All Surahs' },
+  { id: 'Meccan', label: 'Meccan', hint: 'Revealed in Makkah' },
+  { id: 'Medinan', label: 'Medinan', hint: 'Revealed in Madinah' },
 ];
 
-const REVELATION_FILTERS = [
-  { id: 'all', label: 'All 114' },
-  { id: 'Meccan', label: 'Meccan' },
-  { id: 'Medinan', label: 'Medinan' },
-];
+/** One instant result (an item of searchQuran). Focus stays in the search box. */
+function ResultTile({ item, active }) {
+  const props = { active, tabIndex: -1 };
+  if (item.type === 'ayah') return <AyahTile surah={item.surah} ayah={item.ayah} label={item.label} {...props} />;
+  if (item.type === 'juz') return <JuzTile juz={item.juz} numbered {...props} />;
+  return <SurahTile surah={item.surah} {...props} />;
+}
 
 function track(event, params) {
   try { window.gtag?.('event', event, params); } catch { /* analytics is optional */ }
+}
+
+/** What Enter opens: "Surah Yaseen", "Al-Baqara 2:255", "Juz 30". */
+function bestName(item) {
+  if (item.type === 'juz') return `Juz ${item.juz}`;
+  if (item.type === 'ayah') return item.label || `${item.surah.englishName} ${item.surah.number}:${item.ayah}`;
+  return `Surah ${item.surah.englishName}`;
 }
 
 export default function SearchPage() {
@@ -97,7 +115,7 @@ export default function SearchPage() {
   // returning to the page the visitor came from.
   useEffect(() => {
     function handleEscape(e) {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return; // prevented: it closed the Show menu
       if (location.key !== 'default') navigate(-1);
       else navigate('/');
     }
@@ -127,8 +145,13 @@ export default function SearchPage() {
     setSearchParams({ q: typed });
   }
 
-  // "Try" examples fill the box, so the instant results show what each one does.
+  // The examples fill the box, so the instant results show what each one does.
+  // A plain word has none: it searches the verses.
   function tryQuery(q) {
+    if (!searchQuran(q).items.length) {
+      setSearchParams({ q });
+      return;
+    }
     setInput(q);
     setActiveIndex(-1);
     inputRef.current?.focus();
@@ -149,14 +172,15 @@ export default function SearchPage() {
         <link rel="canonical" href={`https://alquranhub.org${pageSeo.search.path}`} />
       </Helmet>
       <div className="container">
-        <h1 className="sp-title">Search the Quran</h1>
+        <Breadcrumb crumbs={[{ label: 'Home', href: '/' }, { label: 'Search', href: '/search' }]} />
+        <h1 className="sp-title">Search the <span className="text-gold">Quran</span></h1>
 
         <form className="sp-form" onSubmit={handleSubmit} role="search">
           <input
             ref={inputRef}
             className="input sp-input"
             type="search"
-            placeholder="Surah name, number, ayah (2:255) or a word…"
+            placeholder="Search by Surah name, ayah or word"
             aria-label="Search the Quran"
             value={input}
             onChange={(e) => { setInput(e.target.value); setActiveIndex(-1); }}
@@ -172,106 +196,118 @@ export default function SearchPage() {
           <button type="submit" className="btn btn-primary">Search</button>
         </form>
 
+        {!typed && (
+          <div className="sp-examples" role="group" aria-label="Example searches">
+            {EXAMPLES.map((q) => (
+              <button key={q} type="button" className="sp-example" onClick={() => tryQuery(q)}>{q}</button>
+            ))}
+          </div>
+        )}
+
         {/* Instant Surah / Ayah / Juz results */}
         {hasSuggestions && (
-          <section className="sp-section" aria-label="Surahs and Ayahs">
-            <h2 className="sp-section-title">Surahs &amp; Ayahs</h2>
-            <div className="sp-suggestions card">
-              <SearchSuggestions
-                id="sp-suggestions"
-                items={smart.items}
-                didYouMean={smart.didYouMean}
-                activeIndex={activeIndex}
-              />
-            </div>
+          <section className="sp-section">
+            <h2 className="mb-2">Surahs and Ayahs</h2>
+            {smart.didYouMean && (
+              <p className="sp-dym">
+                Did you mean <Link to={smart.didYouMean.url}>Surah {smart.didYouMean.surah.englishName}</Link>?
+              </p>
+            )}
+            <ul id="sp-suggestions" role="listbox" aria-label="Surahs and Ayahs" className="surah-grid sp-instant">
+              {smart.items.map((item, i) => (
+                <li key={item.key} id={`sp-suggestions-${i}`} role="option" aria-selected={i === activeIndex}>
+                  <ResultTile item={item} active={i === activeIndex} />
+                </li>
+              ))}
+            </ul>
             {!showVerses && (
-              <p className="sp-hint text-muted">
-                Press <kbd>Enter</kbd> to {smart.best ? `open ${smart.best.type === 'surah' ? `Surah ${smart.best.surah.englishName}` : 'it'}` : `search verses for “${typed}”`}.
+              <p className="sp-hint">
+                Press <kbd>Enter</kbd> to {smart.best ? `open ${bestName(smart.best)}` : `search verses for “${typed}”`}.
               </p>
             )}
           </section>
         )}
 
         {typed && !smart.items.length && !showVerses && (
-          <p className="sp-hint text-muted">No Surah matches “{typed}”. Press <kbd>Enter</kbd> to search the verses.</p>
+          <div className="list-empty sp-section">
+            <p>No Surah matches <strong>“{typed}”</strong>.</p>
+            <div className="list-empty-actions">
+              <button type="button" className="list-empty-btn" onClick={() => setSearchParams({ q: typed })}>
+                Search the verses
+              </button>
+            </div>
+          </div>
         )}
 
         {/* Verse results */}
         {showVerses && (
-          <section className="sp-section" aria-label="Verses">
-            <h2 className="sp-section-title">Verses</h2>
-            {loading && <div className="loading-center"><div className="spinner" /><p>Searching…</p></div>}
+          <section className="sp-section">
+            <div className="list-toolbar sp-head">
+              <h2>Verses</h2>
+              {total > 0 && (
+                <p className="list-count">{total} verse{total !== 1 ? 's' : ''} for “{urlQuery}”</p>
+              )}
+            </div>
+            {loading && <div className="loading-center"><div className="spinner" /><p>Searching the verses</p></div>}
             {error && <p className="sp-error">{error}</p>}
-            {!loading && !error && (
-              <p className="sp-count text-muted">
-                {total === 0
-                  ? `No verses found for “${urlQuery}”.`
-                  : `${total} verse${total !== 1 ? 's' : ''} for “${urlQuery}”`}
-              </p>
+            {!loading && !error && total === 0 && (
+              <div className="list-empty">
+                <p>No verses found for <strong>“{urlQuery}”</strong>.</p>
+                <div className="list-empty-actions">
+                  <button type="button" className="list-empty-btn" onClick={() => setSearchParams({})}>
+                    Show all Surahs
+                  </button>
+                </div>
+              </div>
             )}
-            <div className="sp-results">
+            <div className="surah-grid list-cards">
               {verses.map((r) => (
                 <Link
                   key={`${r.surahNumber}-${r.verseNumber}`}
                   to={`/surah/${r.surahName}#verse-${r.verseNumber}`}
-                  className="sp-card card"
+                  className="star-card star-row sp-verse"
                 >
-                  <div className="flex-between mb-1">
-                    <span className="badge badge-gold">{r.surahName} {r.surahNumber}:{r.verseNumber}</span>
-                    <span className="text-muted" style={{ fontSize: '0.75rem' }}>→ Read</span>
+                  <span className="star"><span>{r.verseNumber}</span></span>
+                  <div>
+                    <strong className="star-card__title">{r.surahName} {r.surahNumber}:{r.verseNumber}</strong>
+                    <p className="sp-text">{highlightTerms(r.text, terms)}</p>
                   </div>
-                  <p className="sp-text">{highlightTerms(r.text, terms)}</p>
                 </Link>
               ))}
             </div>
             {!loading && verses.length < total && (
               <div className="sp-more">
                 <button type="button" className="btn btn-secondary" onClick={loadMore} disabled={loadingMore}>
-                  {loadingMore ? 'Loading…' : `Load more (${total - verses.length} left)`}
+                  {loadingMore ? 'Loading' : `Load more (${total - verses.length} left)`}
                 </button>
               </div>
             )}
           </section>
         )}
 
-        {/* Nothing typed: shortcuts + browse all Surahs */}
+        {/* Nothing typed: popular + browse all Surahs */}
         {!typed && (
           <>
-            <section className="sp-section" aria-label="Popular">
-              <h2 className="sp-section-title">Popular</h2>
-              <div className="sp-chips">
-                {POPULAR.map((p) => (
-                  <Link key={p.to} to={p.to} className="sp-chip">{p.label}</Link>
-                ))}
+            <section className="sp-section">
+              <h2 className="mb-2">Popular</h2>
+              <div className="surah-grid list-cards">
+                {POPULAR.map((s) => <SurahTile key={s.number} surah={s} />)}
+                <JuzTile juz={30} numbered />
               </div>
-              <p className="sp-hint text-muted">
-                Try: <button type="button" className="sp-try" onClick={() => tryQuery('surah rehman')}>surah rehman</button>,{' '}
-                <button type="button" className="sp-try" onClick={() => tryQuery('2:255')}>2:255</button>,{' '}
-                <button type="button" className="sp-try" onClick={() => tryQuery('para 30')}>para 30</button>,{' '}
-                <button type="button" className="sp-try" onClick={() => tryQuery('mercy')}>mercy</button>
-              </p>
             </section>
 
-            <section className="sp-section" aria-label="All Surahs">
-              <div className="sp-browse-head">
-                <h2 className="sp-section-title">Browse all Surahs</h2>
-                <div className="sp-filter" role="group" aria-label="Filter by revelation">
-                  {REVELATION_FILTERS.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      className={`sp-filter-btn${revelation === f.id ? ' active' : ''}`}
-                      aria-pressed={revelation === f.id}
-                      onClick={() => setRevelation(f.id)}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
+            <section className="sp-section">
+              <div className="list-toolbar sp-head">
+                <h2>All Surahs</h2>
+                <div className="list-toolbar-end">
+                  <p className="list-count" aria-live="polite">
+                    {revelation === 'all' ? `${SURAHS.length} Surahs` : `${browseList.length} of ${SURAHS.length} Surahs`}
+                  </p>
+                  <SelectMenu id="sp-type" label="Show" options={TYPE_OPTIONS} value={revelation} onChange={setRevelation} />
                 </div>
               </div>
-              {/* Same cards as the /surah page */}
-              <div className="surah-grid">
-                {browseList.map((s) => <SurahCard key={s.number} surah={s} />)}
+              <div className="surah-grid list-cards">
+                {browseList.map((s) => <SurahTile key={s.number} surah={s} />)}
               </div>
             </section>
           </>

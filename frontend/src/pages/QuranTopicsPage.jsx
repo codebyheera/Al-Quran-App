@@ -5,15 +5,16 @@
 
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
+import { IconBook2 } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
-import { VOTD_LIST, VOTD_THEMES } from '../data/verseOfDay';
+import TopicTile, { TOPIC_COUNTS } from '../components/TopicTile';
+import { VOTD_LIST } from '../data/verseOfDay';
 import {
-  QURAN_TOPICS, TOPICS_HUB_SEO, topicPath, buildTopicsHubSchema,
+  QURAN_TOPICS, TOPICS_HUB_SEO, buildTopicsHubSchema,
 } from '../data/quranTopics';
 import './QuranTopics.css';
 
 const PAGE_URL = `https://alquranhub.org${TOPICS_HUB_SEO.path}`;
-const COUNTS = VOTD_LIST.reduce((acc, e) => ({ ...acc, [e.theme]: (acc[e.theme] || 0) + 1 }), {});
 const TOTAL = VOTD_LIST.length;
 
 export default function QuranTopicsPage() {
@@ -27,7 +28,7 @@ export default function QuranTopicsPage() {
         <meta property="og:title" content={TOPICS_HUB_SEO.title} />
         <meta property="og:description" content={TOPICS_HUB_SEO.description} />
         <meta property="og:url" content={PAGE_URL} />
-        <script type="application/ld+json">{JSON.stringify(buildTopicsHubSchema(COUNTS))}</script>
+        <script type="application/ld+json">{JSON.stringify(buildTopicsHubSchema(TOPIC_COUNTS))}</script>
       </Helmet>
 
       {/* Same width and side padding as the Surah and Juz pages (.container) */}
@@ -46,25 +47,21 @@ export default function QuranTopicsPage() {
           </p>
         </header>
 
-        <ul className="qt-hub-grid">
+        <ul className="qt-hub-grid list-cards">
           {QURAN_TOPICS.map((t) => (
-            <li key={t.slug}>
-              {/* className stays exactly "qt-hub-card": scripts/prerender.js counts it */}
-              <Link to={topicPath(t)} className="qt-hub-card">
-                <div className="qt-hub-text">
-                  <h2 className="qt-hub-title">{t.h1}</h2>
-                  <span className="qt-hub-count">{COUNTS[t.theme] || 0} passages →</span>
-                </div>
-                <span className="qt-hub-ur" lang="ur" dir="rtl">{VOTD_THEMES[t.theme]?.ur}</span>
-              </Link>
-            </li>
+            <li key={t.slug}><TopicTile topic={t} title={t.h1} headingTag="h2" /></li>
           ))}
         </ul>
 
-        <section className="qt-cta" aria-labelledby="qt-cta-title">
-          <h2 id="qt-cta-title">Verse of the Day</h2>
-          <p>One of these passages is chosen for every day of the year. Read today&apos;s ayah, listen to it and share it.</p>
-          <Link to="/verse-of-the-day" className="btn btn-primary">See today&apos;s Verse of the Day →</Link>
+        <section className="star-card star-cta" aria-labelledby="qt-cta-title">
+          <div className="star-row star-cta__main">
+            <span className="star star--icon" aria-hidden="true"><IconBook2 stroke={1.7} /></span>
+            <div>
+              <h2 id="qt-cta-title" className="star-card__title">Verse of the Day</h2>
+              <p className="star-card__sub">One of these passages is chosen for every day of the year. Read today&apos;s ayah, listen to it and share it.</p>
+            </div>
+          </div>
+          <Link to="/verse-of-the-day" className="btn btn-primary">See today&apos;s verse</Link>
         </section>
       </div>
     </div>

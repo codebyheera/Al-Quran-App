@@ -2,20 +2,22 @@
  * components/GoToVerse.jsx — "Go to verse" box for a Surah page.
  *
  * Type a verse number and press Enter (or →): the page scrolls to
- * #verse-<n>, the verse glows briefly, and the URL gets #verse-<n> so the
+ * #verse-<n>, its border turns gold briefly, and the URL gets #verse-<n> so the
  * link can be shared. An out-of-range number shows the site-wide toast
  * (same as bookmark messages) and outlines the box until it is edited.
  */
 
 import { useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { IconArrowRight } from '@tabler/icons-react';
 import { useBookmarks } from '../context/BookmarkContext';
-import { scrollToVerse } from '../lib/scrollToVerse';
+import { markVerse, scrollToVerse } from '../lib/scrollToVerse';
 import './GoToVerse.css';
 
-const GLOW_MS = 2200;
-
-export default function GoToVerse({ total, surahName }) {
+/** @param {Function} props.showAll  Draws the ayahs that aren't on the page yet */
+export default function GoToVerse({ total, surahName, showAll }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { showToast } = useBookmarks();
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -33,18 +35,20 @@ export default function GoToVerse({ total, surahName }) {
       showToast(`${surahName} has ${total} verses. Enter a number from 1 to ${total}.`);
       return;
     }
-    const el = document.getElementById(`verse-${n}`);
-    if (!el) return;
     setInvalid(false);
     // Close the phone keyboard first so the scroll lands in the right place.
     inputRef.current?.blur();
+    showAll();
+    const el = document.getElementById(`verse-${n}`);
+    if (!el) {
+      // The verses are still loading: the page goes to its #verse once they are here.
+      navigate({ pathname, hash: `#verse-${n}` }, { replace: true });
+      return;
+    }
     scrollToVerse(el);
+    markVerse(el);
     // Shareable URL, without triggering the router's own hash handling.
     window.history.replaceState(window.history.state, '', `#verse-${n}`);
-    el.classList.remove('verse-card--jump');
-    void el.offsetWidth; // restart the glow if the same verse is picked again
-    el.classList.add('verse-card--jump');
-    window.setTimeout(() => el.classList.remove('verse-card--jump'), GLOW_MS);
   }
 
   return (
@@ -59,7 +63,7 @@ export default function GoToVerse({ total, surahName }) {
           inputMode="numeric"
           pattern="[0-9]*"
           autoComplete="off"
-          placeholder={`1–${total}`}
+          placeholder={`1 to ${total}`}
           value={value}
           onChange={(e) => { setValue(e.target.value.replace(/\D/g, '').slice(0, 3)); setInvalid(false); }}
           aria-invalid={invalid}

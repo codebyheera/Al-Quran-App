@@ -5,7 +5,7 @@
 /* ── Page layout (same as the Support and Bookmarks pages) ── */
 .about-page {
   min-height: 80vh;
-  padding: 2rem 0 3rem;
+  padding: var(--page-top) 0 3rem;
 }
 
 .about-inner {
@@ -15,7 +15,7 @@
 }
 
 .about-inner > .breadcrumb {
-  margin-bottom: -1rem;
+  margin-bottom: -0.75rem;
 }
 
 .about-header h1 {
@@ -71,12 +71,7 @@
   min-width: 0;
 }
 
-.about-card {
-  padding: 1.25rem 1.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
+.about-card { padding: 1.25rem 1.5rem; }
 
 .about-card-title {
   margin: 0 0 0.85rem;
@@ -154,24 +149,8 @@
   color: var(--text-muted);
 }
 
-/* Dua request */
-.about-dua {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.about-dua-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  color: var(--accent-gold);
-  background: var(--border);
-}
+/* Dua request: star and text */
+.star-row.about-dua { align-items: flex-start; }
 
 .about-dua .about-card-title {
   margin-bottom: 0.3rem;
@@ -232,8 +211,8 @@
 
 /* ── Mobile ───────────────────────────────────────────────── */
 @media (max-width: 640px) {
-  .about-page { padding: 1.5rem 0 2.5rem; }
+  .about-page { padding: var(--page-top) 0 2.5rem; }
   .about-inner { gap: 1.5rem; }
-  .about-inner > .breadcrumb { margin-bottom: -0.75rem; }
+  .about-inner > .breadcrumb { margin-bottom: -0.25rem; }
   .about-card { padding: 1rem 1.1rem; }
 }

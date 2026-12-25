@@ -1,7 +1,7 @@
 /* DuaPill.css — floating dua button + its card
    The icon defaults to bottom-RIGHT (the chat button there is switched off
    via SHOW_CHAT_WIDGET in App.jsx), lifting above the BottomPlayer bar /
-   minimized player pill (68px desktop / 64px mobile) when .has-player is set
+   minimized player pill (--player-h) when .has-player is set
    on .app-root. Once the visitor drags it, inline left/top take over. */
 
 /* ── Floating icon ──────────────────────────────────────────────── */
@@ -35,7 +35,7 @@
   animation: duaFabIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 .app-root.has-player .dua-fab:not(.is-placed) {
-  bottom: calc(68px + 1rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--player-h) + 1rem + env(safe-area-inset-bottom));
 }
 .dua-fab.is-placed { right: auto; bottom: auto; }
 .dua-fab:hover { transform: scale(1.06); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3); }
@@ -447,7 +447,7 @@
 /* ── Mobile ─────────────────────────────────────────────────────── */
 @media (max-width: 640px) {
   .app-root.has-player .dua-fab:not(.is-placed) {
-    bottom: calc(64px + 0.75rem + env(safe-area-inset-bottom));
+    bottom: calc(var(--player-h) + 1.25rem + env(safe-area-inset-bottom));
   }
   .dua-pill-arabic { font-size: 1.35rem; }
 }

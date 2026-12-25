@@ -7,15 +7,10 @@
 }
 
 .ss-item {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 1rem;
   color: var(--text-primary);
   text-decoration: none;
-  border-bottom: 1px solid rgba(201, 168, 76, 0.1);
-  border-left: 3px solid transparent;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  border-bottom: 1px solid var(--border);
 }
 
 .ss-items li:last-child .ss-item { border-bottom: none; }
@@ -23,29 +18,7 @@
 .ss-item:hover,
 .ss-item.is-active {
   background: var(--bg-card-hover);
-  border-left-color: var(--accent-gold);
   color: var(--text-primary);
-}
-
-.ss-badge {
-  flex-shrink: 0;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  background: rgba(201, 168, 76, 0.15);
-  color: var(--accent-gold);
-}
-
-.ss-badge--ayah,
-.ss-badge--juz {
-  background: var(--accent-gold);
-  color: var(--on-accent-gold);
 }
 
 .ss-main {
@@ -80,8 +53,7 @@
   padding: 0.6rem 1rem;
   font-size: 0.82rem;
   color: var(--text-secondary);
-  background: rgba(201, 168, 76, 0.06);
-  border-bottom: 1px solid rgba(201, 168, 76, 0.15);
+  border-bottom: 1px solid var(--border);
 }
 
 .ss-dym-link {

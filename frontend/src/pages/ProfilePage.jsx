@@ -1,21 +1,19 @@
 /**
  * pages/ProfilePage.jsx — /profile: the logged-in user's PRIVATE profile.
- * Photo (compressed in the browser), name, email (read-only), bio, socials.
- * Nobody else can see it — RLS only lets each user read their own row.
+ * Photo (compressed in the browser), name, email (read-only), bio, sync and
+ * account. Nobody else can see it — RLS only lets each user read their own row.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
-  IconCamera, IconTrash, IconLogout, IconLock, IconCloudCheck, IconCloudX, IconCloudOff, IconRefresh,
-  IconBrandGoogle, IconBrandGithub, IconCheck, IconWorld, IconBrandX, IconBrandInstagram,
-  IconBrandFacebook, IconBrandYoutube, IconBrandTiktok, IconBrandLinkedin,
+  IconCamera, IconTrash, IconLogout, IconCloudCheck, IconCloudX, IconCloudOff, IconRefresh, IconCheck, IconUser,
 } from '@tabler/icons-react';
 import { useAuth } from '../context/AuthContext';
 import { Avatar } from '../components/AccountMenu';
+import Breadcrumb from '../components/Breadcrumb';
 import { AvatarError } from '../lib/compressAvatar';
-import { SOCIAL_FIELDS, validateSocial, cleanSocials } from '../lib/socialLinks';
 import './ProfilePage.css';
 
 const NAME_MAX = 60;
@@ -25,31 +23,34 @@ function draftFrom(profile, user) {
   return {
     name: profile?.name ?? user?.user_metadata?.full_name ?? '',
     bio: profile?.bio ?? '',
-    socials: { ...(profile?.socials || {}) },
   };
 }
 
 function sameDraft(a, b) {
-  return a.name.trim() === b.name.trim()
-    && a.bio.trim() === b.bio.trim()
-    && JSON.stringify(cleanSocials(a.socials)) === JSON.stringify(cleanSocials(b.socials));
+  return a.name.trim() === b.name.trim() && a.bio.trim() === b.bio.trim();
 }
 
-const SOCIAL_ICONS = {
-  website: IconWorld,
-  x: IconBrandX,
-  instagram: IconBrandInstagram,
-  facebook: IconBrandFacebook,
-  youtube: IconBrandYoutube,
-  tiktok: IconBrandTiktok,
-  linkedin: IconBrandLinkedin,
-  github: IconBrandGithub,
-};
+const PROVIDERS = { google: 'Google', github: 'GitHub' };
 
-const PROVIDER_META = {
-  google: { label: 'Google', Icon: IconBrandGoogle },
-  github: { label: 'GitHub', Icon: IconBrandGithub },
-};
+/** The page around every state: loading, logged out, logged in. */
+function Shell({ subtitle, children }) {
+  return (
+    <div className="pf-page page-enter">
+      <Helmet>
+        <title>My Profile | Al-Quran Hub</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+      <div className="container pf-inner">
+        <Breadcrumb crumbs={[{ label: 'Home', href: '/' }, { label: 'Profile', href: '/profile' }]} />
+        <header className="pf-header">
+          <h1>Your <span className="text-gold">Profile</span></h1>
+          <p className="text-muted pf-subtitle">{subtitle}</p>
+        </header>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const {
@@ -82,50 +83,33 @@ export default function ProfilePage() {
     lastSavedRef.current = saved;
   }, [saved]);
 
-  const socialErrors = useMemo(() => {
-    const errs = {};
-    for (const field of SOCIAL_FIELDS) {
-      const { error } = validateSocial(field, draft.socials[field.key]);
-      if (error) errs[field.key] = error;
-    }
-    return errs;
-  }, [draft.socials]);
-  const hasErrors = Object.keys(socialErrors).length > 0 || !draft.name.trim();
-
-  const helmet = (
-    <Helmet>
-      <title>My Profile | Al-Quran Hub</title>
-      <meta name="robots" content="noindex, nofollow" />
-    </Helmet>
-  );
+  const nameMissing = !draft.name.trim();
 
   if (status === 'loading') {
     return (
-      <div className="pf-page">
-        {helmet}
+      <Shell subtitle="Only you can see this page.">
         <div className="loading-center" role="status" aria-label="Loading"><div className="spinner" /></div>
-      </div>
+      </Shell>
     );
   }
 
   if (!user) {
     return (
-      <div className="pf-page">
-        {helmet}
-        <section className="pf-card pf-empty">
-          <div className="pf-empty-icon" aria-hidden="true"><IconCloudCheck size={30} stroke={1.6} /></div>
-          <h1 className="pf-title">Your profile</h1>
-          <p className="pf-muted">
-            Login is optional. Sign in with Google or GitHub to keep your bookmarks, reading
-            progress and settings in sync on all your devices.
+      <Shell subtitle="Login is optional. Everything on the site works without it.">
+        <section className="panel-card pf-empty">
+          <span className="star star--icon" aria-hidden="true"><IconCloudCheck stroke={1.7} /></span>
+          <h2>Keep your reading on every device</h2>
+          <p>
+            Login with Google or GitHub to keep your bookmarks, reading progress and settings the
+            same on all your devices.
           </p>
-          <button type="button" className="pf-btn pf-btn-primary" onClick={openLogin}>Login to sync</button>
+          <button type="button" className="btn btn-primary pf-btn" onClick={openLogin}>Login</button>
         </section>
-      </div>
+      </Shell>
     );
   }
 
-  const provider = PROVIDER_META[user.app_metadata?.provider];
+  const provider = PROVIDERS[user.app_metadata?.provider];
   const email = profile?.email || user.email || '';
   const memberSince = (profile?.created_at || user.created_at)
     ? new Date(profile?.created_at || user.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })
@@ -135,21 +119,16 @@ export default function ProfilePage() {
     setSaveMsg(null);
     setDraft((d) => ({ ...d, [key]: value }));
   }
-  function setSocial(key, value) {
-    setSaveMsg(null);
-    setDraft((d) => ({ ...d, socials: { ...d.socials, [key]: value } }));
-  }
 
   async function handleSave(e) {
     e.preventDefault();
-    if (!dirty || hasErrors || saving) return;
+    if (!dirty || nameMissing || saving) return;
     setSaving(true);
     setSaveMsg(null);
     try {
       const updated = await updateProfile({
         name: draft.name.trim().slice(0, NAME_MAX),
         bio: draft.bio.trim().slice(0, BIO_MAX) || null,
-        socials: cleanSocials(draft.socials),
       });
       setDraft(draftFrom(updated, user));
       setSaveMsg({ ok: true, text: 'Profile saved' });
@@ -199,97 +178,78 @@ export default function ProfilePage() {
     }
   }
 
+  const hasPhoto = !!profile?.avatar_path;
+
   return (
-    <div className="pf-page">
-      {helmet}
-
-      {/* ── Identity: photo + name ──────────────────────────────── */}
-      <section className="pf-card pf-hero" aria-label="Profile photo">
-        <div className="pf-photo">
-          <Avatar src={avatarSrc} name={draft.name} email={email} size={104} className="pf-avatar" />
-          {photoBusy && <span className="pf-photo-busy" aria-hidden="true"><span className="pf-spinner" /></span>}
-          <button
-            type="button"
-            className="pf-photo-badge"
-            onClick={() => fileRef.current?.click()}
-            disabled={photoBusy}
-            aria-label={profile?.avatar_path ? 'Change photo' : 'Upload photo'}
-            title={profile?.avatar_path ? 'Change photo' : 'Upload photo'}
-          >
-            <IconCamera size={17} stroke={2} />
-          </button>
-        </div>
-
-        <div className="pf-hero-text">
-          <h1 className="pf-title">{profile?.name || draft.name || 'My Profile'}</h1>
-          {email && <p className="pf-hero-email">{email}</p>}
-          <span className="pf-pill">
-            <IconLock size={13} stroke={2} aria-hidden="true" /> Private profile, visible only to you
-          </span>
-
-          <div className="pf-photo-actions">
-            <button type="button" className="pf-btn pf-btn-ghost pf-btn-sm" onClick={() => fileRef.current?.click()} disabled={photoBusy}>
-              <IconCamera size={16} stroke={1.9} /> {profile?.avatar_path ? 'Change photo' : 'Upload photo'}
-            </button>
-            {profile?.avatar_path && (
-              <button type="button" className="pf-btn pf-btn-ghost pf-btn-sm pf-btn-danger" onClick={handleRemovePhoto} disabled={photoBusy}>
-                <IconTrash size={16} stroke={1.9} /> Remove
-              </button>
-            )}
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handlePhoto}
-              hidden
-            />
-          </div>
-          <p className="pf-hint">JPG, PNG or WebP, up to 2 MB</p>
-          {photoError && <p className="pf-error" role="alert">{photoError}</p>}
-        </div>
-      </section>
-
-      <form className="pf-card pf-form" onSubmit={handleSave} noValidate>
-        {/* ── Personal details ────────────────────────────────── */}
-        <section className="pf-section" aria-labelledby="pf-details-title">
-          <div className="pf-section-head">
-            <h2 id="pf-details-title" className="pf-section-title">Personal details</h2>
-            <p className="pf-hint">How your name appears in the app.</p>
-          </div>
-
-          <div className="pf-fields">
-            <label className="pf-field">
-              <span className="pf-label">Name</span>
-              <input
-                type="text"
-                className="pf-input"
-                value={draft.name}
-                maxLength={NAME_MAX}
-                onChange={(e) => setField('name', e.target.value)}
-                autoComplete="name"
-                required
-                aria-invalid={!draft.name.trim()}
-              />
-              {!draft.name.trim() && <span className="pf-error">Name can't be empty.</span>}
-            </label>
-
-            <div className="pf-field">
-              <span className="pf-label">Email</span>
-              <div className="pf-input pf-input-readonly">
-                <span className="pf-email">{email || 'Not shared by your login provider'}</span>
-                {provider && (
-                  <span className="pf-provider"><provider.Icon size={14} stroke={2} /> {provider.label}</span>
+    <Shell subtitle="Only you can see this page.">
+      <div className="pf-grid">
+        {/* ── Photo, name, email, bio ─────────────────────────── */}
+        <section className="panel-card pf-card pf-main" aria-label="Your details">
+          <div className="pf-id">
+            <div className="pf-photo">
+              <Avatar src={avatarSrc} name={draft.name} email={email} size={88} />
+              {photoBusy && <span className="pf-photo-busy" aria-hidden="true"><span className="spinner" /></span>}
+            </div>
+            <div className="pf-id-text">
+              <h2 className="pf-name">{profile?.name || draft.name || 'My Profile'}</h2>
+              <div className="pf-photo-actions">
+                <button type="button" className="btn btn-secondary pf-btn pf-btn--sm" onClick={() => fileRef.current?.click()} disabled={photoBusy}>
+                  <IconCamera size={16} stroke={1.9} aria-hidden="true" /> {hasPhoto ? 'Change photo' : 'Upload photo'}
+                </button>
+                {hasPhoto && (
+                  <button type="button" className="btn btn-secondary pf-btn pf-btn--sm" onClick={handleRemovePhoto} disabled={photoBusy}>
+                    <IconTrash size={16} stroke={1.9} aria-hidden="true" /> Remove
+                  </button>
                 )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handlePhoto}
+                  hidden
+                />
               </div>
-              <span className="pf-hint">Comes from your {provider?.label || 'login'} account and can't be changed here.</span>
+              {photoError
+                ? <p className="pf-error" role="alert">{photoError}</p>
+                : <p className="pf-hint">JPG, PNG or WebP, up to 2 MB</p>}
+            </div>
+          </div>
+
+          <form className="pf-form" onSubmit={handleSave} noValidate>
+            <div className="pf-row">
+              <label className="pf-field">
+                <span className="pf-label">Name</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={draft.name}
+                  maxLength={NAME_MAX}
+                  onChange={(e) => setField('name', e.target.value)}
+                  autoComplete="name"
+                  required
+                  aria-invalid={nameMissing}
+                />
+                {nameMissing && <span className="pf-error">Please enter your name.</span>}
+              </label>
+
+              <label className="pf-field">
+                <span className="pf-label">Email</span>
+                <input
+                  type="text"
+                  className="input pf-readonly"
+                  value={email || 'Not shared'}
+                  readOnly
+                />
+                <span className="pf-hint">Comes from your {provider || 'login'} account</span>
+              </label>
             </div>
 
-            <label className="pf-field">
+            <label className="pf-field pf-bio">
               <span className="pf-label">
                 Bio <span className="pf-count">{draft.bio.length}/{BIO_MAX}</span>
               </span>
               <textarea
-                className="pf-input pf-textarea"
+                className="input"
                 value={draft.bio}
                 maxLength={BIO_MAX}
                 rows={3}
@@ -297,102 +257,72 @@ export default function ProfilePage() {
                 onChange={(e) => setField('bio', e.target.value)}
               />
             </label>
-          </div>
+
+            <div className="pf-foot">
+              <p className={saveMsg && !saveMsg.ok ? 'pf-error' : 'pf-hint'} role="status">
+                {saveMsg?.ok && <IconCheck size={16} stroke={2.2} aria-hidden="true" />}
+                {saveMsg ? saveMsg.text : dirty ? 'You have unsaved changes.' : ''}
+              </p>
+              <button type="submit" className="btn btn-primary pf-btn pf-save" disabled={!dirty || nameMissing || saving}>
+                {saving ? 'Saving' : 'Save changes'}
+              </button>
+            </div>
+          </form>
         </section>
 
-        {/* ── Social links ────────────────────────────────────── */}
-        <section className="pf-section" aria-labelledby="pf-socials-title">
-          <div className="pf-section-head">
-            <h2 id="pf-socials-title" className="pf-section-title">Social links</h2>
-            <p className="pf-hint">Optional. Only https links to each platform are accepted.</p>
-          </div>
+        <div className="pf-side">
+          {/* ── Sync ──────────────────────────────────────────── */}
+          <section className="panel-card pf-card" aria-labelledby="pf-sync-title">
+            <div className="star-row">
+              <span className="star star--icon" aria-hidden="true"><SyncIcon state={sync.state} /></span>
+              <div>
+                <h2 id="pf-sync-title" className="star-card__title">Sync</h2>
+                <p className="star-card__sub" role="status">{syncLabel(sync)}</p>
+              </div>
+            </div>
+            <p className="pf-text">
+              Your bookmarks, reading progress, streak, tasbih counts and reader settings stay the
+              same on every device you log in on.
+            </p>
+            <button type="button" className="btn btn-secondary pf-btn pf-btn--wide" onClick={syncNow} disabled={sync.state === 'syncing'}>
+              <IconRefresh size={17} stroke={1.9} className={sync.state === 'syncing' ? 'pf-spin' : ''} aria-hidden="true" />
+              {sync.state === 'syncing' ? 'Syncing' : 'Sync now'}
+            </button>
+          </section>
 
-          <div className="pf-fields pf-socials">
-            {SOCIAL_FIELDS.map((field) => {
-              const Icon = SOCIAL_ICONS[field.key] || IconWorld;
-              return (
-                <label key={field.key} className="pf-field">
-                  <span className="pf-label">{field.label}</span>
-                  <span className="pf-input-wrap">
-                    <Icon size={18} stroke={1.8} className="pf-input-icon" aria-hidden="true" />
-                    <input
-                      type="url"
-                      inputMode="url"
-                      className="pf-input pf-input-iconed"
-                      value={draft.socials[field.key] || ''}
-                      placeholder={field.placeholder}
-                      maxLength={200}
-                      onChange={(e) => setSocial(field.key, e.target.value)}
-                      aria-invalid={!!socialErrors[field.key]}
-                    />
-                  </span>
-                  {socialErrors[field.key] && <span className="pf-error">{socialErrors[field.key]}</span>}
-                </label>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ── Save bar (sticks to the bottom while there are unsaved changes) ── */}
-        <div className={`pf-actions ${dirty ? 'is-dirty' : ''}`}>
-          {saveMsg ? (
-            <span className={saveMsg.ok ? 'pf-ok' : 'pf-error'} role="status">
-              {saveMsg.ok && <IconCheck size={16} stroke={2.2} />} {saveMsg.text}
-            </span>
-          ) : dirty ? (
-            <span className="pf-hint pf-unsaved">You have unsaved changes</span>
-          ) : null}
-          <button type="submit" className="pf-btn pf-btn-primary" disabled={!dirty || hasErrors || saving}>
-            {saving ? 'Saving…' : 'Save changes'}
-          </button>
-        </div>
-      </form>
-
-      {/* ── Sync ──────────────────────────────────────────────── */}
-      <section className="pf-card pf-row-card" aria-labelledby="pf-sync-title">
-        <div className="pf-row-main">
-          <h2 id="pf-sync-title" className="pf-card-title">
-            <SyncIcon state={sync.state} /> Sync
-          </h2>
-          <p className="pf-muted" role="status">{syncLabel(sync)}</p>
-          <p className="pf-hint">
-            Bookmarks, reading progress, streak, tasbih counts and reader settings stay the same on
-            every device you log in on.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="pf-btn pf-btn-ghost"
-          onClick={syncNow}
-          disabled={sync.state === 'syncing'}
-        >
-          <IconRefresh size={17} stroke={1.9} className={sync.state === 'syncing' ? 'pf-spin' : ''} />
-          {sync.state === 'syncing' ? 'Syncing…' : 'Sync now'}
-        </button>
-      </section>
-
-      {/* ── Account ───────────────────────────────────────────── */}
-      <section className="pf-card" aria-labelledby="pf-account-title">
-        <div className="pf-row-card pf-row-flat">
-          <div className="pf-row-main">
-            <h2 id="pf-account-title" className="pf-card-title">Account</h2>
-            {memberSince && <p className="pf-muted">Member since {memberSince}</p>}
-            <p className="pf-hint">Logging out only signs out this device. Log in again anytime to get your data back.</p>
-          </div>
-          <button type="button" className="pf-btn pf-btn-ghost" onClick={signOut}>
-            <IconLogout size={17} stroke={1.9} /> Logout
-          </button>
+          {/* ── Account ───────────────────────────────────────── */}
+          <section className="panel-card pf-card" aria-labelledby="pf-account-title">
+            <div className="star-row">
+              <span className="star star--icon" aria-hidden="true"><IconUser stroke={1.7} /></span>
+              <div>
+                <h2 id="pf-account-title" className="star-card__title">Account</h2>
+                {memberSince && <p className="star-card__sub">Member since {memberSince}</p>}
+              </div>
+            </div>
+            <p className="pf-text">
+              Logging out only signs out this device. Log in again anytime to get your data back.
+            </p>
+            <button type="button" className="btn btn-secondary pf-btn pf-btn--wide" onClick={signOut}>
+              <IconLogout size={17} stroke={1.9} aria-hidden="true" /> Logout
+            </button>
+          </section>
         </div>
 
-        <div className="pf-danger">
-          <h3 className="pf-danger-title">Delete account</h3>
-          <p className="pf-hint pf-danger-text">
-            Permanently deletes your profile, photo, synced bookmarks, progress and settings from our
-            servers. This can&apos;t be undone. Data saved on this device stays until you clear it.
-          </p>
+        {/* ── Delete account ──────────────────────────────────── */}
+        <section className="panel-card star-cta pf-delete" aria-labelledby="pf-delete-title">
+          <div className="star-row star-cta__main">
+            <span className="star star--icon" aria-hidden="true"><IconTrash stroke={1.7} /></span>
+            <div>
+              <h2 id="pf-delete-title" className="star-card__title">Delete account</h2>
+              <p className="star-card__sub">
+                Removes your profile, photo, bookmarks, progress and settings from our servers for
+                good. Data saved on this device stays until you clear it.
+              </p>
+            </div>
+          </div>
           {!confirmOpen ? (
-            <button type="button" className="pf-btn pf-btn-danger-solid" onClick={() => setConfirmOpen(true)}>
-              <IconTrash size={17} stroke={1.9} /> Delete my account
+            <button type="button" className="btn btn-secondary pf-btn pf-btn--danger" onClick={() => setConfirmOpen(true)}>
+              Delete my account
             </button>
           ) : (
             <div className="pf-confirm">
@@ -400,55 +330,54 @@ export default function ProfilePage() {
                 <span className="pf-label">Type DELETE to confirm</span>
                 <input
                   type="text"
-                  className="pf-input"
+                  className="input"
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}
                   disabled={deleting}
+                  autoFocus
                 />
               </label>
+              <button
+                type="button"
+                className="btn btn-secondary pf-btn"
+                onClick={() => { setConfirmOpen(false); setConfirmText(''); setDeleteError(null); }}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn pf-btn pf-btn--delete"
+                onClick={handleDelete}
+                disabled={confirmText.trim().toUpperCase() !== 'DELETE' || deleting}
+              >
+                {deleting ? 'Deleting' : 'Delete for good'}
+              </button>
               {deleteError && <p className="pf-error" role="alert">{deleteError}</p>}
-              <div className="pf-confirm-actions">
-                <button
-                  type="button"
-                  className="pf-btn pf-btn-ghost"
-                  onClick={() => { setConfirmOpen(false); setConfirmText(''); setDeleteError(null); }}
-                  disabled={deleting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="pf-btn pf-btn-danger-solid"
-                  onClick={handleDelete}
-                  disabled={confirmText.trim().toUpperCase() !== 'DELETE' || deleting}
-                >
-                  {deleting ? 'Deleting…' : 'Permanently delete'}
-                </button>
-              </div>
             </div>
           )}
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </Shell>
   );
 }
 
 function SyncIcon({ state }) {
-  if (state === 'error') return <IconCloudX size={19} stroke={1.8} className="pf-sync-err" aria-hidden="true" />;
-  if (state === 'offline') return <IconCloudOff size={19} stroke={1.8} className="pf-sync-off" aria-hidden="true" />;
-  return <IconCloudCheck size={19} stroke={1.8} className="pf-sync-ok" aria-hidden="true" />;
+  if (state === 'error') return <IconCloudX stroke={1.7} />;
+  if (state === 'offline') return <IconCloudOff stroke={1.7} />;
+  return <IconCloudCheck stroke={1.7} />;
 }
 
 function syncLabel({ state, lastSyncedAt, error }) {
-  if (state === 'syncing') return 'Syncing your data…';
+  if (state === 'syncing') return 'Syncing your data';
   if (state === 'offline') return "You're offline. Changes will sync when you're back online.";
   if (state === 'error') return `Couldn't sync right now${error ? ` (${error})` : ''}. We'll try again automatically.`;
   if (lastSyncedAt) {
     const time = new Date(lastSyncedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    return `All changes synced · last at ${time}`;
+    return `Last synced at ${time}`;
   }
-  return 'Waiting to sync…';
+  return 'Waiting to sync';
 }

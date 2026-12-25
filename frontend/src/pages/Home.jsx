@@ -4,26 +4,24 @@
  */
 
 import { Link, useNavigate } from 'react-router-dom';
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, startTransition } from 'react';
 import { useBookmarks } from '../context/BookmarkContext';
 import { Helmet } from 'react-helmet-async';
 import { lazy, Suspense } from 'react';
 import api from '../lib/api';
 import { searchQuran } from '../lib/searchEngine';
 import SearchSuggestions, { moveActive } from '../components/SearchSuggestions';
-import { getSurah } from '../data/surahIndex';
+import { SURAHS, getSurah } from '../data/surahIndex';
 import { BlogCard } from '../components/BlogCard';
 import PrayerTimes from '../components/PrayerTimes';
 import StreakWidget from '../components/StreakWidget';
 import { pageSeo } from '../data/pageSeo';
 import { buildFounderPerson } from '../data/aboutSchema';
 import { getLastReading } from '../lib/readingProgress';
-import { RevealSection } from '../components/RevealSection';
 import './Home.css';
 import './SurahList.css';
-import SurahCard from '../components/SurahCard';
+import { JuzTile, SurahTile } from '../components/QuranTile';
 import AskNoorPromo from '../components/AskNoorPromo';
-import FounderNote from '../components/FounderNote';
 
 const VerseOfDay    = lazy(() => import('../components/VerseOfDay'));
 const TasbihCounter = lazy(() => import('../components/TasbihCounter'));
@@ -92,15 +90,28 @@ const FEATURES = [
 
 // Popular Surahs — static quick-access shown on the home page
 // (names, harakat Arabic names and verse counts from data/surahIndex.js)
-const POPULAR = [1, 2, 18, 36, 55, 56, 67, 93, 94, 112].map((n) => {
-  const s = getSurah(n);
-  return { number: n, name: s.englishName, arabic: s.shortName, verses: s.versesCount };
-});
+const POPULAR = [1, 2, 18, 36, 55, 56, 67, 93, 94, 112, 113, 114].map(getSurah);
+
+/** Start Reading card */
+function ModeCard({ to, icon, title, sub, ariaLabel }) {
+  return (
+    <Link to={to} className="star-card star-row mode-card" aria-label={ariaLabel}>
+      <span className="star star--icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          {icon}
+        </svg>
+      </span>
+      <div>
+        <h3 className="star-card__title">{title}</h3>
+        <p className="star-card__sub">{sub}</p>
+      </div>
+    </Link>
+  );
+}
 
 export default function Home() {
   const [query, setQuery] = useState('');
-  const [allSurahs, setAllSurahs] = useState([]);
-  const [showAllSurahs, setShowAllSurahs] = useState(false);
+  const [listsReady, setListsReady] = useState(false);
   const [recentBlogs, setRecentBlogs] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -115,11 +126,13 @@ export default function Home() {
     setLastReading(getLastReading());
   }, []);
 
-  useEffect(() => {
-    api.get('/api/surah')
-      .then(({ data }) => setAllSurahs(data))
-      .catch((err) => console.error('Could not fetch surahs for suggestions', err));
+  // The 144 Surah and Juz cards are far below the first screen, so they stay out
+  // of the first render, which would keep the page from responding for longer.
+  // A transition builds them in small steps right after. Until then .home-cards
+  // holds their space (Home.css), so nothing below moves.
+  useEffect(() => { startTransition(() => setListsReady(true)); }, []);
 
+  useEffect(() => {
     api.get('/api/blogs', { params: { page: 1, limit: 3 } })
       .then(({ data }) => setRecentBlogs(data.blogs || []))
       .catch((err) => console.error('Could not fetch recent blogs', err));
@@ -228,8 +241,7 @@ export default function Home() {
       </Helmet>
 
       {/* ── Hero ─────────────────────────────────────────────── */}
-      <section className="hero pattern-bg">
-        <div className="hero-bg-orbs"></div>
+      <section className="hero">
         <div className="hero-content">
           <div className="hero-bismillah arabic">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
           <h1 className="hero-title">
@@ -245,7 +257,7 @@ export default function Home() {
               <input
                 className="input"
                 type="text"
-                placeholder="Surah name, number, ayah (2:255) or a word…"
+                placeholder="Search by Surah name, ayah or word"
                 aria-label="Search the Quran"
                 value={query}
                 onChange={handleQueryChange}
@@ -281,216 +293,168 @@ export default function Home() {
         <StreakWidget />
 
         {/* ── Quick Access ──────────────────────────────────── */}
-        <RevealSection className="home-section">
+        <section className="home-section">
           <div className="flex-between mb-2">
             <h2>Start Reading</h2>
           </div>
-          <div className="home-mode-cards">
-            <Link to="/surah" className="mode-card reveal reveal-fade-up stagger-1">
-              <div className="mode-card-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 6.5c-1.5-1-3.5-1.5-5.5-1.5C5.3 5 4.1 5.2 3 5.5v13c1.1-.3 2.3-.5 3.5-.5 2 0 4 .5 5.5 1.5 1.5-1 3.5-1.5 5.5-1.5 1.2 0 2.4.2 3.5.5v-13c-1.1-.3-2.3-.5-3.5-.5-2 0-4 .5-5.5 1.5Z" />
-                  <path d="M12 6.5v13" />
-                </svg>
-              </div>
-              <div>
-                <h3>By Surah</h3>
-                <p>Browse all 114 chapters</p>
-              </div>
-            </Link>
-            <Link to="/juz" className="mode-card reveal reveal-fade-up stagger-2">
-              <div className="mode-card-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3 2 8l10 5 10-5-10-5Z" />
-                  <path d="M2 12l10 5 10-5" />
-                  <path d="M2 16l10 5 10-5" />
-                </svg>
-              </div>
-              <div>
-                <h3>By Juz</h3>
-                <p>Browse all 30 parts</p>
-              </div>
-            </Link>
-            {lastReading ? (
-              <Link
-                to={lastReading.url}
-                className="mode-card reveal reveal-fade-up stagger-3"
-                aria-label={`Continue reading Surah ${lastReading.surahName}, Ayah ${lastReading.ayahNumber}`}
-              >
-                <div className="mode-card-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 11a9 9 0 1 0 2.6-6.3" />
-                    <path d="M3 4v5h5" />
-                    <path d="M12 8v4l3 2" />
-                  </svg>
-                </div>
-                <div>
-                  <h3>Continue Reading</h3>
-                  <p>{lastReading.surahName} · Ayah {lastReading.ayahNumber}</p>
-                </div>
-              </Link>
-            ) : (
-              <Link
-                to="/surah"
-                className="mode-card reveal reveal-fade-up stagger-3"
-                aria-label="Start your Quran reading journey"
-              >
-                <div className="mode-card-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 11a9 9 0 1 0 2.6-6.3" />
-                    <path d="M3 4v5h5" />
-                    <path d="M12 8v4l3 2" />
-                  </svg>
-                </div>
-                <div>
-                  <h3>Continue Reading</h3>
-                  <p>Start your Quran reading journey</p>
-                </div>
-              </Link>
-            )}
-            <Link to="/bookmarks" className="mode-card reveal reveal-fade-up stagger-4">
-              <div className="mode-card-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 3h12v18l-6-4-6 4V3Z" />
-                </svg>
-              </div>
-              <div>
-                <h3>Bookmarks</h3>
-                <p>{bookmarks.length} saved verses</p>
-              </div>
-            </Link>
+          <div className="home-mode-cards home-cards">
+            <ModeCard
+              to="/surah"
+              title="By Surah"
+              sub="Browse all 114 chapters"
+              icon={<>
+                <path d="M12 6.5c-1.5-1-3.5-1.5-5.5-1.5C5.3 5 4.1 5.2 3 5.5v13c1.1-.3 2.3-.5 3.5-.5 2 0 4 .5 5.5 1.5 1.5-1 3.5-1.5 5.5-1.5 1.2 0 2.4.2 3.5.5v-13c-1.1-.3-2.3-.5-3.5-.5-2 0-4 .5-5.5 1.5Z" />
+                <path d="M12 6.5v13" />
+              </>}
+            />
+            <ModeCard
+              to="/juz"
+              title="By Juz"
+              sub="Browse all 30 parts"
+              icon={<>
+                <path d="M12 3 2 8l10 5 10-5-10-5Z" />
+                <path d="M2 12l10 5 10-5" />
+                <path d="M2 16l10 5 10-5" />
+              </>}
+            />
+            <ModeCard
+              to={lastReading ? lastReading.url : '/surah'}
+              title="Continue Reading"
+              sub={lastReading
+                ? `${lastReading.surahName} · Ayah ${lastReading.ayahNumber}`
+                : 'Start your Quran reading journey'}
+              ariaLabel={lastReading
+                ? `Continue reading Surah ${lastReading.surahName}, Ayah ${lastReading.ayahNumber}`
+                : 'Start your Quran reading journey'}
+              icon={<>
+                <path d="M3 11a9 9 0 1 0 2.6-6.3" />
+                <path d="M3 4v5h5" />
+                <path d="M12 8v4l3 2" />
+              </>}
+            />
+            <ModeCard
+              to="/bookmarks"
+              title="Bookmarks"
+              sub={`${bookmarks.length} saved verses`}
+              icon={<path d="M6 3h12v18l-6-4-6 4V3Z" />}
+            />
           </div>
-        </RevealSection>
+        </section>
 
         {/* ── Popular Surahs ────────────────────────────────── */}
-        <RevealSection className="home-section">
+        <section className="home-section">
           <div className="flex-between mb-2">
             <h2>Popular Surahs</h2>
             <Link to="/surah" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>View All →</Link>
           </div>
-          <div className="popular-grid">
-            {POPULAR.map((s, idx) => (
-              <Link key={s.number} to={`/surah/${encodeURIComponent(s.name)}`} className={`card popular-card reveal reveal-fade-up stagger-${(idx % 6) + 1} reveal-visible`}>
-                <span className="popular-num badge badge-gold">{s.number}</span>
-                <div className="popular-info">
-                  <span className="popular-english">{s.name}</span>
-                  <span className="popular-arabic arabic" style={{ fontSize: '1.25rem', lineHeight: 1.2, marginTop: '0.2rem' }}>{s.arabic}</span>
-                </div>
-                <span className="popular-verses text-muted">{s.verses}v</span>
-              </Link>
-            ))}
+          <div className="surah-grid home-cards">
+            {POPULAR.map((s) => <SurahTile key={s.number} surah={s} />)}
           </div>
-        </RevealSection>
+        </section>
 
         {/* ── Ask Noor (Islamic AI chatbot) ──────────────────── */}
-        <RevealSection className="home-section">
+        <section className="home-section">
           <AskNoorPromo />
-        </RevealSection>
+        </section>
 
         {/* ── Prayer Times ──────────────────────────────────── */}
-        <RevealSection className="home-section">
+        <section className="home-section">
           <PrayerTimes />
-        </RevealSection>
+        </section>
 
         {/* ── Why Al-Quran Hub ──────────────────────────────── */}
-        <RevealSection className="home-section features-section">
+        <section className="home-section features-section">
           <h2>
             Everything You Need to <span className="text-gold">Read the Quran</span>
           </h2>
           <p className="features-subheading">
             Built for Muslims who want a clean, distraction-free experience. No ads, no subscriptions, just the Quran.
           </p>
-          <div className="features-grid">
-            {FEATURES.map((f, idx) => (
-              <div key={f.title} className={`feature-card card reveal reveal-fade-up stagger-${(idx % 6) + 1} reveal-visible`}>
-                <div className="feature-icon">{f.icon}</div>
-                <h3 className="feature-title">{f.title}</h3>
-                <p className="feature-desc">{f.desc}</p>
+          <div className="features-grid home-cards">
+            {FEATURES.map((f) => (
+              <div key={f.title} className="star-card star-row feature-card">
+                <span className="star star--icon" aria-hidden="true">{f.icon}</span>
+                <div>
+                  <h3 className="star-card__title">{f.title}</h3>
+                  <p className="feature-desc">{f.desc}</p>
+                </div>
               </div>
             ))}
           </div>
-        </RevealSection>
+        </section>
 
         {/* ── Tasbih Counter ────────────────────────────────── */}
-        <RevealSection className="home-section">
+        <section className="home-section">
           <Suspense fallback={<div style={{ minHeight: '80px' }} />}>
             <TasbihCounter />
           </Suspense>
-        </RevealSection>
+        </section>
 
         {/* ── Random Verse Of The Day ──────────────────────── */}
-        <RevealSection className="home-section votd-section">
+        <section className="home-section votd-section">
           <Suspense fallback={<div style={{ minHeight: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="spinner" /></div>}>
             <VerseOfDay />
           </Suspense>
-        </RevealSection>
+        </section>
 
         {/* ── Recent Blogs ────────────────────────────────── */}
         {recentBlogs.length > 0 && (
-          <RevealSection className="home-section">
+          <section className="home-section">
             <div className="flex-between mb-2">
-              <h2>Newest Articles</h2>
+              <h2>Latest Articles</h2>
               <Link to="/blog" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>View All →</Link>
             </div>
-            <div className="blog-grid">
-              {recentBlogs.map((blog, idx) => (
-                <div key={blog.id} className={`reveal reveal-fade-up stagger-${(idx % 6) + 1} reveal-visible`}>
-                  <BlogCard blog={blog} headingTag="h3" />
-                </div>
-              ))}
+            <div className="blog-grid home-cards">
+              {recentBlogs.map((blog) => <BlogCard key={blog.id} blog={blog} headingTag="h3" />)}
             </div>
-          </RevealSection>
+          </section>
         )}
 
         {/* ── Recent Bookmarks ──────────────────────────────── */}
         {bookmarks.length > 0 && (
-          <RevealSection className="home-section">
+          <section className="home-section">
             <div className="flex-between mb-2">
               <h2>Recent Bookmarks</h2>
               <Link to="/bookmarks" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>View All →</Link>
             </div>
-            <div className="recent-bookmarks">
-              {bookmarks.slice(0, 3).map((b, idx) => (
-                <Link key={b._id} to={`/surah/${encodeURIComponent(b.surahName)}#verse-${b.verseNumber}`} className={`card bookmark-preview reveal reveal-fade-up stagger-${(idx % 6) + 1} reveal-visible`}>
-                  <div className="flex-between">
-                    <span className="badge badge-gold">{b.surahName} {b.verseNumber}:{b.surahNumber}</span>
-                    <span className="text-muted" style={{ fontSize: '0.75rem' }}>🔖</span>
+            <div className="surah-grid home-cards">
+              {bookmarks.slice(0, 3).map((b) => (
+                <Link key={b._id} to={`/surah/${encodeURIComponent(b.surahName)}#verse-${b.verseNumber}`} className="star-card star-row bookmark-preview">
+                  <span className="star"><span>{b.surahNumber}</span></span>
+                  <div>
+                    <strong className="star-card__title">{b.surahName} {b.surahNumber}:{b.verseNumber}</strong>
+                    <span className="star-card__sub">
+                      {b.translation?.slice(0, 120)}{b.translation?.length > 120 ? '…' : ''}
+                    </span>
                   </div>
-                  <p className="translation mt-1" style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>
-                    {b.translation?.slice(0, 120)}{b.translation?.length > 120 ? '…' : ''}
-                  </p>
                 </Link>
               ))}
             </div>
-          </RevealSection>
+          </section>
         )}
 
         {/* ── All Surahs (Grid) ──────────────────────────────── */}
-        {allSurahs.length > 0 && (
-          <RevealSection className="home-section">
-            <div className="flex-between mb-2">
-              <h2>All Surahs</h2>
-              <Link to="/surah" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Filter Surahs →</Link>
-            </div>
-            <div className="surah-grid">
-              {allSurahs.slice(0, showAllSurahs ? allSurahs.length : 42).map((s, idx) => (
-                <SurahCard key={s.number} surah={s} className={`reveal reveal-fade-up stagger-${(idx % 6) + 1} reveal-visible`} />
-              ))}
-            </div>
-            {!showAllSurahs && allSurahs.length > 42 && (
-              <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
-                <button className="btn btn-primary" onClick={() => setShowAllSurahs(true)}>
-                  Load All Surahs
-                </button>
-              </div>
-            )}
-          </RevealSection>
-        )}
+        {/* From static data, not the API: nothing arrives late and pushes the page */}
+        <section className="home-section">
+          <div className="flex-between mb-2">
+            <h2>All Surahs</h2>
+            <Link to="/surah" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Filter Surahs →</Link>
+          </div>
+          <div className={`surah-grid home-cards home-cards--long${listsReady ? '' : ' is-pending'}`}>
+            {listsReady && SURAHS.map((s) => <SurahTile key={s.number} surah={s} />)}
+          </div>
+        </section>
 
-        {/* ── Who built it, and how to help ──────────────────── */}
-        <RevealSection className="home-section">
-          <FounderNote />
-        </RevealSection>
+        {/* ── All Juz (Grid) ─────────────────────────────────── */}
+        <section className="home-section">
+          <div className="flex-between mb-2">
+            <h2>All Juz</h2>
+            <Link to="/juz" className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Search Juz →</Link>
+          </div>
+          <div className={`surah-grid home-cards home-cards--long home-cards--juz${listsReady ? '' : ' is-pending'}`}>
+            {listsReady && Array.from({ length: 30 }, (_, i) => <JuzTile key={i + 1} juz={i + 1} />)}
+          </div>
+        </section>
       </div>
     </div>
   );

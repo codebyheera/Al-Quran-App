@@ -4,7 +4,7 @@
 /* ── Page layout ──────────────────────────────────────────── */
 .contact-page {
   min-height: 80vh;
-  padding: 2rem 0 3rem;
+  padding: var(--page-top) 0 3rem;
 }
 
 .contact-inner {
@@ -14,7 +14,7 @@
 }
 
 .contact-inner > .breadcrumb {
-  margin-bottom: -1rem;
+  margin-bottom: -0.75rem;
 }
 
 .contact-header h1 {
@@ -62,9 +62,6 @@
 .contact-card {
   margin: 0;
   padding: 1.25rem 1.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
 }
 
 .contact-form-card {
@@ -156,6 +153,11 @@
   resize: vertical;
 }
 
+@media (max-width: 1024px) {
+  .form-input,
+  .form-textarea { font-size: 1rem; } /* 16px: no iOS zoom on focus */
+}
+
 .contact-error {
   margin: 0;
   padding: 0.7rem 0.9rem;
@@ -212,11 +214,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
   color: var(--accent-green);
-  background: var(--border);
 }
 
 .contact-success h3 {
@@ -244,18 +242,6 @@
   display: flex;
   align-items: flex-start;
   gap: 0.85rem;
-}
-
-.contact-topic-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  color: var(--accent-gold);
-  background: var(--border);
 }
 
 .contact-topic-title {
@@ -319,9 +305,9 @@
 
 /* ── Mobile ───────────────────────────────────────────────── */
 @media (max-width: 640px) {
-  .contact-page { padding: 1.5rem 0 2.5rem; }
+  .contact-page { padding: var(--page-top) 0 2.5rem; }
   .contact-inner { gap: 1.5rem; }
-  .contact-inner > .breadcrumb { margin-bottom: -0.75rem; }
+  .contact-inner > .breadcrumb { margin-bottom: -0.25rem; }
   .contact-card,
   .contact-form-card { padding: 1rem 1.1rem; }
   .contact-submit-btn { width: 100%; }

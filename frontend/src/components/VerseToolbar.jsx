@@ -2,76 +2,51 @@
  * components/VerseToolbar.jsx — Top bar of every verse card, all screen sizes.
  *
  *   Desktop/tablet:  [① Al-Faatiha · 1:1]   [Translation] [▶ Play] 🔖 ⧉ ↗ ⋯
- *   Phones:          [① 1:1]                [文] [▶] 🔖 ⋯   (Copy/Share live in ⋯)
+ *   Phones:          [① Al-Faatiha]         [文] [▶ Play] 🔖 ⋯   (Copy/Share live in ⋯)
+ *                       1:1
  *
  * The ⋯ button opens the Ayah options sheet/dialog (VerseActions).
- * Used by SurahView and JuzView.
+ * Part of every VerseCard, so it takes everything as props: using the audio
+ * context here would redraw every ayah of the page on each change.
  */
 
 import {
   IconPlayerPlayFilled, IconPlayerPauseFilled, IconBookmark, IconBookmarkFilled,
   IconCopy, IconShare, IconDots, IconLanguage,
 } from '@tabler/icons-react';
-import { useAudio } from '../context/AudioContext';
-import { useBookmarks } from '../context/BookmarkContext';
-import { copyVerse, shareVerse } from '../lib/verseShare';
 import './VerseToolbar.css';
 
 /**
- * @param {object}   props.verse      Mapped verse (surahNumber, surahName, number, audio, …)
- * @param {Array}    props.playlist   Page playlist
- * @param {number}   props.index      Index of this verse in the playlist
- * @param {boolean}  props.bookmarked
- * @param {Function} props.onBookmark
- * @param {Function} props.onMore     Opens the Ayah options dialog
- * @param {{shown: boolean, onToggle: Function}|null} [props.translationToggle]
- *        Per-ayah "show translation" switch, passed only when both global
- *        translations are off.
+ * @param {object}  props.verse
+ * @param {number}  props.index       Index of this verse on the page
+ * @param {object}  props.actions     play, copy, share, toggleBookmark, openMenu, reveal
+ * @param {boolean} props.current     This ayah is in the player
+ * @param {boolean} props.playing     … and playing right now
+ * @param {boolean} props.bookmarked
+ * @param {boolean} props.revealed    Its translation was opened on its own
+ * @param {boolean} props.canReveal   Both translations are off, so offer that
  */
-export default function VerseToolbar({ verse, playlist, index, bookmarked, onBookmark, onMore, translationToggle }) {
-  const { currentVerse, isPlaying, togglePlay, playPlaylist, showEn, showUr } = useAudio();
-  const { showToast } = useBookmarks();
-  if (!verse) return null;
-
-  const isCurrent = currentVerse?.surahNumber === verse.surahNumber && currentVerse?.number === verse.number;
-  const isPlayingThis = isCurrent && isPlaying;
-
-  function handlePlay() {
-    if (isCurrent) togglePlay();
-    else if (playlist && index >= 0) playPlaylist(playlist, index);
-  }
-
-  async function handleCopy() {
-    const ok = await copyVerse(verse, { showEn, showUr });
-    showToast(ok ? 'Ayah copied' : 'Could not copy');
-  }
-
-  async function handleShare() {
-    const result = await shareVerse(verse);
-    if (result === 'copied') showToast('Link copied');
-    else if (result === 'failed') showToast('Could not share');
-  }
-
-  const playLabel = isPlayingThis ? 'Pause' : isCurrent ? 'Resume' : 'Play';
+export default function VerseToolbar({ verse, index, actions, current, playing, bookmarked, revealed, canReveal }) {
+  const playLabel = playing ? 'Pause' : current ? 'Resume' : 'Play';
 
   return (
     <div className="vt-bar">
       <div className="vt-ref">
-        <span className="vt-num" aria-hidden="true">{verse.number}</span>
+        <span className="star" aria-hidden="true"><span>{verse.number}</span></span>
         <span className="vt-ref-text">
           <span className="vt-ref-name">{verse.surahName} <span className="vt-dot">·</span> </span>
-          {verse.surahNumber}:{verse.number}
+          <span className="vt-ref-num">{verse.surahNumber}:{verse.number}</span>
         </span>
       </div>
 
       <div className="vt-actions">
-        {translationToggle && (
+        {canReveal && (
           <button
             type="button"
-            className={`vt-translate${translationToggle.shown ? ' is-on' : ''}`}
-            onClick={translationToggle.onToggle}
-            aria-pressed={translationToggle.shown}
-            aria-label={translationToggle.shown ? 'Hide translation' : 'Show translation'}
+            className={`vt-translate${revealed ? ' is-on' : ''}`}
+            onClick={() => actions.reveal(verse)}
+            aria-pressed={revealed}
+            aria-label={revealed ? 'Hide translation' : 'Show translation'}
           >
             <IconLanguage size={15} stroke={1.8} />
             <span className="vt-label">Translation</span>
@@ -80,12 +55,11 @@ export default function VerseToolbar({ verse, playlist, index, bookmarked, onBoo
 
         <button
           type="button"
-          className={`vt-play${isPlayingThis ? ' is-playing' : ''}`}
-          onClick={handlePlay}
-          disabled={!verse.audio && !isCurrent}
+          className={`vt-play${playing ? ' is-playing' : ''}`}
+          onClick={() => actions.play(index)}
           aria-label={`${playLabel} ayah ${verse.number}`}
         >
-          {isPlayingThis ? (
+          {playing ? (
             <>
               <span className="vt-eq" aria-hidden="true"><span /><span /><span /></span>
               <IconPlayerPauseFilled size={14} />
@@ -99,23 +73,23 @@ export default function VerseToolbar({ verse, playlist, index, bookmarked, onBoo
         <button
           type="button"
           className={`vt-icon${bookmarked ? ' is-on' : ''}`}
-          onClick={() => onBookmark(verse)}
+          onClick={() => actions.toggleBookmark(verse)}
           aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this ayah'}
           aria-pressed={bookmarked}
           data-tip={bookmarked ? 'Remove bookmark' : 'Bookmark'}
         >
           {bookmarked ? <IconBookmarkFilled size={17} /> : <IconBookmark size={17} stroke={1.8} />}
         </button>
-        <button type="button" className="vt-icon vt-wide-only" onClick={handleCopy} aria-label="Copy ayah" data-tip="Copy">
+        <button type="button" className="vt-icon vt-wide-only" onClick={() => actions.copy(verse)} aria-label="Copy ayah" data-tip="Copy">
           <IconCopy size={17} stroke={1.8} />
         </button>
-        <button type="button" className="vt-icon vt-wide-only" onClick={handleShare} aria-label="Share ayah" data-tip="Share">
+        <button type="button" className="vt-icon vt-wide-only" onClick={() => actions.share(verse)} aria-label="Share ayah" data-tip="Share">
           <IconShare size={17} stroke={1.8} />
         </button>
         <button
           type="button"
           className="vt-icon"
-          onClick={onMore}
+          onClick={() => actions.openMenu(index)}
           aria-label={`More options for ayah ${verse.number}`}
           aria-haspopup="dialog"
           data-tip="More"

@@ -10,18 +10,15 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import Breadcrumb from '../components/Breadcrumb';
+import { JuzTile } from '../components/QuranTile';
 import ListSearch from '../components/ListSearch';
 import { pageSeo } from '../data/pageSeo';
 import { buildJuzListSchema } from '../data/juzListSchema';
-import { getJuzStart, getParaName } from '../data/juzSeo';
 import { matchJuz } from '../lib/searchEngine';
+import './SurahList.css'; // .surah-grid
 import './JuzList.css';
 
-const JUZ_LIST = Array.from({ length: 30 }, (_, i) => ({
-  juzNumber: i + 1,
-  paraName: getParaName(i + 1),
-  start: getJuzStart(i + 1),
-}));
+const JUZ_LIST = Array.from({ length: 30 }, (_, i) => i + 1);
 
 export default function JuzList() {
   const navigate = useNavigate();
@@ -31,7 +28,7 @@ export default function JuzList() {
   // A number ("30", "para 30"), a Para name in any spelling ("amma",
   // "tabarak") or a Surah in it ("kahf"). Best match first.
   const matches = useMemo(() => matchJuz(q), [q]);
-  const shown = matches === null ? JUZ_LIST : matches.map((m) => JUZ_LIST[m.juz - 1]);
+  const shown = matches === null ? JUZ_LIST : matches.map((m) => m.juz);
 
   // "2 Juz with Al-Kahf" when every result came from the same Surah.
   const viaSurah = matches?.length && matches.every((m) => m.surah === matches[0].surah) ? matches[0].surah : null;
@@ -39,7 +36,7 @@ export default function JuzList() {
     ? `${JUZ_LIST.length} Juz`
     : viaSurah ? `${matches.length} Juz with ${viaSurah}` : `${matches.length} of ${JUZ_LIST.length} Juz`;
 
-  const openTop = () => { if (shown.length && matches !== null) navigate(`/juz/${shown[0].juzNumber}`); };
+  const openTop = () => { if (shown.length && matches !== null) navigate(`/juz/${shown[0]}`); };
 
   return (
     <div className="juz-list page-enter">
@@ -79,7 +76,11 @@ export default function JuzList() {
           </div>
         </div>
 
-        {shown.length === 0 && (
+        {shown.length > 0 ? (
+          <div className="surah-grid list-cards">
+            {shown.map((juz) => <JuzTile key={juz} juz={juz} />)}
+          </div>
+        ) : (
           <div className="list-empty">
             <p>No Juz matches <strong>“{q}”</strong>.</p>
             <div className="list-empty-actions">
@@ -92,28 +93,6 @@ export default function JuzList() {
             </div>
           </div>
         )}
-
-        {/* "juz-card" is counted by scripts/prerender.js (all 30) */}
-        <div className="juz-grid" hidden={shown.length === 0}>
-          {shown.map(({ juzNumber, paraName, start }) => (
-            <Link key={juzNumber} to={`/juz/${juzNumber}`} className="juz-card card">
-              <div className="juz-card-content">
-                <div className="juz-info">
-                  <span className="juz-label">JUZ</span>
-                  <span className="juz-number">{juzNumber}</span>
-                  {paraName && <span className="juz-para-name">{paraName}</span>}
-                </div>
-                <div className="juz-divider"></div>
-                <div className="juz-start">
-                  <span className="juz-start-label text-muted">Starts at</span>
-                  <span className="juz-start-value">
-                    {start.surah.englishName} {start.surah.number}:{start.verse}
-                  </span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
       </div>
     </div>
   );

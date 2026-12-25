@@ -1,39 +1,23 @@
 /**
  * pages/SurahList.jsx — Grid of all 114 Surahs
- * Fetches from /api/surah. The search uses lib/searchEngine (the homepage's
- * engine), so any spelling, typo, Arabic or Urdu name or number finds a Surah.
+ * The names come with the site (data/surahIndex.js), so the page never waits
+ * for anything. The search uses lib/searchEngine (the homepage's engine), so any
+ * spelling, typo, Arabic or Urdu name or number finds a Surah.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { matchSurahs, searchQuran } from '../lib/searchEngine';
-import api from '../lib/api';
 import Breadcrumb from '../components/Breadcrumb';
 import { pageSeo } from '../data/pageSeo';
+import { SURAHS } from '../data/surahIndex';
 import { buildSurahListSchema } from '../data/surahListSchema';
 import './SurahList.css';
-import SurahCard from '../components/SurahCard';
+import { SurahTile } from '../components/QuranTile';
 import SelectMenu from '../components/SelectMenu';
 import { IconArrowRight } from '@tabler/icons-react';
 import ListSearch from '../components/ListSearch';
-
-// The prerendered /surah page (scripts/prerender.js) embeds the Surah list, so
-// the page renders complete on first paint without waiting for the API:
-// window.__PRELOADED_SURAH_LIST__ during the build-time render, and the
-// #preloaded-surah-list script tag in the browser.
-function getPreloadedSurahList() {
-  if (typeof window !== 'undefined' && window.__PRELOADED_SURAH_LIST__) {
-    return window.__PRELOADED_SURAH_LIST__;
-  }
-  if (typeof document !== 'undefined') {
-    const scriptEl = document.getElementById('preloaded-surah-list');
-    if (scriptEl) {
-      try { return JSON.parse(scriptEl.textContent); } catch { /* fall back to the API */ }
-    }
-  }
-  return null;
-}
 
 const TYPE_OPTIONS = [
   { id: 'all', label: 'All Surahs' },
@@ -50,19 +34,7 @@ function jumpLabel(item) {
 
 export default function SurahList() {
   const navigate = useNavigate();
-  const [preloaded] = useState(getPreloadedSurahList);
-  const [surahs, setSurahs] = useState(preloaded || []);
-  const [loading, setLoading] = useState(!preloaded);
-  const [error, setError] = useState(null);
   const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    if (preloaded) return;
-    api.get('/api/surah')
-      .then(({ data }) => { setSurahs(data); setLoading(false); })
-      .catch(() => { setError('Failed to load Surahs'); setLoading(false); });
-  }, [preloaded]);
-
   const [type, setType] = useState('all');
 
   const q = query.trim();
@@ -74,10 +46,9 @@ export default function SurahList() {
   const jumps = smart.items.filter((it) => it.type !== 'surah' && it.score >= 90).slice(0, 2);
 
   const filtered = useMemo(() => {
-    const byNumber = new Map(surahs.map((s) => [s.number, s]));
-    const list = matches === null ? surahs : matches.map((m) => byNumber.get(m.number)).filter(Boolean);
+    const list = matches === null ? SURAHS : matches.map((m) => SURAHS[m.number - 1]);
     return type === 'all' ? list : list.filter((s) => s.revelation === type);
-  }, [surahs, matches, type]);
+  }, [matches, type]);
   const searching = matches !== null || type !== 'all';
 
   // Enter opens the sure match (a Surah, Ayah or Juz), else the top result.
@@ -87,37 +58,14 @@ export default function SurahList() {
     else if (jumps.length) navigate(jumps[0].url);
   }
 
-  if (loading) return (
-    <div className="loading-center">
-      <Helmet encodeSpecialCharacters={false}>
-        <title>{pageSeo.surahList.title}</title>
-        <meta name="description" content={pageSeo.surahList.description} />
-        <link rel="canonical" href={`https://alquranhub.org${pageSeo.surahList.path}`} />
-      </Helmet>
-      <div className="spinner" />
-      <p>Loading Surahs…</p>
-    </div>
-  );
-  if (error) return (
-    <div className="loading-center">
-      <Helmet encodeSpecialCharacters={false}>
-        <title>{pageSeo.surahList.title}</title>
-        <meta name="description" content={pageSeo.surahList.description} />
-        <link rel="canonical" href={`https://alquranhub.org${pageSeo.surahList.path}`} />
-      </Helmet>
-      <p style={{ color: 'var(--error)' }}>{error}</p>
-    </div>
-  );
-
   return (
     <div className="surah-list page-enter">
       <Helmet encodeSpecialCharacters={false}>
         <title>{pageSeo.surahList.title}</title>
         <meta name="description" content={pageSeo.surahList.description} />
         <link rel="canonical" href={`https://alquranhub.org${pageSeo.surahList.path}`} />
-        <script type="application/ld+json">{JSON.stringify(buildSurahListSchema(surahs))}</script>
+        <script type="application/ld+json">{JSON.stringify(buildSurahListSchema(SURAHS))}</script>
       </Helmet>
-
 
       <div className="container sl-inner">
         {/* BreadcrumbList is part of buildSurahListSchema's @graph above */}
@@ -148,7 +96,7 @@ export default function SurahList() {
 
           <div className="list-toolbar-end">
             <p className="list-count" aria-live="polite">
-              {searching ? `${filtered.length} of ${surahs.length} Surahs` : `${surahs.length} Surahs`}
+              {searching ? `${filtered.length} of ${SURAHS.length} Surahs` : `${SURAHS.length} Surahs`}
             </p>
             <SelectMenu id="sl-type" label="Show" options={TYPE_OPTIONS} value={type} onChange={setType} />
           </div>
@@ -167,9 +115,9 @@ export default function SurahList() {
         )}
 
         {filtered.length > 0 ? (
-          <div className="surah-grid">
+          <div className="surah-grid list-cards">
             {filtered.map((s) => (
-              <SurahCard key={s.number} surah={s} />
+              <SurahTile key={s.number} surah={s} />
             ))}
           </div>
         ) : jumps.length === 0 && (

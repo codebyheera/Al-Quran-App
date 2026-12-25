@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { IconHeadphones } from '@tabler/icons-react';
 import { useAudio } from '../context/AudioContext';
 
 export default function AudioDropdown({ isCompact = false, upwards = false }) {
@@ -39,7 +40,7 @@ export default function AudioDropdown({ isCompact = false, upwards = false }) {
         aria-expanded={open}
         title="Select Audio Language"
       >
-        <span className="dropdown-trigger-icon">🎧</span>
+        <IconHeadphones className="dropdown-trigger-icon" size={17} stroke={1.8} aria-hidden="true" />
         <span className="dropdown-trigger-label">{current?.name}</span>
         <span className="dropdown-trigger-label-mobile">
           {current?.id === 'combine' ? 'COMB' : current?.id}

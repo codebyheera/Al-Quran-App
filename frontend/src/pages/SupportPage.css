@@ -5,7 +5,7 @@
 
 .support-page {
   min-height: 80vh;
-  padding: 2rem 0 3rem;
+  padding: var(--page-top) 0 3rem;
 }
 
 .sp-inner {
@@ -15,7 +15,7 @@
 }
 
 .sp-inner > .breadcrumb {
-  margin-bottom: -1rem;
+  margin-bottom: -0.75rem;
 }
 
 .sp-header h1 {
@@ -32,9 +32,6 @@
 .sp-card {
   margin: 0;
   padding: 1.25rem 1.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
 }
 
 .sp-card-title {
@@ -46,19 +43,12 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.25rem;
-  align-items: start;
 }
 
 @media (min-width: 960px) {
   .sp-grid {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 1.5rem;
-  }
-
-  /* The payment details stay in view while the right column is read. */
-  .sp-donate {
-    position: sticky;
-    top: 84px;
   }
 }
 
@@ -415,19 +405,6 @@
   color: var(--text-secondary);
 }
 
-.sp-list-icon,
-.sp-help-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  background: var(--border);
-  color: var(--accent-gold);
-}
-
 .sp-reach {
   margin: 1rem 0 0;
   padding-top: 0.9rem;
@@ -478,9 +455,31 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  margin-top: 0.6rem;
+  min-height: 32px;
+  margin-top: 0.35rem;
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+/* Side by side with the payment card, the three cards on the right are roomier
+   and share the height that is left, so both columns end on the same line. */
+@media (min-width: 960px) {
+  .sp-why > .sp-card { flex: 1 0 auto; }
+
+  .sp-ayah {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .sp-ayah-ar { font-size: 1.8rem; }
+  .sp-ayah-en { font-size: 1.05rem; }
+  .sp-ayah-ref { font-size: 0.88rem; }
+
+  .sp-free { display: flex; flex-direction: column; }
+  .sp-free .sp-list { flex: 1; justify-content: space-evenly; }
+
+  .sp-founder { align-items: center; }
+  .sp-founder-photo { width: 80px; height: 80px; }
 }
 
 /* ── Ways to help without money ────────────────────────────── */
@@ -496,7 +495,7 @@
 .sp-help-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 @media (min-width: 760px) {
@@ -520,6 +519,7 @@
 .sp-help-head h3 {
   margin: 0;
   font-size: 1.02rem;
+  color: var(--text-primary);
 }
 
 .sp-help-card > p {
@@ -547,9 +547,8 @@
 .sp-help-dua {
   flex-direction: row-reverse;
   justify-content: space-between;
-  border: 1px solid color-mix(in srgb, var(--accent-gold) 30%, var(--border));
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--accent-gold) 8%, var(--bg-card));
   text-decoration: none;
   transition: border-color 0.18s;
 }
@@ -562,6 +561,7 @@
   font-family: var(--font-arabic);
   font-size: 1.15rem;
   line-height: 1.3;
+  white-space: nowrap;
   word-spacing: 0.2em;
   color: var(--text-primary);
 }

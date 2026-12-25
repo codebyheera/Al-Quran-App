@@ -29,7 +29,7 @@ import { useTheme, DEFAULT_THEME } from '../context/ThemeContext';
 import { useAudio } from '../context/AudioContext';
 import { useQari } from '../context/QariContext';
 import useArabicFontSize, {
-  ARABIC_FONT_MIN, ARABIC_FONT_MAX, ARABIC_FONT_STEP, getArabicFontDefault,
+  ARABIC_FONT_MIN, ARABIC_FONT_MAX, ARABIC_FONT_STEP, ARABIC_FONT_DEFAULT,
 } from '../hooks/useArabicFontSize';
 import useQuranScript, { QURAN_SCRIPTS, QURAN_SCRIPT_DEFAULT } from '../hooks/useQuranScript';
 import useUrduFont, { URDU_FONTS, URDU_FONT_DEFAULT } from '../hooks/useUrduFont';
@@ -69,10 +69,10 @@ const INDOPAK_BISMILLAH = {
 const PREVIEW_REF = 'Al-Fatiha 1:1';
 const URDU_SAMPLE = 'شروع اللہ کا نام لے کر جو بڑا مہربان نہایت رحم والا ہے';
 
-// Font size as a simple level (1 … 14) instead of a rem value.
+// Font size as a simple level (1 … 14, default = 4) instead of a rem value.
 const LEVELS = Math.round((ARABIC_FONT_MAX - ARABIC_FONT_MIN) / ARABIC_FONT_STEP) + 1;
 const levelOf = (v) => Math.round((v - ARABIC_FONT_MIN) / ARABIC_FONT_STEP) + 1;
-// Translation size the same way (1 … 13, normal = 3).
+// Translation size the same way (1 … 13, default = 4).
 const TR_LEVELS = Math.round((TRANSLATION_FONT_MAX - TRANSLATION_FONT_MIN) / TRANSLATION_FONT_STEP) + 1;
 const trLevelOf = (v) => Math.round((v - TRANSLATION_FONT_MIN) / TRANSLATION_FONT_STEP) + 1;
 
@@ -163,9 +163,14 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
 
-  const fontDefault = getArabicFontDefault();
   const currentLang = preferredLanguage || 'english';
   const currentReciter = reciters.find((r) => r.id === reciter);
+
+  // Reciter photos come in one small file, which the player also loads
+  const [photos, setPhotos] = useState({});
+  useEffect(() => {
+    import('../data/reciterPhotos').then((m) => setPhotos(m.RECITER_PHOTOS)).catch(() => {});
+  }, []);
   const currentUrduFont = URDU_FONTS.find((f) => f.id === urduFont);
 
   useEffect(() => setMounted(true), []);
@@ -262,7 +267,7 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
     changeTheme(DEFAULT_THEME);
     setPreferredLanguage('english', { applyAudio: false });
     changeReciter(DEFAULT_RECITER);
-    setArabicSize(fontDefault);
+    setArabicSize(ARABIC_FONT_DEFAULT);
     setQuranScript(QURAN_SCRIPT_DEFAULT);
     setUrduFont(URDU_FONT_DEFAULT);
     setTrSize(TRANSLATION_FONT_DEFAULT);
@@ -443,8 +448,8 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
               <NavRow
                 label="Reciter"
                 value={currentReciter?.name}
-                media={currentReciter?.image && (
-                  <img className="sd-avatar sd-avatar--sm" src={currentReciter.image} alt="" width="24" height="24" />
+                media={photos[reciter] && (
+                  <img className="sd-avatar sd-avatar--sm" src={photos[reciter]} alt="" width="24" height="24" />
                 )}
                 onClick={() => openSub('reciter')}
                 buttonRef={reciterRowRef}
@@ -481,8 +486,8 @@ export default function SettingsDrawer({ open, onClose, returnFocusRef }) {
               <div className="sd-opts" role="radiogroup" aria-label="Reciter">
                 {reciters.map((r) => (
                   <OptionRow key={r.id} selected={reciter === r.id} onClick={() => changeReciter(r.id)}>
-                    {r.image
-                      ? <img className="sd-avatar" src={r.image} alt="" width="40" height="40" loading="lazy" />
+                    {photos[r.id]
+                      ? <img className="sd-avatar" src={photos[r.id]} alt="" width="40" height="40" />
                       : <span className="sd-avatar" aria-hidden="true" />}
                     <span className="sd-opt-text">{r.name}</span>
                   </OptionRow>

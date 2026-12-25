@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useHijriDate from '../hooks/useHijriDate';
-import useArabicFontSize, { getArabicFontDefault } from '../hooks/useArabicFontSize';
+import useArabicFontSize, { ARABIC_FONT_DEFAULT } from '../hooks/useArabicFontSize';
 import { loadPlayableSrc } from '../lib/audioCache';
 import { copyText } from '../lib/verseShare';
 import { getSurah } from '../data/surahIndex';
@@ -187,7 +187,7 @@ const VerseOfDay = ({ hijriDate, variant = 'home' }) => {
      without a mismatch. ── */
   const [arabicSize] = useArabicFontSize();
   useEffect(() => {
-    cardRef.current?.style.setProperty('--votd-ar-scale', String(arabicSize / getArabicFontDefault()));
+    cardRef.current?.style.setProperty('--votd-ar-scale', String(arabicSize / ARABIC_FONT_DEFAULT));
   }, [arabicSize]);
   const shareRef = useRef(null);
   const langRef = useRef(null);
@@ -645,23 +645,27 @@ const VerseOfDay = ({ hijriDate, variant = 'home' }) => {
     {isPage && archive.length > 0 && (
       <section className={styles.pageSection} aria-labelledby="votd-archive-title">
         <h2 id="votd-archive-title" className={styles.sectionTitle}>Recent Verses of the Day</h2>
-        <ul className={styles.archiveList}>
+        <ul className={`list-cards ${styles.archiveList}`}>
           {archive.map(({ key, date, idx, entry }) => {
             const t = VOTD_THEMES[entry.theme];
             const name = `${getSurah(entry.surah)?.englishName || 'Surah'} ${entry.ref}`;
             return (
-              <li key={key} className={styles.archiveItem}>
+              <li key={key}>
                 <button
                   type="button"
-                  className={`${styles.archiveBtn} ${index === idx ? styles.archiveBtnActive : ''}`}
+                  className={`star-card star-row ${styles.archiveBtn}${index === idx ? ' is-active' : ''}`}
                   onClick={() => { setExploreTheme(null); setIndex(idx); scrollToCard(); }}
                   aria-label={`Show the verse of ${date.toDateString()}: ${name}`}
                 >
+                  {/* The (first) ayah's number: "2:255" or "2:255-257" */}
+                  <span className="star"><span>{entry.ref.split(':')[1].split('-')[0]}</span></span>
+                  <span className={styles.archiveRef}>
+                    <span className="star-card__title">{name}</span>
+                    {t && <span className="star-card__sub" lang={isRtl ? 'ur' : 'en'}>{isRtl ? t.ur : t.en}</span>}
+                  </span>
                   <span className={styles.archiveDate}>
                     {date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
                   </span>
-                  <span className={styles.archiveRef}>{name}</span>
-                  {t && <span className={styles.archiveTheme} lang={isRtl ? 'ur' : 'en'}>{isRtl ? t.ur : t.en}</span>}
                 </button>
               </li>
             );

@@ -182,7 +182,7 @@ export default function SupportPage() {
 
         <div className="sp-grid">
           {/* ── Payment details ── */}
-          <section className="sp-card sp-donate" aria-labelledby="sp-donate-title">
+          <section className="panel-card sp-card sp-donate" aria-labelledby="sp-donate-title">
             <h2 id="sp-donate-title">Send Your Donation</h2>
             <p className="sp-lead">Any amount helps, big or small. It reaches me directly, with nobody in between.</p>
 
@@ -289,7 +289,7 @@ export default function SupportPage() {
 
           {/* ── Why it matters ── */}
           <div className="sp-why">
-            <figure className="sp-card sp-ayah">
+            <figure className="panel-card sp-card sp-ayah">
               <p className="sp-ayah-ar" lang="ar" dir="rtl">
                 مَن ذَا الَّذِي يُقْرِضُ اللَّهَ قَرْضًا حَسَنًا فَيُضَاعِفَهُ لَهُ أَضْعَافًا كَثِيرَةً
               </p>
@@ -301,12 +301,12 @@ export default function SupportPage() {
               </figcaption>
             </figure>
 
-            <section className="sp-card" aria-labelledby="sp-free-title">
+            <section className="panel-card sp-card sp-free" aria-labelledby="sp-free-title">
               <h2 id="sp-free-title" className="sp-card-title">What your support keeps free</h2>
               <ul className="sp-list">
                 {KEPT_FREE.map(({ Icon, text }) => (
                   <li key={text}>
-                    <span className="sp-list-icon" aria-hidden="true"><Icon size={18} stroke={1.8} /></span>
+                    <span className="star star--icon" aria-hidden="true"><Icon stroke={1.7} /></span>
                     {text}
                   </li>
                 ))}
@@ -317,7 +317,7 @@ export default function SupportPage() {
               </p>
             </section>
 
-            <section className="sp-card sp-founder" aria-labelledby="sp-founder-title">
+            <section className="panel-card sp-card sp-founder" aria-labelledby="sp-founder-title">
               <img
                 className="sp-founder-photo"
                 src="https://avatars.githubusercontent.com/codebyheera?s=120"
@@ -349,10 +349,10 @@ export default function SupportPage() {
           <p className="text-muted sp-help-lead">That&apos;s completely fine. You can still be part of this.</p>
           {/* Every card: icon and title on one line, a short text, and a footer
               of the same height (the dua or a button), so the three line up. */}
-          <div className="sp-help-grid">
-            <article className="sp-card sp-help-card">
+          <div className="sp-help-grid list-cards">
+            <article className="star-card sp-card sp-help-card">
               <div className="sp-help-head">
-                <span className="sp-help-icon" aria-hidden="true"><IconHeartHandshake size={20} stroke={1.8} /></span>
+                <span className="star star--icon" aria-hidden="true"><IconHeartHandshake stroke={1.7} /></span>
                 <h3>Make dua</h3>
               </div>
               <p>Remember Al-Quran Hub and everyone who reads here in your duas.</p>
@@ -365,17 +365,17 @@ export default function SupportPage() {
                 <span className="sp-help-dua-en">Our Lord, accept from us</span>
               </Link>
             </article>
-            <article className="sp-card sp-help-card">
+            <article className="star-card sp-card sp-help-card">
               <div className="sp-help-head">
-                <span className="sp-help-icon" aria-hidden="true"><IconShare size={20} stroke={1.8} /></span>
+                <span className="star star--icon" aria-hidden="true"><IconShare stroke={1.7} /></span>
                 <h3>Share it</h3>
               </div>
               <p>Send it to a friend or your family group. Someone may read the Quran because of you.</p>
               <ShareButton />
             </article>
-            <article className="sp-card sp-help-card">
+            <article className="star-card sp-card sp-help-card">
               <div className="sp-help-head">
-                <span className="sp-help-icon" aria-hidden="true"><IconMessageCircle size={20} stroke={1.8} /></span>
+                <span className="star star--icon" aria-hidden="true"><IconMessageCircle stroke={1.7} /></span>
                 <h3>Send feedback</h3>
               </div>
               <p>Found a mistake, or have an idea? Tell me what to fix or build next.</p>

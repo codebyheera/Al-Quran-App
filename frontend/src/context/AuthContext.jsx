@@ -17,7 +17,7 @@ import {
 import { compressAvatar } from '../lib/compressAvatar';
 
 const AVATAR_CACHE_KEY = 'alqh-avatar-cache'; // { path, dataUrl } — saves re-downloading
-const PROFILE_COLUMNS = 'id, name, email, bio, avatar_path, socials, created_at';
+const PROFILE_COLUMNS = 'id, name, email, bio, avatar_path, created_at';
 
 // Safe defaults so components (and the build-time prerender, which has no
 // AuthProvider) can call useAuth() without crashing.

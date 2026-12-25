@@ -305,7 +305,7 @@ function AyahView({ surahNumber, page, path }) {
 
         {data && (
           <div className="ay-grid">
-            <section className="ay-card ay-verse" id={`verse-${page.number}`} aria-label="Arabic text and translation">
+            <section className="panel-card ay-card ay-verse" id={`verse-${page.number}`} aria-label="Arabic text and translation">
               <div className="ay-bar">
                 <button type="button" className={`vt-play${isReciting ? ' is-playing' : ''}`} onClick={playRecitation} aria-pressed={isReciting}>
                   {isReciting
@@ -349,7 +349,7 @@ function AyahView({ surahNumber, page, path }) {
               </div>
             </section>
 
-            <aside className="ay-card ay-context" aria-labelledby="ay-context-title">
+            <aside className="panel-card ay-card ay-context" aria-labelledby="ay-context-title">
               <div className="ay-context-head">
                 <h2 id="ay-context-title">Read in Context</h2>
                 <div className="ay-lang" role="group" aria-label="Language">
@@ -389,7 +389,7 @@ function AyahView({ surahNumber, page, path }) {
             </aside>
 
             <div className="ay-rest">
-              <section className="ay-card" aria-labelledby="ay-words-title">
+              <section className="panel-card ay-card" aria-labelledby="ay-words-title">
                 <h2 id="ay-words-title">Word by Word Meaning</h2>
                 <p className="ay-hint">Tap a word to hear it.</p>
                 <ul className="ay-words" dir="rtl">
@@ -409,7 +409,7 @@ function AyahView({ surahNumber, page, path }) {
                 </ul>
               </section>
 
-              <section className="ay-card ay-text" aria-labelledby="ay-explain-title">
+              <section className="panel-card ay-card ay-text" aria-labelledby="ay-explain-title">
                 <h2 id="ay-explain-title">Explanation of Ayat {page.number}</h2>
                 {data.explanation.map((p, i) => <p key={i}>{renderWithLinks(p)}</p>)}
               </section>
@@ -421,15 +421,21 @@ function AyahView({ surahNumber, page, path }) {
 
               <nav className="ay-nav" aria-label="Previous and next ayat">
                 {prev && (
-                  <Link className="ay-nav-link" to={ayahPath(surahNumber, prev.number)}>
-                    <IconChevronLeft size={18} stroke={2} aria-hidden="true" />
-                    <span><small>Previous</small>Ayat {prev.number}: {prev.name}</span>
+                  <Link className="star-card star-row ay-nav-link" to={ayahPath(surahNumber, prev.number)}>
+                    <span className="star" aria-hidden="true"><span>{prev.number}</span></span>
+                    <span>
+                      <span className="star-card__title">Ayat {prev.number}: {prev.name}</span>
+                      <span className="star-card__sub">Previous</span>
+                    </span>
                   </Link>
                 )}
                 {next && (
-                  <Link className="ay-nav-link ay-nav-link--next" to={ayahPath(surahNumber, next.number)}>
-                    <span><small>Next</small>Ayat {next.number}: {next.name}</span>
-                    <IconChevronRight size={18} stroke={2} aria-hidden="true" />
+                  <Link className="star-card star-row ay-nav-link ay-nav-link--next" to={ayahPath(surahNumber, next.number)}>
+                    <span className="star" aria-hidden="true"><span>{next.number}</span></span>
+                    <span>
+                      <span className="star-card__title">Ayat {next.number}: {next.name}</span>
+                      <span className="star-card__sub">Next</span>
+                    </span>
                   </Link>
                 )}
               </nav>

@@ -9,36 +9,30 @@ const QariContext = createContext();
 
 export const useQari = () => useContext(QariContext);
 
-// Photos are self-hosted in public/reciters/ (160×160, served from Vercel’s CDN)
-// so they load reliably instead of depending on third-party sites.
+// Photos: data/reciterPhotos.js
 export const RECITERS = [
   {
     id: 'abdulsamad',
     name: 'Abdul Samad',
-    nameAr: 'عبد الصمد',
-    image: '/reciters/abdulsamad.jpg'
+    nameAr: 'عبد الصمد'
   },
   {
     id: 'sudais',
-    name: 'Abdul Rahman Al-Sudais',
-    image: '/reciters/sudais.jpg'
+    name: 'Abdul Rahman Al-Sudais'
   },
   {
     id: 'ghamidi',
-    name: 'Saad Al-Ghamdi',
-    image: '/reciters/ghamidi.jpg'
+    name: 'Saad Al-Ghamdi'
   },
   {
     id: 'yasser',
     name: 'Yasser Al-Dosari',
-    nameAr: 'ياسر الدوسري',
-    image: '/reciters/yasser.jpg'
+    nameAr: 'ياسر الدوسري'
   },
   {
     id: 'alafasy',
     name: 'Mishary Al-Afasy',
-    nameAr: 'مشاري العفاسي',
-    image: '/reciters/alafasy.jpg'
+    nameAr: 'مشاري العفاسي'
   },
 ];
 

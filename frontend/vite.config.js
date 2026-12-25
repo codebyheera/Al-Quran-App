@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
+import quranData from './scripts/quran-data-plugin.js';
 
 // Source maps for Sentry: with SENTRY_AUTH_TOKEN set (Vercel build env), the
 // build emits hidden source maps, uploads them to Sentry so errors show the
@@ -12,6 +13,7 @@ const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;
 export default defineConfig({
   plugins: [
     react(),
+    quranData(),
     sentryVitePlugin({
       org: 'al-quran-hub',
       project: 'al-quran-hub-frontend',

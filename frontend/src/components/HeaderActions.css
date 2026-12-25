@@ -20,7 +20,7 @@
 }
 
 /* The Settings drawer always uses the site's theme colors, exactly like the
-   mobile menu sidebar (Navbar.css), so the two panels look like one system. */
+   mobile menu (MobileMenu.css), so the two panels look like one system. */
 .sd-root,
 [data-theme]:not([data-theme="emerald"]) .hdr-actions {
   --hdr-void: var(--bg-primary);
@@ -62,17 +62,12 @@
   color: var(--text-secondary); /* same as .navbar-link */
   cursor: pointer;
   text-decoration: none;
-  transition: background 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+  transition: color 150ms ease-out;
 }
 
-.hdr-icon-btn:hover {
-  background: var(--hdr-overlay);
-  color: var(--hdr-gold);
-}
-
+/* Gold icon only, no box behind it (like .navbar-link) */
+.hdr-icon-btn:hover,
 .hdr-icon-btn.is-active {
-  background: var(--hdr-overlay);
-  border-color: var(--hdr-gold);
   color: var(--hdr-gold);
 }
 
@@ -312,8 +307,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-bottom: env(safe-area-inset-bottom);
-  scrollbar-width: thin;
-  scrollbar-color: var(--hdr-border) transparent;
   background: var(--bg-card);
   transition: transform 280ms var(--sd-ease), opacity 280ms var(--sd-ease);
 }
@@ -823,12 +816,11 @@
   }
 }
 
-/* Touch screens: no grey/blue tap flash, and the hover background
+/* Touch screens: no grey/blue tap flash, and the hover colour
    doesn't stay stuck on an icon after it is tapped. */
 .hdr-icon-btn { -webkit-tap-highlight-color: transparent; }
 @media (hover: none) {
   .hdr-icon-btn:hover:not(.is-active) {
-    background: transparent;
     color: var(--text-primary);
   }
 }

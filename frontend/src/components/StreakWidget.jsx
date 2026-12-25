@@ -39,16 +39,16 @@ function GoalSetup({ current, isEdit, onSave }) {
   };
 
   return (
-    <div className="streak-card streak-card--setup">
+    <div className="star-card home-card streak-card streak-card--setup">
       <div className="streak-top">
-        <span className="streak-icon is-lit" aria-hidden="true">
+        <span className="star star--icon" aria-hidden="true">
           <IconFlameFilled size={18} />
         </span>
         <div className="streak-info">
-          <h3 className="streak-title" id="streak-setup-q">
+          <h3 className="star-card__title streak-title" id="streak-setup-q">
             {isEdit ? 'Change your daily goal' : 'Build a daily Quran habit'}
           </h3>
-          <p className="streak-sub">
+          <p className="star-card__sub streak-sub">
             {isEdit
               ? `Currently ${current} min a day`
               : `How long do you want to read each day? ${DEFAULT_GOAL} min is a good start.`}
@@ -203,15 +203,15 @@ export default function StreakWidget() {
         </button>
       }
     >
-      <div className={`streak-card ${goalComplete ? 'is-complete' : ''}`}>
+      <div className={`star-card home-card streak-card ${goalComplete ? 'is-complete' : ''}`}>
         {/* Today: icon | streak + progress */}
         <div className="streak-top">
-          <span className={`streak-icon ${streak > 0 || goalComplete ? 'is-lit' : ''}`} aria-hidden="true">
+          <span className={`star star--icon ${streak > 0 || goalComplete ? '' : 'is-unlit'}`} aria-hidden="true">
             {goalComplete ? <IconCheck size={18} stroke={2.5} /> : <IconFlameFilled size={18} />}
           </span>
           <div className="streak-info">
-            <h3 className="streak-title">{title}</h3>
-            <p className="streak-sub">{sub}</p>
+            <h3 className="star-card__title streak-title">{title}</h3>
+            <p className="star-card__sub streak-sub">{sub}</p>
             <span
               className="streak-bar"
               role="progressbar"

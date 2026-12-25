@@ -215,7 +215,7 @@ export default function AboutPage() {
           {/* Sidebar: who builds it, the numbers, and a request for dua.
               Sticks beside the story on wide screens, follows it on phones. */}
           <aside className="about-side" aria-label="Founder and numbers">
-            <div className="about-card about-founder">
+            <div className="panel-card about-card about-founder">
               <img
                 className="about-founder-photo"
                 src="https://avatars.githubusercontent.com/codebyheera?s=240"
@@ -241,7 +241,7 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="about-card">
+            <div className="panel-card about-card">
               <h2 className="about-card-title">In numbers</h2>
               <div className="about-stats">
                 {STATS.map(({ value, label }) => (
@@ -253,9 +253,9 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="about-card about-dua">
-              <span className="about-dua-icon" aria-hidden="true">
-                <IconHeartHandshake size={20} stroke={1.8} />
+            <div className="star-card star-row about-card about-dua">
+              <span className="star star--icon" aria-hidden="true">
+                <IconHeartHandshake stroke={1.7} />
               </span>
               <div>
                 <h2 className="about-card-title">A small request</h2>

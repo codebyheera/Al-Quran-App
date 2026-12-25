@@ -1,0 +1,22 @@
+/* TopicTile.css: the card, the star and the hover are .star-card in styles/global.css */
+.topic-tile {
+  height: 100%;
+  padding: 0.8rem 1rem;
+}
+.topic-tile__text {
+  flex: 1;
+  min-width: 0;
+}
+.topic-tile .star-card__title { line-height: 1.45; }
+.topic-tile__ur {
+  flex-shrink: 0;
+  padding-top: 4px; /* Nastaliq sits high on a normal line */
+  font-family: var(--font-urdu);
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: var(--text-arabic);
+}
+@media (max-width: 380px) {
+  .star-row.topic-tile { gap: 0.7rem; padding-inline: 0.8rem; }
+  .topic-tile__ur { font-size: 0.95rem; }
+}

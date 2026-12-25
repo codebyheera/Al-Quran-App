@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
+import React, { createContext, useContext, useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import { clearAudioCache, queuePrefetch, resetPrefetchQueue, loadPlayableSrc } from '../lib/audioCache';
 import { getAudioUrlWithFallback } from '../lib/audioSource';
 
@@ -6,13 +6,30 @@ const AudioContext = createContext();
 
 export const useAudio = () => useContext(AudioContext);
 
+// The playing position changes on every frame. It is kept outside the context,
+// so only the player's seek line and clock update that often, not every page
+// that uses useAudio() (a Surah page has hundreds of ayahs).
+let playTime = { progress: 0, duration: 0 };
+const playTimeListeners = new Set();
+function setPlayTime(progress, duration = playTime.duration) {
+  if (progress === playTime.progress && duration === playTime.duration) return;
+  playTime = { progress, duration };
+  playTimeListeners.forEach((listener) => listener());
+}
+const subscribePlayTime = (listener) => {
+  playTimeListeners.add(listener);
+  return () => playTimeListeners.delete(listener);
+};
+const readPlayTime = () => playTime;
+
+/** { progress, duration } of the playing ayah, in seconds. */
+export const useAudioTime = () => useSyncExternalStore(subscribePlayTime, readPlayTime, readPlayTime);
+
 export const AudioProvider = ({ children }) => {
   const [currentVerse, setCurrentVerse] = useState(null);
   const [playlist, setPlaylist] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [duration, setDuration] = useState(0);
   // The player bar is compact on every screen, so it starts expanded; the
   // listener can still shrink it to the floating pill.
   const [isMinimized, setIsMinimized] = useState(false);
@@ -171,8 +188,7 @@ export const AudioProvider = ({ children }) => {
 
     const tick = () => {
       if (!audio.paused) {
-        setProgress(audio.currentTime);
-        setDuration(audio.duration || 0);
+        setPlayTime(audio.currentTime, audio.duration || 0);
         animationFrameId = requestAnimationFrame(tick);
       }
     };
@@ -292,8 +308,7 @@ export const AudioProvider = ({ children }) => {
     const handleTimeUpdate = () => {
       // Still listen to timeupdate for manual seeking while paused
       if (audio.paused) {
-        setProgress(audio.currentTime);
-        setDuration(audio.duration || 0);
+        setPlayTime(audio.currentTime, audio.duration || 0);
       }
     };
 
@@ -473,7 +488,7 @@ export const AudioProvider = ({ children }) => {
 
   const seek = (time) => {
     audioRef.current.currentTime = time;
-    setProgress(time);
+    setPlayTime(time);
   };
 
   const toggleRepeat = () => {
@@ -484,13 +499,13 @@ export const AudioProvider = ({ children }) => {
   const skipForward = () => {
     const newTime = Math.min(audioRef.current.duration, audioRef.current.currentTime + 10);
     audioRef.current.currentTime = newTime;
-    setProgress(newTime);
+    setPlayTime(newTime);
   };
 
   const skipBackward = () => {
     const newTime = Math.max(0, audioRef.current.currentTime - 10);
     audioRef.current.currentTime = newTime;
-    setProgress(newTime);
+    setPlayTime(newTime);
   };
 
   // Direct setters for the player's Options panel (it lists every choice).
@@ -535,8 +550,6 @@ export const AudioProvider = ({ children }) => {
       isPlaying,
       playlist,
       currentIndex,
-      progress,
-      duration,
       isMinimized,
       repeatMode,
       setIsMinimized,

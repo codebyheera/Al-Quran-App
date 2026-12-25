@@ -1,7 +1,7 @@
 /* ── Quran Verses by Topic: hub (/quran-verses) + topic pages ── */
 .qt-page {
   min-height: 80vh;
-  padding: 2rem 0 3rem;
+  padding: var(--page-top) 0 3rem;
 }
 
 .qt-inner {
@@ -13,7 +13,7 @@
 /* Hub and topic pages both use .container (the site's full width, like the
    Surah and Juz pages). */
 
-.qt-inner > .breadcrumb { margin-bottom: -1rem; }
+.qt-inner > .breadcrumb { margin-bottom: -0.75rem; }
 
 .qt-header h1 { margin: 0; }
 
@@ -60,25 +60,16 @@
 }
 
 .qt-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md, 12px);
-  padding: 1.25rem 1.5rem;
+  padding: 1.1rem 1rem;
   scroll-margin-top: 140px;
 }
 
 .qt-ref {
   margin: 0 0 0.5rem;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 1rem;
 }
 
-.qt-ref a {
-  color: var(--accent-gold);
-  text-decoration: none;
-}
-
-.qt-ref a:hover { text-decoration: underline; }
+.qt-ref a { text-decoration: none; }
 
 .qt-arabic {
   margin: 0 0 0.9rem;
@@ -173,18 +164,7 @@
 .qt-btn--active:hover { background: var(--accent-gold); }
 .qt-btn--link { color: var(--accent-gold); margin-left: auto; }
 
-/* CTA + related topics */
-/* The same plain card as the rest of the site (.card in global.css). */
-.qt-cta {
-  padding: 1.25rem 1.5rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-}
-
-.qt-cta h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
-.qt-cta p { margin: 0 0 0.9rem; color: var(--text-secondary); }
-
+/* Related topics */
 .qt-related h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
 
 .qt-topic-grid,
@@ -193,13 +173,16 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 0.75rem;
 }
 
-/* Related topics: 2 columns, 3 on wide screens (21 topics = 7 full rows) */
-.qt-topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Related topics: 1, 2 or 3 columns (21 topics = 7 full rows of 3) */
+.qt-topic-grid { grid-template-columns: 1fr; }
 
-@media (min-width: 900px) {
+@media (min-width: 641px) {
+  .qt-topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
   .qt-topic-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* Hub: one topic per row, two columns on wide screens (22 topics = 11
@@ -207,79 +190,8 @@
 .qt-hub-grid { grid-template-columns: 1fr; }
 
 @media (min-width: 900px) {
-  .qt-hub-grid { grid-template-columns: repeat(2, 1fr); }
+  .qt-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.qt-topic,
-.qt-hub-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: border-color 0.18s, transform 0.18s, background 0.18s;
-}
-
-.qt-topic:hover,
-.qt-hub-card:hover {
-  border-color: var(--accent-gold);
-  background: var(--bg-card-hover);
-  transform: translateY(-1px);
-}
-
-.qt-topic-ur,
-.qt-hub-ur {
-  font-family: var(--font-urdu);
-  font-weight: 400;
-  color: var(--accent-gold);
-  line-height: 1.8;
-}
-
-/* Related topic: English left, Urdu right on one row */
-.qt-topic {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 12px 16px;
-}
-
-.qt-topic-ur { flex-shrink: 0; padding-top: 4px; }
-
-/* Hub card: title and passage count on the left, Urdu name on the right,
-   both centred on the row. */
-.qt-hub-card {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 14px 18px;
-}
-
-.qt-hub-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.qt-hub-ur {
-  flex-shrink: 0;
-  font-size: 1.1rem;
-  /* Nastaliq sits high on a normal line: nudge it to the row's centre. */
-  padding-top: 4px;
-}
-
-.qt-hub-title { margin: 0; font-size: 1rem; line-height: 1.4; }
-.qt-hub-count { font-size: 0.8rem; color: var(--accent-gold); }
 
 .qt-toast {
   position: fixed;
@@ -299,17 +211,12 @@
 @media (max-width: 640px) {
   .qt-page { padding: 1.5rem 0 2.5rem; }
   .qt-inner { gap: 1.5rem; }
-  .qt-inner > .breadcrumb { margin-bottom: -0.75rem; }
-  .qt-card { padding: 1rem; }
+  .qt-inner > .breadcrumb { margin-bottom: -0.25rem; }
   /* Three buttons on one row */
   .qt-actions { flex-wrap: nowrap; gap: 6px; }
   .qt-btn { flex: 1 1 auto; justify-content: center; padding: 6px 10px; font-size: 0.82rem; white-space: nowrap; }
   .qt-btn--link { margin-left: 0; }
-  .qt-topic { flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; }
-  .qt-topic-ur { align-self: flex-end; padding-top: 0; }
   .qt-arabic { font-size: clamp(1.3rem, 6vw, 1.7rem); }
   .qt-bar { margin-top: -0.5rem; }
   .qt-bar .select-menu-list { left: 0; right: auto; }
-  .qt-hub-card { padding: 12px 14px; }
-  .qt-hub-title { font-size: 0.95rem; }
 }

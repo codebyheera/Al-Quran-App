@@ -11,11 +11,6 @@
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.rt-bar:hover {
-  border-color: var(--border-hover);
 }
 
 .rt-group {
@@ -40,11 +35,6 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: linear-gradient(145deg, rgba(201, 168, 76, 0.22), rgba(201, 168, 76, 0.08));
-  border: 1px solid rgba(201, 168, 76, 0.28);
   color: var(--accent-gold);
   line-height: 0;
 }
@@ -54,7 +44,6 @@
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-primary);
-  opacity: 0.85;
 }
 
 .rt-stepper-ctrl {
@@ -64,7 +53,7 @@
   padding: 0 4px;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
 }
 
 .rt-step-btn {
@@ -75,7 +64,7 @@
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-primary);
   font-size: 1.05rem;
@@ -85,7 +74,6 @@
   transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 .rt-step-btn:hover:not(:disabled) {
-  background: rgba(201, 168, 76, 0.15);
   color: var(--accent-gold);
 }
 .rt-step-btn:active:not(:disabled) { transform: scale(0.9); }
@@ -98,6 +86,11 @@
   outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
 }
+/* On its border, not around it: the list opens right below */
+.rt-bar .dropdown-trigger:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
+}
 
 .rt-step-val {
   min-width: 4.2ch;
@@ -105,7 +98,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--accent-gold);
+  color: var(--text-primary);
 }
 
 /* ── Translation chips ── */
@@ -123,7 +116,7 @@
   padding: 0 0.85rem 0 0.55rem;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.82rem;
@@ -133,7 +126,7 @@
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .rt-chip:hover {
-  border-color: var(--border-hover);
+  border-color: var(--accent-gold);
   color: var(--text-primary);
 }
 
@@ -143,15 +136,14 @@
   justify-content: center;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
+  border-radius: 4px;
   border: 1.5px solid var(--text-muted);
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .rt-chip.is-on {
-  background: rgba(201, 168, 76, 0.14);
   border-color: var(--accent-gold);
-  color: var(--accent-gold);
+  color: var(--text-primary);
   font-weight: 600;
 }
 .rt-chip.is-on .rt-chip-check {
@@ -162,13 +154,6 @@
 
 .rt-chip-label-short { display: none; }
 
-/* Go to verse sits in the extra slot: drop its own mobile divider/padding */
-.rt-group--extra .goto-verse {
-  border-top: none;
-  padding-top: 0;
-  width: auto;
-}
-
 /* ── Tablet: groups wrap onto rows, no dangling dividers ── */
 @media (max-width: 1024px) {
   .rt-group + .rt-group { border-left: none; }
@@ -178,36 +163,68 @@
   .rt-group--lang { flex: 1 1 auto; justify-content: center; }
 }
 
-/* ── Phones ── */
+/* ── Phones: two equal columns, every box as wide as its column ──
+     size of the Arabic  | size of the translation
+     English             | Urdu
+     audio language      | go to verse (Juz pages: audio takes the row) */
 @media (max-width: 640px) {
   .rt-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.6rem;
-    padding: 0.7rem 0.75rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding: 0.6rem;
   }
 
-  .rt-group {
-    width: 100%;
+  .rt-bar .rt-group {
     padding: 0;
-    justify-content: space-between;
+    border: none;
   }
-  .rt-group--lang,
-  .rt-group--extra { padding-top: 0.6rem; }
-  .rt-group--extra { justify-content: center; }
+  .rt-bar .rt-group--size,
+  .rt-chips {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    width: auto;
+  }
+  .rt-bar .rt-group--lang { display: contents; }
+  .rt-bar .audio-custom-dropdown { order: 1; }
+  .rt-bar .rt-group--extra { order: 2; }
+  .rt-bar:not(:has(.rt-group--extra)) .audio-custom-dropdown { grid-column: 1 / -1; }
 
-  .rt-group--size { gap: 0.5rem; }
-  .rt-stepper { gap: 0.35rem; }
-  .rt-stepper-label { display: none; }   /* icon (book / translate) carries meaning */
+  /* − at one end, + at the other, icon and size in the middle */
+  .rt-stepper {
+    gap: 0.4rem;
+    height: 42px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .rt-stepper-label { display: none; } /* the icon (book / translate) says it */
+  .rt-stepper-ctrl { display: contents; }
+  .rt-stepper-icon { order: 1; }
+  .rt-step-val { order: 2; min-width: 0; }
+  .rt-step-btn { width: 40px; height: 40px; }
+  .rt-step-btn:first-child { margin-right: auto; }
+  .rt-step-btn:last-child { order: 3; margin-left: auto; }
 
-  .rt-step-btn { width: 32px; height: 32px; }
-  .rt-stepper-ctrl { height: 40px; }
-  .rt-chip { height: 40px; }
+  .rt-chip,
+  .rt-bar .dropdown-trigger {
+    width: 100%;
+    height: 42px;
+    padding: 0 0.75rem;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .rt-bar .dropdown-chevron { margin-left: auto; }
 
-  .rt-chip-label { display: none; }
-  .rt-chip-label-short { display: inline; font-weight: 600; letter-spacing: 0.03em; }
-}
-
-@media (max-width: 360px) {
-  .rt-stepper-icon { display: none; }
+  /* The list is exactly as wide as the box it opens from */
+  .rt-bar .dropdown-panel.audio-dropdown-panel {
+    right: 0;
+    min-width: 0;
+    max-width: none;
+  }
+  .rt-bar .dropdown-panel-header,
+  .rt-bar .dropdown-option { padding-inline: 0.75rem; }
 }

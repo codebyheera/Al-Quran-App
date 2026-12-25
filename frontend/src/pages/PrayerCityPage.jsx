@@ -217,7 +217,7 @@ const Timetable = memo(function Timetable({ city, y, m, d, hijri }) {
 
       <div {...panel('week')}>
         <h3 className="pt-city-print-title">{city.name} namaz times for the next 7 days</h3>
-        <div className="pt-city-panel">
+        <div className="panel-card">
           <TimesTable
             caption={`Prayer times in ${city.name} for the next 7 days`}
             rows={getWeekRows(city, today)}
@@ -231,7 +231,7 @@ const Timetable = memo(function Timetable({ city, y, m, d, hijri }) {
 
       <div {...panel('month')}>
         <h3 className="pt-city-print-title">{city.name} namaz times for {month.label}</h3>
-        <div className="pt-city-panel">
+        <div className="panel-card">
           {/* Later Hijri months wait for the moon, so only this month shows them */}
           <TimesTable
             caption={`Prayer times in ${city.name}, ${month.label}`}
@@ -246,7 +246,7 @@ const Timetable = memo(function Timetable({ city, y, m, d, hijri }) {
       {ramadan && (
         <div {...panel('ramadan')}>
           <h3 className="pt-city-print-title">{city.name} sehri and iftar times, Ramadan {ramadan.start.y}</h3>
-          <div className="pt-city-panel">
+          <div className="panel-card">
             <RamadanTable city={city} ramadan={ramadan} today={today} />
           </div>
         </div>
@@ -280,9 +280,9 @@ const Guide = memo(function Guide({ city, y, m, d }) {
   return (
     <section className="pt-city-section no-print">
       <h2>When each prayer starts and ends</h2>
-      <ul className="pt-city-guide">
+      <ul className="pt-city-guide list-cards">
         {GUIDE.map(({ key, end, rakats }) => (
-          <li key={key} className="pt-city-panel">
+          <li key={key} className="panel-card">
             <h3>{key}</h3>
             <dl>
               <div><dt>Starts</dt><dd>{show(today[key])}</dd></div>
@@ -314,7 +314,7 @@ const YearSection = memo(function YearSection({ city, y, m, d }) {
   return (
     <section className="pt-city-section no-print">
       <h2>How prayer times change in {city.name}</h2>
-      <div className="pt-city-panel pt-city-year">
+      <div className="panel-card pt-city-year">
         <div className="pt-city-chart">
           <PrayerYearChart city={city} today={{ y, m, d }} live={!IS_SSR} />
         </div>
@@ -341,7 +341,7 @@ const QiblaSection = memo(function QiblaSection({ city }) {
   return (
     <section className="pt-city-section no-print">
       <h2>Qibla direction from {city.name}</h2>
-      <div className="pt-city-panel pt-city-qibla">
+      <div className="panel-card pt-city-qibla">
         <QiblaCompass lat={city.lat} lng={city.lng} size={190} />
         <div className="pt-city-text">
           <p className="pt-city-qibla__degree">{bearing}° from north</p>
@@ -371,12 +371,12 @@ const OtherCities = memo(function OtherCities({ city, y, m, d }) {
     <section className="pt-city-section no-print">
       <h2>Prayer times in other cities</h2>
       <p className="pt-city-text">Today's Maghrib in each city, compared with {city.name}.</p>
-      <ul className="pt-city-others">
+      <ul className="pt-city-others list-cards">
         {CITIES.filter((c) => c.slug !== city.slug).map((c) => {
           const there = prayerTimes(c, { y, m, d }).Maghrib;
           return (
             <li key={c.slug}>
-              <Link to={`/prayer-times/${c.slug}`} className="pt-city-panel">
+              <Link to={`/prayer-times/${c.slug}`} className="star-card">
                 <span className="pt-city-others__name">{c.name}</span>
                 <strong>{IS_SSR ? '--:--' : clock(there)}</strong>
                 <span>{IS_SSR ? 'Maghrib' : maghribGap(there - here, city.name)}</span>
@@ -385,7 +385,7 @@ const OtherCities = memo(function OtherCities({ city, y, m, d }) {
           );
         })}
         <li>
-          <Link to="/prayer-times" className="pt-city-panel">
+          <Link to="/prayer-times" className="star-card">
             <span className="pt-city-others__name">Your location</span>
             <span>See prayer times where you are</span>
           </Link>

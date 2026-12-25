@@ -5,7 +5,7 @@
   scroll-margin-top: 80px;
 }
 
-.juz-view { padding: 2rem 0; }
+.juz-view { padding: var(--page-top) 0; }
 
 /* Header */
 .jv-header {
@@ -13,7 +13,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 1rem;
 }
 .jv-header-info {
   flex: 1;
@@ -43,34 +43,17 @@
 .juz-surah-group { margin-bottom: 3rem; }
 
 .juz-surah-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
-  background: var(--bg-secondary);
-  border-radius: var(--radius-md);
-  margin-bottom: 1.5rem;
-  border: 1px solid var(--border);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.75rem;
 }
 
-.juz-surah-link {
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--accent-gold);
+.juz-surah-arabic {
+  margin-left: auto;
+  font-family: var(--font-arabic);
+  font-size: 1.3rem;
+  line-height: 1.8;
+  color: var(--text-arabic);
 }
-
-.juz-surah-link:hover {
-  color: var(--accent-gold-light);
-}
-
-.jv-verse {
-  /* Ensure it inherits global .verse-card padding instead of overriding it to 0 */
-}
-/* The verse cards inside JuzView use the same HTML structure as SurahView.
-   Mobile responsive adjustments for .verse-card are handled in global.css */
 
 /* Prev/Next nav — .sv-nav is shared with SurahView but its spacing rules
    live in SurahView.css, which isn't loaded on the /juz route (separate
@@ -106,12 +89,6 @@
     padding: 0.5rem 0.85rem;
     font-size: 0.85rem;
     margin-top: 0.2rem;
-  }
-
-  .juz-surah-header {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 0.85rem 1rem;
   }
 }
 

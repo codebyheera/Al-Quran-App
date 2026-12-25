@@ -105,6 +105,8 @@ video {
   --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   --shadow-gold: 0 0 20px rgba(201, 168, 76, 0.15);
 
+  --player-h: 64px; /* recitation player (BottomPlayer.css) */
+  --page-top: 2rem; /* from the header to the breadcrumb, on every page */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
@@ -118,12 +120,12 @@ video {
   /* Urdu translation font (Settings → Urdu font; hooks/useUrduFont.js).
      --urdu-font-scale: size relative to the translation size, so every
      font looks about equally big. --translation-size: the visitor's
-     translation size (Settings / Surah toolbar; hooks/useTranslationFontSize.js), 1 = normal.
+     translation size (Settings / Surah toolbar; hooks/useTranslationFontSize.js), 1.1 = default.
      --urdu-scale combines both, and every Urdu text size uses it.
      --urdu-line-height: room for tall letters. */
   --font-urdu: 'Gulzar', serif;
   --urdu-font-scale: 1.6;
-  --translation-size: 1;
+  --translation-size: 1.1;
   --urdu-scale: calc(var(--urdu-font-scale) * var(--translation-size));
   --urdu-line-height: 2.8;
 
@@ -132,6 +134,9 @@ video {
      everywhere and doesn't need a per-theme override. */
   --on-accent-gold: #1a1000;
   --error: #e0554f;
+}
+@media (max-width: 768px) {
+  :root { --player-h: 60px; }
 }
 
 /* ── Light Mode ─────────────────────────────────────────────── */
@@ -275,6 +280,9 @@ video {
 }
 
 /* ── Base Styles ─────────────────────────────────────────────── */
+/* Browsers give form controls their own font */
+button, input, select, textarea { font-family: inherit; }
+
 body {
   font-family: var(--font-ui);
   background-color: var(--bg-primary);
@@ -350,66 +358,131 @@ a:where(:hover) {
   cursor: pointer;
 }
 
-/* Hover: the border turns gold and the card lifts a little. No glow and
-   no background change (they read as an extra colour around the card). */
-.card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-}
+/* Hover: only the border turns gold, as on .star-card */
+.card:hover { border-color: var(--accent-gold); }
 
-/* ── Verse Card (Professional Horizontal Layout) ────────────────────── */
-.verse-card {
-  display: flex;
-  gap: 1.5rem;
+/* ── Cards, the same on every page ───────────────────────────
+   .star-card   a card with one star (Surah, topic, feature, link to a page)
+   .panel-card  a bigger box with its own content (a form, a table, a list)
+   Both: plain background, thin border, gold border on hover. No shadow, no
+   lift, no glow, no tint. Inner spacing belongs to the component.
+
+   Star card:
+   A number or an icon in an eight-pointed star (the ۞ that marks each quarter
+   hizb in the mushaf), a title and a line under it. On hover the border and the
+   star turn gold. */
+.star-card,
+.panel-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent-gold);
   border-radius: var(--radius-md);
-  padding: 2rem;
-  margin-bottom: 1.5rem;
-  transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-  position: relative;
+  transition: border-color 0.2s ease;
 }
-
-.verse-card:hover {
-  border-left-color: var(--accent-gold);
-  border-right-color: var(--border-hover);
-  border-top-color: var(--border-hover);
-  border-bottom-color: var(--border-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-}
-
-.verse-card-side {
-  flex-shrink: 0;
+.star-card { color: var(--text-secondary); text-decoration: none; }
+.panel-card:hover { border-color: var(--accent-gold); }
+.star-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 0.9rem;
 }
-
-.verse-badge {
-  background: rgba(201, 168, 76, 0.08);
-  /* A softer gold background */
+.star-card__title {
+  display: block;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.6;
   color: var(--text-primary);
-  font-weight: 700;
-  font-size: 0.9rem;
-  width: 42px;
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid rgba(201, 168, 76, 0.3);
-  box-shadow: inset 0 0 10px rgba(201, 168, 76, 0.05);
-  transition: all 0.3s ease;
+}
+.star-card__sub {
+  display: block;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.75;
+  color: var(--text-secondary);
 }
 
-.verse-card:hover .verse-badge {
-  background: rgba(201, 168, 76, 0.15);
-  color: var(--accent-gold);
-  border-color: rgba(201, 168, 76, 0.5);
-  box-shadow: inset 0 0 15px rgba(201, 168, 76, 0.1);
+/* The star: two squares, one turned 45 degrees */
+.star {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  transition: color 0.2s ease;
+}
+.star::before,
+.star::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: var(--bg-secondary); /* browsers without color-mix */
+  background: color-mix(in srgb, var(--accent-gold) 18%, var(--bg-card));
+  border-radius: 5px;
+  transition: background-color 0.2s ease, transform 0.35s ease;
+}
+.star::after {
+  transform: rotate(45deg);
+}
+.star > * {
+  position: relative;
+  z-index: 1;
+}
+.star > svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.star--icon { color: var(--accent-gold); }
+/* For the rows of a list inside a .panel-card */
+.star--sm {
+  width: 36px;
+  height: 36px;
+  font-size: 0.8rem;
+}
+.star--sm::before,
+.star--sm::after { inset: 5px; }
+.star--sm > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Gold border, gold star, white number. The gold is a shade deeper than
+   --accent-gold, or the white number can't be read on it. */
+.star-card:hover,
+.star-card.is-active,
+.star-card:focus-visible {
+  color: var(--text-secondary);
+  border-color: var(--accent-gold);
+}
+.star-card:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+:is(.star-card, .ss-item):is(:hover, .is-active, :focus-visible) .star {
+  color: #fff;
+}
+:is(.star-card, .ss-item):is(:hover, .is-active, :focus-visible) .star::before,
+:is(.star-card, .ss-item):is(:hover, .is-active, :focus-visible) .star::after {
+  background: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 82%, #000);
+}
+/* Sapphire's accent is a light mint, not gold: white disappears on it */
+[data-theme="sapphire"] :is(.star-card, .ss-item):is(:hover, .is-active, :focus-visible) .star {
+  color: var(--on-accent-gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .star-card:hover .star::before { transform: rotate(45deg); }
+  .star-card:hover .star::after { transform: rotate(90deg); }
+}
+
+/* ── Verse Card: a .star-card (spacing: VerseToolbar.css) ─────────────── */
+.verse-card {
+  display: flex;
+  position: relative;
 }
 
 .verse-card-main {
@@ -441,7 +514,7 @@ a:where(:hover) {
 }
 
 .quran-word:hover {
-  background: rgba(201, 168, 76, 0.15);
+  background: color-mix(in srgb, var(--accent-gold) 15%, transparent);
   color: var(--accent-gold);
 }
 
@@ -472,10 +545,9 @@ html[data-quran-script="indopak"] .verse-arabic[data-script="uthmani"] {
 
 /* Active word highlight — shown while word audio is playing */
 .quran-word--active {
-  background: rgba(201, 168, 76, 0.25);
+  background: color-mix(in srgb, var(--accent-gold) 25%, transparent);
   color: var(--accent-gold);
   border-radius: 4px;
-  box-shadow: 0 0 8px rgba(201, 168, 76, 0.4);
   transform: scale(1.05);
   transition: all 0.15s ease;
 }
@@ -489,44 +561,14 @@ html[data-quran-script="indopak"] .verse-arabic[data-script="uthmani"] {
   margin-bottom: 1rem;
   /* tighter spacing */
   padding-left: 1rem;
-  border-left: 2px solid rgba(201, 168, 76, 0.2);
-}
-
-.verse-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  padding-top: 0.85rem;
-  margin-top: auto;
-  /* Push the footer to the bottom if content is short */
-}
-
-
-/* ── Active Playing Verse Highlight (Subtle Glow) ──────────────── */
-.active-playing {
-  background: rgba(201, 168, 76, 0.05) !important;
-  border-color: var(--accent-gold) !important;
-  box-shadow: 0 0 30px rgba(201, 168, 76, 0.15) !important;
-  transform: translateY(-2px) scale(1.005);
-  z-index: 10;
-}
-
-.active-playing::before {
-  background: var(--accent-gold);
-}
-
-.active-playing .verse-badge {
-  background: var(--accent-gold);
-  color: #000;
-  border-color: var(--accent-gold);
+  border-left: 2px solid color-mix(in srgb, var(--accent-gold) 20%, transparent);
 }
 
 /* ── Buttons ─────────────────────────────────────────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   padding: 0.6rem 1.25rem;
   border-radius: var(--radius-sm);
@@ -539,14 +581,13 @@ html[data-quran-script="indopak"] .verse-arabic[data-script="uthmani"] {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent-gold), #a8882a);
-  color: #0f0f1a;
+  background: var(--accent-gold);
+  color: var(--on-accent-gold);
   font-weight: 600;
 }
 
 .btn-primary:hover {
   filter: brightness(1.15);
-  transform: translateY(-1px);
 }
 
 .btn-secondary {
@@ -568,6 +609,24 @@ html[data-quran-script="indopak"] .verse-arabic[data-script="uthmani"] {
 
 .btn-ghost:hover {
   color: var(--accent-gold);
+}
+
+/* A card that asks for one thing: star and text on the left, button on the right */
+.star-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
+  padding: 1.1rem 1rem;
+}
+.star-cta__main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.star-cta .btn { justify-content: center; white-space: nowrap; }
+@media (max-width: 640px) {
+  .star-cta .btn { width: 100%; }
 }
 
 /* ── Input ───────────────────────────────────────────────────── */
@@ -613,13 +672,13 @@ input[type="search"]::-webkit-search-cancel-button:hover {
 .badge {
   display: inline-block;
   padding: 0.2rem 0.6rem;
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   font-size: 0.75rem;
   font-weight: 600;
 }
 
 .badge-gold {
-  background: rgba(201, 168, 76, 0.15);
+  background: color-mix(in srgb, var(--accent-gold) 15%, transparent);
   color: var(--accent-gold);
 }
 
@@ -736,25 +795,32 @@ html[data-urdu-font="lateef"] {
   color: var(--text-muted);
 }
 
-/* Route-level loader (App.jsx <PageLoader />): stays invisible for 200ms, so a
-   page chunk that arrives quickly never flashes a spinner. */
-.page-loader {
+/* ── Places for content that is on its way ───────────────────── */
+/* Quiet lines instead of a spinner. They stay hidden for the first moments,
+   so a quick load shows nothing at all. */
+.ghost-line {
+  display: block;
+  width: 88%;
+  height: 0.75rem;
+  margin-top: 0.75rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
   opacity: 0;
-  animation: page-loader-in 0.2s ease 0.2s forwards;
+  animation: ghost-in 0.3s ease 0.2s forwards;
 }
+.ghost-line--short { width: 54%; }
 
-@keyframes page-loader-in {
-  to {
-    opacity: 1;
-  }
-}
+@keyframes ghost-in { to { opacity: 1; } }
 
-/* ── Decorative geometric pattern ────────────────────────────── */
-.pattern-bg {
-  background-image:
-    radial-gradient(circle at 20% 50%, rgba(201, 168, 76, 0.07) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(74, 158, 255, 0.05) 0%, transparent 40%);
+/* A whole page (App.jsx <PageLoader />); tall enough to keep the footer away */
+.page-ghost {
+  min-height: 100vh;
+  padding-top: var(--page-top);
 }
+.page-ghost-crumbs { width: 9rem; margin-top: 0; }
+.page-ghost-title { width: min(16rem, 70%); height: 2.25rem; margin: 1.75rem 0 1.25rem; }
+.page-ghost-card { width: 100%; height: 6.5rem; border-radius: var(--radius-md); }
+.ghost-line--short + .page-ghost-card { margin-top: 2rem; }
 
 /* ── Scrollbar ───────────────────────────────────────────────── */
 ::-webkit-scrollbar {
@@ -766,12 +832,22 @@ html[data-urdu-font="lateef"] {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-hover);
+  background: var(--accent-gold);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 82%, #000);
+}
+
+/* Firefox. Only there: in Chrome these would replace the styles above. */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--accent-gold) var(--bg-primary);
+  }
+  * {
+    scrollbar-width: thin;
+  }
 }
 
 /* ── Utility ─────────────────────────────────────────────────── */
@@ -851,11 +927,7 @@ html[data-urdu-font="lateef"] {
      Not on verse cards: on long Surahs it costs scroll smoothness, and
      smooth reading matters more there. */
   @supports (animation-timeline: view()) {
-    .surah-grid .surah-card:not(.reveal),
-    .sp-results .sp-card,
-    .bookmark-card,
-    .juz-grid > * {
-      /* backwards: after the entry range the card's own hover lift works */
+    .surah-grid .surah-card:not(.reveal) {
       animation: cardInView linear backwards;
       animation-timeline: view();
       animation-range: entry 0% entry 35%;
@@ -866,6 +938,46 @@ html[data-urdu-font="lateef"] {
 @keyframes cardInView {
   from { opacity: 0.35; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Star cards ease in one after the other as they are scrolled to: the children
+   of .home-cards, single wide cards (.home-card), and the card lists of the other pages (.list-cards).
+   Only CSS, only opacity and transform: nothing runs on the main thread and
+   nothing moves the page (no layout shift). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .home-cards > *,
+    .home-card,
+    .home .votd-section > *,
+    .list-cards > * {
+      --from: 0%;
+      /* backwards: once a card is in, its hover styles work as usual */
+      animation: starCardIn linear backwards;
+      animation-timeline: view();
+      animation-range: cover var(--from) cover calc(var(--from) + 12%);
+    }
+    /* Side by side: left to right */
+    @media (min-width: 1024px) {
+      :is(.surah-grid, .features-grid, .blog-grid):is(.home-cards, .list-cards) > :nth-child(3n + 2) { --from: 4%; }
+      :is(.surah-grid, .features-grid, .blog-grid):is(.home-cards, .list-cards) > :nth-child(3n) { --from: 8%; }
+      .home-mode-cards > :nth-child(2) { --from: 3%; }
+      .home-mode-cards > :nth-child(3) { --from: 6%; }
+      .home-mode-cards > :nth-child(4) { --from: 9%; }
+      .home .prayer-body > :nth-child(2) { --from: 4%; }
+    }
+  }
+}
+@keyframes starCardIn {
+  from { opacity: 0; transform: translateY(24px); }
+}
+
+/* The homepage's long lists (114 Surahs, 30 Juz) are far down the page: the
+   browser skips layout and paint for a card until it is near the screen (the
+   size is a stand-in until then). Not on /surah and /juz, where people scroll
+   the list right away: there it only made scrolling heavier. */
+.home-cards--long > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
 }
 
 @keyframes fadeUp {
@@ -880,29 +992,15 @@ html[data-urdu-font="lateef"] {
 
 /* ── Content padding when player is active ─────────────────── */
 .has-player main {
-  padding-bottom: 90px;
+  padding-bottom: calc(var(--player-h) + 0.5rem);
 }
 
 /* ════════════════════════════════════════════════════════════
    MOBILE RESPONSIVENESS  (max-width: 640px / 480px)
    ════════════════════════════════════════════════════════════ */
 
-.surah-view {
-  padding: 2rem 0;
-}
-
-.juz-view {
-  padding: 2rem 0;
-}
-
 @media (max-width: 640px) {
-  .surah-view {
-    padding: 1.25rem 0;
-  }
-
-  .juz-view {
-    padding: 1.25rem 0;
-  }
+  :root { --page-top: 1.5rem; }
 
   /* Shrink the Arabic font a bit so it fits on phone */
   .verse-arabic {
@@ -911,13 +1009,6 @@ html[data-urdu-font="lateef"] {
   }
 
   /* Cleanup duplicated CSS blocks */
-
-  /* Smaller verse badge */
-  .verse-badge {
-    width: 34px;
-    height: 34px;
-    font-size: 0.8rem;
-  }
 
   /* Slightly reduce verse translation text */
   .verse-translation {
@@ -929,9 +1020,9 @@ html[data-urdu-font="lateef"] {
     padding: 1rem;
   }
 
-  /* Make has-player leave space for bottom nav */
+  /* The player floats 8px above the edge here */
   .has-player main {
-    padding-bottom: 80px;
+    padding-bottom: calc(var(--player-h) + 1rem);
   }
 }
 

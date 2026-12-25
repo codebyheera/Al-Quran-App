@@ -1,0 +1,57 @@
+/* VerseCard.css — states of the ayah cards. The card itself: global.css
+   (.star-card, .verse-card) and VerseToolbar.css (spacing, top bar). */
+
+/* An ayah that was jumped to: gold border for a moment */
+.verse-card.verse-card--jump { animation: verseJump 2.2s ease-out; }
+
+@keyframes verseJump {
+  0%, 45% {
+    border-color: var(--accent-gold);
+    box-shadow: inset 0 0 0 1px var(--accent-gold);
+  }
+}
+
+/* The place of an ayah whose text is on its way */
+.verse-ghost {
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 0.75rem;
+  pointer-events: none;
+}
+.verse-list > .verse-ghost { margin-bottom: 0; }
+.verse-ghost .vt-bar { min-height: 34px; }
+
+.verse-ghost .verse-ghost-ar {
+  width: 62%;
+  height: 2rem;
+  margin: 0 0 1.5rem auto;
+}
+
+/* The text taking the ghosts' place */
+.verses-arrived { animation: versesArrive 0.2s ease; }
+@keyframes versesArrive { from { opacity: 0.35; } }
+
+.verses-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+.verses-error p { margin: 0; color: var(--text-secondary); }
+
+@media (min-width: 1025px) {
+  .verse-ghost { padding: 1.75rem 2rem; }
+}
+@media (max-width: 640px) {
+  .verse-ghost { padding: 0.9rem 1rem 1.1rem; }
+  .verse-ghost .vt-bar { min-height: 40px; }
+}
+@media (max-width: 400px) {
+  .verse-ghost { padding: 0.8rem 0.75rem 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verse-card.verse-card--jump { animation: none; border-color: var(--accent-gold); }
+  .verses-arrived { animation: none; }
+}

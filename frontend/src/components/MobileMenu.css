@@ -1,0 +1,324 @@
+/* MobileMenu.css — The ☰ menu on phones and tablets.
+
+   Looks like a small page of the site: white header, page background, star
+   cards (.star-card and .star from global.css). Everything fits on one screen:
+   the page cards share the height that is left, and their stars grow and
+   shrink with it. Every other part is only as tall as its text. Only text enlarged by the visitor can need more room; then the panel
+   scrolls, without showing a scrollbar. */
+
+.menu-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9600; /* like the Settings drawer: above the player and popups */
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 280ms;
+}
+.menu-root.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  transition: visibility 0s;
+}
+
+.menu-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+.menu-root.is-open .menu-overlay { opacity: 1; }
+
+.menu-panel {
+  --menu-pad: 1rem;
+  --menu-gap: 0.6rem;
+  --menu-star: clamp(24px, 5vh, 54px);
+  --menu-star: clamp(24px, 5dvh, 54px);
+  position: absolute;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  width: min(100%, clamp(360px, 90vw, 400px));
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+  border-right: 1px solid var(--border);
+  font-family: var(--font-ui);
+  transform: translateX(-100%);
+  transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.menu-panel::-webkit-scrollbar { display: none; }
+.menu-root.is-open .menu-panel { transform: none; }
+
+/* ── Logo and close, as tall as the site header ─────────────── */
+.menu-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: clamp(46px, 8vh, 60px);
+  padding: 0 0.6rem 0 var(--menu-pad);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+}
+
+.menu-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.menu-close:hover { color: var(--accent-gold); }
+
+/* ── Login / profile ────────────────────────────────────────── */
+.star-card.menu-account {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--menu-pad));
+  margin: clamp(0.5rem, 1.6vh, 1rem) var(--menu-pad) 0;
+  padding: clamp(0.25rem, 1.1vh, 0.7rem) 0.75rem;
+  gap: 0.7rem;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-account:disabled { opacity: 0.6; cursor: default; }
+.menu-account-text { flex: 1; min-width: 0; }
+.menu-account-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-account .star-card__title { font-size: 0.95rem; line-height: 1.4; }
+.menu-account .star-card__sub { font-size: 0.78rem; line-height: 1.4; }
+.menu-account-arrow { flex-shrink: 0; color: var(--text-muted); }
+
+/* ── The pages ──────────────────────────────────────────────── */
+.menu-grid {
+  flex: 1 1 0;
+  min-height: 14.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: var(--menu-gap);
+  margin: var(--menu-gap) var(--menu-pad) 0;
+}
+
+.star-card.menu-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 0.7vh, 6px);
+  min-width: 0;
+  padding: 2px 4px;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.menu-tile .star {
+  width: var(--menu-star);
+  height: var(--menu-star);
+}
+.menu-tile .star::before,
+.menu-tile .star::after {
+  inset: 13%;
+  border-radius: 4px;
+}
+.menu-tile .star > svg {
+  width: calc(var(--menu-star) * 0.46);
+  height: calc(var(--menu-star) * 0.46);
+}
+.menu-tile-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+.menu-tile.is-active .menu-tile-label { color: var(--accent-gold); }
+
+.menu-tile-count {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+
+/* ── Support ────────────────────────────────────────────────── */
+.star-card.menu-support {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 0.7rem;
+  margin: var(--menu-gap) var(--menu-pad) 0;
+  padding: 0.85rem 0.75rem;
+}
+.menu-support .star-card__title { font-size: 0.95rem; line-height: 1.4; }
+.menu-support .star-card__sub { font-size: 0.78rem; line-height: 1.5; text-wrap: pretty; }
+.menu-support .btn {
+  grid-column: 1 / -1;
+  min-height: 40px;
+  padding-block: 0;
+  text-decoration: none;
+}
+
+/* ── About, Contact, Privacy, Terms ─────────────────────────── */
+.menu-site {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 var(--menu-pad);
+  padding: clamp(0.1rem, 0.7vh, 0.5rem) 0.5rem max(clamp(0.1rem, 0.7vh, 0.5rem), env(safe-area-inset-bottom));
+}
+.menu-site a {
+  padding: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.menu-site a:hover,
+.menu-site a.active { color: var(--accent-gold); }
+
+.menu-panel :is(a, button):focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+
+/* ── Short phones ───────────────────────────────────────────── */
+@media (max-height: 680px) {
+  .menu-panel { --menu-star: 28px; }
+  .menu-tile-label { font-size: 0.75rem; line-height: 1.2; }
+}
+@media (max-height: 620px) {
+  .menu-panel { --menu-pad: 0.75rem; --menu-gap: 0.4rem; }
+}
+/* The support card becomes one line, like the login card */
+@media (max-height: 600px) {
+  .star-card.menu-support {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: clamp(0.25rem, 1.1vh, 0.5rem) 0.5rem clamp(0.25rem, 1.1vh, 0.5rem) 0.75rem;
+  }
+  .menu-support .btn {
+    grid-column: auto;
+    min-height: 36px;
+    padding-inline: 0.9rem;
+    font-size: 0.8rem;
+  }
+}
+@media (max-height: 600px) and (max-width: 639px),
+  (min-height: 521px) and (max-height: 600px) {
+  .menu-support .star-card__sub,
+  .menu-support-now { display: none; }
+}
+@media (max-height: 600px) and (max-width: 349px) {
+  .star-card.menu-support { grid-template-columns: minmax(0, 1fr) auto; }
+  .menu-support .star { display: none; }
+}
+@media (max-height: 520px) {
+  .menu-account .star-card__sub { display: none; }
+}
+@media (max-height: 480px) and (orientation: portrait) {
+  .menu-panel { --menu-star: 21px; }
+  .menu-tile-label { line-height: 1.15; }
+}
+
+/* ── Tall phones ────────────────────────────────────────────── */
+@media (min-height: 780px) {
+  .menu-panel {
+    --menu-star: clamp(42px, 5.6vh, 62px);
+    --menu-star: clamp(42px, 5.6dvh, 62px);
+  }
+  .menu-tile-label { height: 1.7em; } /* a second line doesn't push its star up */
+}
+@media (min-height: 780px) and (min-width: 412px) {
+  .menu-tile-label { font-size: 0.86rem; }
+}
+
+/* ── Tablets ────────────────────────────────────────────────── */
+@media (min-width: 600px) and (min-height: 800px) {
+  .menu-panel { --menu-star: 60px; width: 440px; }
+  .menu-tile-label { font-size: 0.9rem; }
+  .menu-support .star-card__sub,
+  .menu-site a { font-size: 0.85rem; }
+}
+@media (min-width: 600px) and (min-height: 1100px) {
+  .menu-panel { --menu-star: 72px; width: 480px; }
+  .menu-tile-label { font-size: 1rem; }
+  .star-card.menu-support {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .menu-support .star { width: 60px; height: 60px; }
+  .menu-support .star > svg { width: 1.6rem; height: 1.6rem; }
+  .menu-support .star-card__title { font-size: 1.1rem; }
+  .menu-support .btn { justify-self: stretch; min-height: 46px; }
+}
+
+/* ── A phone held sideways: 6 cards in a row, login beside the logo ── */
+@media (orientation: landscape) and (max-height: 520px) {
+  .menu-panel {
+    --menu-star: clamp(22px, 9vh, 36px);
+    width: min(640px, 100%);
+    padding-left: env(safe-area-inset-left);
+  }
+  .star-card.menu-account {
+    position: absolute;
+    top: 0;
+    right: 3.6rem;
+    width: auto;
+    max-width: 12rem;
+    height: 34px;
+    margin: 6px 0 0;
+    padding: 0 0.6rem;
+    gap: 0.4rem;
+  }
+  .menu-account .star--sm,
+  .menu-account .acct-avatar { display: none; }
+  .menu-account .star-card__title { font-size: 0.85rem; }
+  .menu-grid {
+    min-height: 7rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .menu-site { justify-content: center; gap: 1.5rem; }
+}
+/* Too short for a support card: only its button, beside the logo */
+@media (orientation: landscape) and (max-height: 319px) {
+  .star-card.menu-support {
+    position: absolute;
+    top: 6px;
+    left: calc(11.5rem + env(safe-area-inset-left));
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  .menu-support .star,
+  .menu-support-text { display: none; }
+  .menu-support .btn { min-height: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-root,
+  .menu-overlay,
+  .menu-panel { transition: none; }
+}
+
+/* The ☰ button is gone from here on */
+@media (min-width: 1024px) {
+  .menu-root { display: none; }
+}

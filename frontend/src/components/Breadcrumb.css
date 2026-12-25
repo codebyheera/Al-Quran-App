@@ -4,7 +4,6 @@
   margin-bottom: 1.25rem;
 }
 
-/* Outer pill — dark glass container holding all crumbs */
 .breadcrumb-list {
   display: inline-flex;
   align-items: center;
@@ -60,7 +59,6 @@
   border-radius: var(--radius-sm);
   letter-spacing: 0.01em;
   line-height: 1.4;
-  box-shadow: 0 0 10px rgba(201, 168, 76, 0.25);
 }
 
 /* Chevron › separator */

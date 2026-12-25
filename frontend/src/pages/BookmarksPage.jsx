@@ -69,14 +69,12 @@ export default function BookmarksPage() {
             Synced to your account and available on all your devices.
           </p>
         ) : configured && (
-          <section className="bp-panel bp-sync-invite" aria-labelledby="bp-sync-title">
-            <div className="bp-panel-main">
-              <span className="bp-panel-icon" aria-hidden="true">
-                <IconCloudUp size={20} stroke={1.8} />
-              </span>
+          <section className="star-card star-cta" aria-labelledby="bp-sync-title">
+            <div className="star-row star-cta__main">
+              <span className="star star--icon" aria-hidden="true"><IconCloudUp stroke={1.7} /></span>
               <div>
-                <h2 id="bp-sync-title">Keep your bookmarks safe</h2>
-                <p className="text-muted">Login to see your saved verses on every device.</p>
+                <h2 id="bp-sync-title" className="star-card__title">Keep your bookmarks safe</h2>
+                <p className="star-card__sub">Login to see your saved verses on every device.</p>
               </div>
             </div>
             <button type="button" className="btn btn-primary bp-sync-btn" onClick={openLogin}>Login</button>
@@ -91,10 +89,8 @@ export default function BookmarksPage() {
 
         {/* Empty state */}
         {!loading && bookmarks.length === 0 && (
-          <section className="bp-panel bp-empty">
-            <span className="bp-panel-icon bp-empty-icon" aria-hidden="true">
-              <IconBookmark size={24} stroke={1.8} />
-            </span>
+          <section className="star-card bp-empty">
+            <span className="star star--icon" aria-hidden="true"><IconBookmark stroke={1.7} /></span>
             <h2>No bookmarks yet</h2>
             <p className="text-muted">While reading a Surah or Juz, press the Bookmark button on any verse to save it here.</p>
             <Link to="/surah" className="btn btn-primary">Browse Surahs</Link>
@@ -103,7 +99,7 @@ export default function BookmarksPage() {
 
         {/* Bookmark list */}
         {bookmarks.length > 0 && (
-          <div className="bookmark-grid">
+          <div className="bookmark-grid list-cards">
             {bookmarks.map((b) => {
               const label = b.surahName || `Surah ${b.surahNumber}`;
               const href = `/surah/${encodeURIComponent(b.surahName || b.surahNumber)}#verse-${b.verseNumber}`;
@@ -112,12 +108,15 @@ export default function BookmarksPage() {
               const urduPending = wantUrdu && !textPending && b.urduTranslation == null;
               const showUrduText = wantUrdu && !!b.urduTranslation;
               return (
-                <article key={b._id} className="bookmark-card">
+                <article key={b._id} className="star-card bookmark-card">
                   {/* Surah / verse reference */}
                   <div className="bm-head">
-                    <Link to={href} className="bm-ref">
-                      <span className="bm-ref-name">{label}</span>
-                      <span className="bm-ref-verse">Verse {b.verseNumber}</span>
+                    <Link to={href} className="star-row bm-ref">
+                      <span className="star" aria-hidden="true"><span>{b.verseNumber}</span></span>
+                      <span className="bm-ref-text">
+                        <span className="star-card__title">{label}</span>
+                        <span className="star-card__sub">Verse {b.verseNumber}</span>
+                      </span>
                     </Link>
                     {/* Saved bookmark; on hover/focus it shows "bookmark off" to make
                         clear that clicking removes it. */}

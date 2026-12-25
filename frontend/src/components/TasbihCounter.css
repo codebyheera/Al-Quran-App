@@ -3,25 +3,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  cursor: pointer;
-}
-
-.tasbih-preview-body {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.tasbih-bead {
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.tasbih-preview-text {
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--text-primary);
+  gap: 0.9rem;
+  padding: 1.1rem 1rem;
 }
 
 /* Open Tasbih button — no change on hover */

@@ -1,19 +1,26 @@
 /* ============================================================
    BlogPost.css — /blog/:slug page styles
-   Frame: .post-shell is 1040px wide; inside it the article column (~740px)
-   sits beside a 240px sticky table of contents on wide screens.
+   Frame: .post-shell is as wide as .container; inside it the article column
+   (760px at most) sits beside a sticky table of contents on wide screens.
    ============================================================ */
 
 /* ── Frame ─────────────────────────────────────────────────── */
 .blog-post {
-  padding: 1.25rem 0 3.5rem;
+  padding: var(--page-top) 0 3.5rem;
 }
 
 .post-shell {
+  --side: 1rem; /* side padding, same steps as .container */
   width: 100%;
-  max-width: 1072px; /* 1040px + side padding */
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 var(--side);
+}
+@media (min-width: 640px) {
+  .post-shell { --side: 2rem; }
+}
+@media (min-width: 1024px) {
+  .post-shell { --side: 3rem; }
 }
 
 /* ── Reading progress ──────────────────────────────────────── */
@@ -34,10 +41,6 @@
 }
 
 /* ── Header ────────────────────────────────────────────────── */
-.post-hero {
-  padding-top: 0.5rem;
-}
-
 .post-hero > :not(.post-byline) {
   max-width: 780px;
 }
@@ -55,7 +58,7 @@
   display: inline-block;
   margin-top: 1.25rem;
   padding: 0.35rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--accent-gold);
   color: var(--on-accent-gold);
   font-size: 0.76rem;
@@ -149,7 +152,7 @@ a.post-author-name:hover {
   min-width: 38px;
   padding: 0 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-secondary);
   font-family: var(--font-ui);
@@ -188,15 +191,16 @@ a.post-author-name:hover {
   height: auto;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
 }
 
 /* ── Article + contents layout ─────────────────────────────── */
 .post-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  gap: 4rem;
+  grid-template-columns: minmax(0, 760px) 260px;
+  justify-content: space-between;
+  gap: 3.5rem;
   align-items: start;
   margin-top: 3rem;
 }
@@ -477,8 +481,8 @@ a.post-author-name:hover {
   margin: 2.5rem 0;
   padding: 2rem 1.75rem 1.6rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: rgba(201, 168, 76, 0.07);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
   text-align: center;
 }
 
@@ -556,7 +560,7 @@ a.post-author-name:hover {
   display: inline-block;
   margin-right: 0.35rem;
   padding: 0.12rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -659,7 +663,7 @@ a.post-author-name:hover {
 .post-tag {
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   color: var(--text-secondary);
   font-size: 0.8rem;
@@ -671,7 +675,7 @@ a.post-author-name:hover {
   margin: 2.5rem 0 0;
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--bg-card);
 }
 
@@ -703,7 +707,7 @@ a.post-author-name:hover {
   min-height: 40px;
   padding: 0.5rem 1.1rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: transparent;
   font: inherit;
   font-size: 0.9rem;
@@ -717,7 +721,7 @@ a.post-author-name:hover {
 .post-feedback-btn[aria-pressed='true'] {
   color: var(--accent-gold);
   border-color: var(--accent-gold);
-  background: rgba(201, 168, 76, 0.08);
+  background: color-mix(in srgb, var(--accent-gold) 8%, transparent);
 }
 
 .post-feedback-form {
@@ -768,12 +772,12 @@ a.post-author-name:hover {
   min-height: 38px;
   padding: 0.45rem 1.25rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--accent-gold);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #1a1a2e;
+  color: var(--on-accent-gold);
   cursor: pointer;
 }
 
@@ -814,11 +818,8 @@ a.post-author-name:hover {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
-  margin: 1rem 0 1.75rem;
+  margin: 0.75rem 0;
   padding: 1.25rem 1.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
 }
 
 .post-end-share p {
@@ -834,14 +835,6 @@ a.post-author-name:hover {
   align-items: flex-start;
   gap: 1.25rem;
   padding: 1.5rem 1.6rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  transition: border-color 0.25s ease;
-}
-
-.author-card:hover {
-  border-color: var(--border-hover);
 }
 
 .author-avatar {
@@ -896,7 +889,7 @@ a.post-author-name:hover {
 
 .author-about-link {
   align-self: flex-start;
-  margin-top: 0.25rem;
+  padding: 0.25rem 0;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--accent-gold);
@@ -921,7 +914,7 @@ a.post-author-name:hover {
   gap: 0.35rem;
   padding: 0.3rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   color: var(--text-secondary);
   font-size: 0.76rem;
@@ -933,7 +926,7 @@ a.post-author-name:hover {
 .author-social-btn:hover {
   border-color: var(--accent-gold);
   color: var(--accent-gold);
-  background: rgba(201, 168, 76, 0.08);
+  background: color-mix(in srgb, var(--accent-gold) 8%, transparent);
 }
 
 /* ── Read next ─────────────────────────────────────────────── */
@@ -948,8 +941,8 @@ a.post-author-name:hover {
   content: '';
   position: absolute;
   top: 0;
-  left: 1rem;
-  right: 1rem;
+  left: var(--side);
+  right: var(--side);
   border-top: 1px solid var(--border);
 }
 
@@ -961,94 +954,8 @@ a.post-author-name:hover {
   color: var(--text-primary);
 }
 
-/* ── CTA Banner: same card language as the blog cards ─────── */
-.post-cta-banner {
-  margin-top: 3.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.post-cta-banner:hover {
-  border-color: var(--border-hover);
-  box-shadow: var(--shadow);
-}
-
-.post-cta-banner-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  padding: 1.75rem 2rem;
-}
-
-.post-cta-banner-left {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  flex: 1;
-}
-
-/* Same pill as the category badge on blog cards */
-.post-cta-banner-label {
-  display: inline-block;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background: var(--accent-gold);
-  color: var(--on-accent-gold);
-  font-size: 0.74rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.post-cta-banner-title {
-  margin: 0;
-  font-size: clamp(1.15rem, 2.5vw, 1.4rem);
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--text-primary);
-}
-
-.post-cta-banner-desc {
-  margin: 0;
-  max-width: 520px;
-  font-size: 0.92rem;
-  line-height: 1.65;
-  color: var(--text-secondary);
-}
-
-/* Same button as "Read Article" on blog cards, one size up */
-.post-cta-banner-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-shrink: 0;
-  padding: 0.7rem 1.3rem;
-  border: 1px solid var(--accent-gold);
-  border-radius: var(--radius-sm);
-  background: var(--accent-gold);
-  color: var(--on-accent-gold);
-  font-weight: 600;
-  font-size: 0.92rem;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: filter 0.25s ease, box-shadow 0.25s ease;
-}
-
-.post-cta-banner-btn svg {
-  transition: transform 0.25s ease;
-}
-
-.post-cta-banner-btn:hover {
-  filter: brightness(1.1);
-  color: var(--on-accent-gold);
-}
-
-.post-cta-banner-btn:hover svg {
-  transform: translateX(3px);
-}
+/* ── CTA: .star-card .star-cta (global.css) ───────────────── */
+.post-cta { margin-top: 3.5rem; }
 
 /* ── 404 ───────────────────────────────────────────────────── */
 .post-404 {
@@ -1093,12 +1000,12 @@ a.post-author-name:hover {
 }
 
 .sk-breadcrumb { width: 200px; height: 16px; }
-.sk-badge      { width: 110px; height: 26px; margin-top: 1.25rem; border-radius: 999px; }
+.sk-badge      { width: 110px; height: 26px; margin-top: 1.25rem; border-radius: var(--radius-sm); }
 .sk-h1         { width: 90%;   height: 40px; margin-top: 0.9rem; }
 .sk-h1.short   { width: 55%; }
 .sk-dek        { width: 70%;   height: 20px; margin-top: 1.1rem; }
 .sk-byline     { width: 100%;  height: 64px; margin-top: 1.75rem; }
-.sk-cover      { width: 100%;  aspect-ratio: 16 / 9; margin-top: 2rem; border-radius: var(--radius-lg); }
+.sk-cover      { width: 100%;  aspect-ratio: 16 / 9; margin-top: 2rem; border-radius: var(--radius-md); }
 .sk-lines      { display: flex; flex-direction: column; gap: 0.75rem; max-width: 740px; margin-top: 3rem; }
 .sk-line       { width: 100%;  height: 16px; }
 .sk-line.short { width: 60%; }
@@ -1121,10 +1028,6 @@ a.post-author-name:hover {
 }
 
 @media (max-width: 640px) {
-  .blog-post {
-    padding-top: 0.75rem;
-  }
-
   .post-title {
     font-size: 1.9rem;
   }
@@ -1135,10 +1038,6 @@ a.post-author-name:hover {
 
   .post-cover {
     margin-top: 1.5rem;
-  }
-
-  .post-cover img {
-    border-radius: var(--radius-md);
   }
 
   .post-content {
@@ -1162,18 +1061,6 @@ a.post-author-name:hover {
     padding: 1.1rem;
   }
 
-  .post-cta-banner-inner {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 1.75rem 1.5rem;
-    gap: 1.25rem;
-  }
-
-  .post-cta-banner-btn {
-    width: 100%;
-    justify-content: center;
-  }
-
   .author-card {
     flex-direction: column;
     align-items: center;
@@ -1191,16 +1078,6 @@ a.post-author-name:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .post-cta-banner,
-  .post-cta-banner-btn,
-  .post-cta-banner-btn svg {
-    transition: none;
-  }
-
-  .post-cta-banner-btn:hover svg {
-    transform: none;
-  }
-
   .post-toc-mobile summary::after,
   .post-content .faq-item summary::after {
     transition: none;

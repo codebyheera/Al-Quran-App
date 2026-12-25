@@ -6,7 +6,7 @@
   /* One gap between sections and one under headings, on both prayer pages */
   --section-gap: 2.5rem;
   --heading-gap: 1rem;
-  padding: 1.5rem 0 var(--section-gap);
+  padding: var(--page-top) 0 var(--section-gap);
 }
 @media (min-width: 800px) {
   .pt-city {
@@ -123,11 +123,6 @@
 .pt-city .pt-faq__header {
   margin-bottom: 0;
 }
-.pt-city-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
 .pt-city-text {
   line-height: 1.8;
   color: var(--text-secondary);
@@ -153,14 +148,11 @@ p.pt-city-text {
   white-space: nowrap;
 }
 
-/* ── Hero: same card and gold countdown as the prayer times hub ── */
+/* ── Hero: gold countdown, in a .panel-card ── */
 .pt-city-hero {
   display: grid;
   gap: 1.5rem;
   padding: 1.5rem 1.25rem;
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  border: 1px solid var(--border);
 }
 .pt-city-hero p {
   margin: 0;
@@ -247,17 +239,14 @@ p.pt-city-text {
 }
 .pt-city-day li {
   display: grid;
-  grid-template-columns: 24px 1fr auto;
+  grid-template-columns: 36px 1fr auto;
   align-items: center;
   column-gap: 0.9rem;
-  padding: 0.85rem 1.1rem;
+  padding: 0.7rem 1.1rem;
   color: var(--text-primary);
 }
 .pt-city-day li + li {
   border-top: 1px solid var(--border);
-}
-.pt-city-day svg {
-  color: var(--accent-gold);
 }
 .pt-city-day__name {
   font-weight: 600;
@@ -284,8 +273,20 @@ p.pt-city-text {
   font-weight: 500;
   color: var(--text-secondary);
 }
-.pt-city-day .is-past svg {
+.pt-city-day .is-past .star {
   color: var(--text-muted);
+}
+/* The next prayer's star is filled, like a card that is hovered */
+.pt-city-day .is-next .star {
+  color: #fff;
+}
+[data-theme="sapphire"] .pt-city-day .is-next .star {
+  color: var(--on-accent-gold);
+}
+.pt-city-day .is-next .star::before,
+.pt-city-day .is-next .star::after {
+  background: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 82%, #000);
 }
 
 @media (min-width: 800px) {
@@ -306,7 +307,9 @@ p.pt-city-text {
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
+    transition: border-color 0.2s ease;
   }
+  .pt-city-day li:hover,
   .pt-city-day li.is-next {
     border-color: var(--accent-gold);
   }
@@ -330,11 +333,12 @@ p.pt-city-text {
 /* Plain text tabs, the open one underlined */
 .pt-city-tabs {
   display: flex;
-  gap: 1.25rem;
-  margin-right: 0.75rem;
+  gap: 0.75rem;
+  margin: 0 0.5rem 0 -0.25rem;
 }
 .pt-city-tabs button {
-  padding: 0.45rem 0;
+  min-width: 32px;
+  padding: 0.45rem 0.25rem;
   font: inherit;
   font-size: 0.95rem;
   white-space: nowrap;
@@ -364,7 +368,7 @@ p.pt-city-text {
 .pt-city-print-title {
   display: none;
 }
-.pt-city-timetable .pt-city-panel {
+.pt-city-timetable .panel-card {
   overflow: hidden; /* the header row follows the rounded corners */
 }
 
@@ -439,7 +443,7 @@ p.pt-city-text {
     font-size: 0.7rem;
   }
   .pt-city-table tbody th span {
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
   }
   .pt-city-table:not(.is-ramadan) thead th:first-child {
     width: 20%;
@@ -458,17 +462,15 @@ p.pt-city-text {
     font-size: 0.76rem;
   }
   .pt-city-table thead th {
-    font-size: 0.6rem;
-  }
-  .pt-city-table tbody th span {
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
+    letter-spacing: -0.02em;
   }
 }
 
 /* ── Start, end, rakats ───────────────────────────────────────── */
 .pt-city-guide {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -633,16 +635,6 @@ p.pt-city-text {
   padding: 0.95rem 1.1rem;
   font-size: 0.85rem;
   line-height: 1.5;
-  color: var(--text-secondary);
-  text-decoration: none;
-}
-.pt-city-others a:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-}
-.pt-city-others a:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 2px;
 }
 .pt-city-others__name {
   font-size: 1rem;
@@ -677,7 +669,7 @@ p.pt-city-text {
     display: none !important;
   }
   body,
-  .pt-city-panel {
+  .panel-card {
     background: #fff !important;
   }
   .pt-city,
@@ -690,7 +682,7 @@ p.pt-city-text {
     margin: 0 0 8pt;
     font-size: 15pt;
   }
-  .pt-city-panel {
+  .panel-card {
     border: none;
   }
   .pt-city-table th,

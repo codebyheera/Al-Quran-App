@@ -1,7 +1,6 @@
 /**
- * components/SurahCard.jsx — The Surah card used in every Surah grid
- * (/surah, homepage, Prayer Times, /search), so they all look the same.
- * Place inside a `.surah-grid`. Styles: pages/SurahList.css.
+ * components/SurahCard.jsx — The old Surah card, not used any more: every page
+ * uses SurahTile (QuranTile.jsx). Styles: pages/SurahList.css.
  *
  * `surah` needs: number, englishName, nameTranslation, name, versesCount, revelation.
  */

@@ -1,7 +1,13 @@
-/* RamadanBar.css: thin bar above the header (components/RamadanBar.jsx) */
+/* RamadanBar.css: thin bar above the header (components/RamadanBar.jsx).
+   Filled with the theme's accent (gold in most themes), with one white button. */
 
 .ramadan-bar {
+  --side: 1.5rem; /* .navbar-inner's side padding */
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--side);
   color: var(--on-accent-gold);
   background: var(--accent-gold);
 }
@@ -14,114 +20,129 @@ html[data-ramadan-bar='closed'] .ramadan-bar {
   display: block;
   color: inherit;
 }
-/* Same width and side padding as .navbar-inner, so the text starts above the logo */
+/* The empty sides of the bar open the link too */
+.ramadan-bar a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* Message, button and × stay together in the middle */
 .ramadan-bar__inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  max-width: 1200px;
-  min-height: 52px;
-  margin: 0 auto;
-  padding: 0.5rem 3.25rem 0.5rem 1.5rem;
-  font-size: 1rem;
+  justify-content: center;
+  gap: 1.1rem;
+  min-height: 42px;
+  padding: 0.3rem 0;
+  font-size: 0.95rem;
   line-height: 1.4;
 }
 .ramadan-bar strong {
   font-weight: 700;
 }
-.ramadan-bar__cta {
-  display: inline-flex;
+/* The global .btn, smaller and white in every theme */
+.ramadan-bar .ramadan-bar__cta {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--on-accent-gold);
+  background: #fff;
+}
+.ramadan-bar a:hover .ramadan-bar__cta {
+  background: color-mix(in srgb, var(--accent-gold) 22%, #fff);
+}
+/* As wide as the header's icons (.hdr-icon-btn) */
+.ramadan-bar button {
+  position: relative; /* above the link's ::before */
+  display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.95rem;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--accent-gold);
-  background: var(--on-accent-gold);
-  border-radius: 8px;
-}
-.ramadan-bar__cta svg {
-  transition: transform 0.2s ease;
-}
-.ramadan-bar a:hover .ramadan-bar__cta svg {
-  transform: translateX(3px);
-}
-.ramadan-bar button {
-  position: absolute;
-  top: 50%;
-  right: 0.5rem;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  transform: translateY(-50%);
-  color: inherit;
+  width: 42px;
+  height: 42px;
+  margin-left: 0.5rem;
+  padding: 0;
+  color: #fff;
   background: none;
   border: 0;
   cursor: pointer;
+  transition: color 150ms ease-out;
+}
+/* White can't be seen on Sapphire's mint */
+[data-theme='sapphire'] .ramadan-bar button {
+  color: color-mix(in srgb, var(--on-accent-gold) 70%, var(--accent-gold));
+}
+.ramadan-bar button:hover,
+.ramadan-bar button:focus-visible {
+  color: var(--on-accent-gold);
 }
 .ramadan-bar a:focus-visible,
 .ramadan-bar button:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--on-accent-gold);
   outline-offset: -4px;
 }
 
-/* Wide enough for the × to sit outside the header's width: the button ends above
-   the account icon (11px is the space inside that icon's button) */
-@media (min-width: 1280px) {
-  .ramadan-bar__inner {
-    padding-right: calc(1.5rem + 11px);
-  }
-  .ramadan-bar button {
-    right: calc(50% - 624px);
-  }
-}
-@media (max-width: 1199px) {
+@media (max-width: 1279px) {
   .ramadan-bar__wide {
     display: none;
   }
 }
-/* The breakpoints below follow .navbar-inner */
+/* The next two follow .navbar-inner */
 @media (max-width: 1099px) {
-  .ramadan-bar__inner {
-    padding-left: 1rem;
-  }
-}
-@media (max-width: 899px) {
-  .ramadan-bar__inner {
-    gap: 0.6rem;
-    min-height: 58px; /* two lines, with or without the day count */
-    padding-right: 2.75rem;
-    font-size: 0.88rem;
-  }
-  .ramadan-bar strong {
-    display: block;
-  }
-  .ramadan-bar__more {
-    display: none;
-  }
-  .ramadan-bar__cta {
-    padding: 0.4rem 0.75rem;
-    font-size: 0.86rem;
-  }
-  .ramadan-bar button {
-    right: 0.15rem;
-  }
+  .ramadan-bar { --side: 1rem; }
 }
 @media (max-width: 380px) {
+  .ramadan-bar { --side: 0.75rem; }
+}
+@media (max-width: 829px) {
+  .ramadan-bar__more,
+  .ramadan-bar__now {
+    display: none;
+  }
+}
+/* Phones: always one line. The message starts under the logo's edge, the
+   button and × end above the ☰. */
+@media (max-width: 640px) {
+  .ramadan-bar > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
   .ramadan-bar__inner {
-    padding-left: 0.75rem;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-size: 0.88rem;
+  }
+  .ramadan-bar .ramadan-bar__cta {
+    padding: 0 0.8rem;
+    font-size: 0.84rem;
+  }
+  .ramadan-bar button {
+    margin-left: 0;
+  }
+}
+@media (max-width: 599px) {
+  .ramadan-bar__ask {
+    display: none;
+  }
+  .ramadan-bar__now {
+    display: inline;
+  }
+}
+@media (max-width: 389px) {
+  .ramadan-bar__now {
+    display: none;
   }
 }
 @media (max-width: 359px) {
   .ramadan-bar__inner {
+    gap: 0.4rem;
     font-size: 0.78rem;
   }
-  .ramadan-bar__cta svg {
-    display: none;
+  .ramadan-bar .ramadan-bar__cta {
+    padding: 0 0.6rem;
+    font-size: 0.8rem;
   }
 }
 @media print {

@@ -21,6 +21,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { IconBook2 } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 import { BlogCard } from '../components/BlogCard';
 import PostShare from '../components/blog/PostShare';
@@ -93,7 +94,7 @@ function PostSkeleton() {
 /* ── Hardcoded Author Card ────────────────────────────────── */
 function AuthorCard() {
   return (
-    <div className="author-card">
+    <div className="panel-card author-card">
       <img
         className="author-avatar"
         src={FOUNDER_AVATAR}
@@ -386,7 +387,7 @@ export default function BlogPost() {
 
           <PostFeedback slug={blog.slug.trim()} />
 
-          <div className="post-end-share">
+          <div className="panel-card post-end-share">
             <p>Share this article with your family and friends so they can benefit too.</p>
             <PostShare url={postUrl} title={title} />
           </div>
@@ -403,7 +404,7 @@ export default function BlogPost() {
       {related && related.length > 0 && (
         <section className="post-shell post-related" aria-labelledby="post-related-title">
           <h2 id="post-related-title" className="post-related-title">Read next</h2>
-          <div className="blog-grid">
+          <div className="blog-grid list-cards">
             {related.map((b) => <BlogCard key={b.id || b.slug} blog={b} headingTag="h3" />)}
           </div>
         </section>
@@ -411,23 +412,18 @@ export default function BlogPost() {
 
       {/* ── CTA Banner ── */}
       <div className="post-shell">
-        <div className="post-cta-banner">
-          <div className="post-cta-banner-inner">
-            <div className="post-cta-banner-left">
-              <span className="post-cta-banner-label">Free · No ads</span>
-              <h3 className="post-cta-banner-title">Read the Quran on Al-Quran Hub</h3>
-              <p className="post-cta-banner-desc">
-                All 114 Surahs in Uthmani or IndoPak script, with English and Urdu translation and
-                five reciters. Log in to keep your bookmarks and reading progress on every device.
+        <div className="star-card star-cta post-cta">
+          <div className="star-row star-cta__main">
+            <span className="star star--icon" aria-hidden="true"><IconBook2 stroke={1.7} /></span>
+            <div>
+              <h3 className="star-card__title">Read the Quran on Al-Quran Hub</h3>
+              <p className="star-card__sub">
+                Free, with no ads. All 114 Surahs in Uthmani or IndoPak script, with English and Urdu translation
+                and five reciters. Log in to keep your bookmarks and reading progress on every device.
               </p>
             </div>
-            <Link to="/surah" id="post-cta-btn" className="post-cta-banner-btn">
-              Start Reading
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
-              </svg>
-            </Link>
           </div>
+          <Link to="/surah" id="post-cta-btn" className="btn btn-primary">Start Reading</Link>
         </div>
       </div>
     </div>

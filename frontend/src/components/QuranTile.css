@@ -1,0 +1,48 @@
+/* QuranTile.css: the Surah and Juz cards (components/QuranTile.jsx).
+   The card, the star and the hover are .star-card in styles/global.css. */
+
+.quran-tile {
+  padding: 0.8rem 1rem;
+}
+.quran-tile__name {
+  flex: 1;
+  min-width: 0;
+}
+.quran-tile__side {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  line-height: 1.75;
+  text-align: right;
+}
+.quran-tile__side > * {
+  display: block;
+}
+.quran-tile__arabic {
+  font-family: var(--font-arabic);
+  margin-bottom: 0.4rem; /* some names reach well below the line */
+  font-size: 1.3rem;
+  line-height: 1.5;
+  color: var(--text-arabic);
+}
+
+/* Where a Juz starts stays on one line: next to a long Arabic name it runs on
+   into the empty space below that name */
+.quran-tile__start { white-space: nowrap; }
+
+/* Wherever a card is narrower than about 350px, the names need the room: the
+   smallest phones, and just after the grid goes to two and to three columns */
+@media (max-width: 380px),
+  (min-width: 641px) and (max-width: 772px),
+  (min-width: 1024px) and (max-width: 1165px) {
+  .star-row.quran-tile {
+    gap: 0.7rem;
+    padding-inline: 0.8rem;
+  }
+  .quran-tile__revelation,
+  .quran-tile__from {
+    display: none;
+  }
+  .quran-tile--juz .quran-tile__arabic { /* Juz names are longer */
+    font-size: 1.1rem;
+  }
+}

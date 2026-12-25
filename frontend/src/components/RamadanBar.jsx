@@ -1,6 +1,7 @@
 /**
- * RamadanBar.jsx: thin bar above the header before and during Ramadan, linking
- * to /support. It scrolls away with the page; only the header sticks.
+ * RamadanBar.jsx: thin bar above the header on every page before and during
+ * Ramadan, linking to /support (on that page it is only the message). It
+ * scrolls away with the page; only the header sticks.
  *
  * Shows from SHOW_DAYS before the expected first fast until Ramadan ends. The
  * × hides it until the next page load; the second × hides it for 24 hours.
@@ -10,7 +11,7 @@
 
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { IconArrowRight, IconX } from '@tabler/icons-react';
+import { IconX } from '@tabler/icons-react';
 import { RAMADAN_STARTS } from '../data/ramadan';
 import './RamadanBar.css';
 
@@ -19,8 +20,6 @@ const DAY_MS = 86_400_000;
 const CLOSED_KEY = 'ramadanBarClosedUntil'; // also in index.html
 const COUNT_KEY = 'ramadanBarCloses';
 const CLOSES_TO_PAUSE = 2;
-// The support page itself, and the chat page, which fills the screen exactly
-const HIDDEN_ON = ['/support', '/islamic-ai-chatbot'];
 
 /** Days to the first fast in Pakistan: 0 or less during Ramadan, null out of season. */
 function daysToRamadan() {
@@ -44,7 +43,8 @@ export default function RamadanBar() {
   const { pathname } = useLocation();
   const days = daysToRamadan();
 
-  if (closed || days === null || HIDDEN_ON.includes(pathname.replace(/\/$/, ''))) return null;
+  if (closed || days === null) return null;
+  const onSupport = pathname.replace(/\/$/, '') === '/support';
 
   function close() {
     try {
@@ -64,28 +64,36 @@ export default function RamadanBar() {
   let lead = 'Ramadan is near.';
   if (!import.meta.env.SSR) {
     if (days <= 0) lead = 'Ramadan Mubarak.';
-    else if (days === 1) lead = 'Ramadan may begin tomorrow.';
+    else if (days === 1) lead = 'About a day to Ramadan.';
     else lead = `About ${days} days to Ramadan.`;
   }
 
+  const content = (
+    <span className="ramadan-bar__inner">
+      <span>
+        <strong>{lead}</strong>
+        <span className="ramadan-bar__ask">
+          {' '}
+          <span className="ramadan-bar__wide">The Quran here is free, with no ads. </span>
+          Even a small amount helps<span className="ramadan-bar__more"> us keep this site running</span>.
+        </span>
+      </span>
+      {/* Looks like a button; the whole bar is the link */}
+      {!onSupport && (
+        <span className="btn ramadan-bar__cta">
+          <span>Support<span className="ramadan-bar__now"> now</span></span>
+        </span>
+      )}
+    </span>
+  );
+
   return (
     <aside className="ramadan-bar" aria-label="Ramadan message" data-nosnippet>
-      <Link to="/support" onClick={() => track('ramadan_bar_click')}>
-        <span className="ramadan-bar__inner">
-          <span>
-            <strong>{lead}</strong>{' '}
-            <span className="ramadan-bar__wide">The Quran here is free, with no ads. </span>
-            Even a small amount helps<span className="ramadan-bar__more"> us keep this site running</span>.
-          </span>
-          {/* Looks like a button; the whole bar is the link */}
-          <span className="ramadan-bar__cta">
-            <span>Support<span className="ramadan-bar__more"> now</span></span>
-            <IconArrowRight size={16} stroke={2.2} aria-hidden="true" />
-          </span>
-        </span>
-      </Link>
+      {onSupport ? content : (
+        <Link to="/support" onClick={() => track('ramadan_bar_click')}>{content}</Link>
+      )}
       <button type="button" onClick={close} aria-label="Close this message">
-        <IconX size={18} stroke={2} aria-hidden="true" />
+        <IconX size={20} stroke={2.4} aria-hidden="true" />
       </button>
     </aside>
   );

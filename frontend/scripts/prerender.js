@@ -37,6 +37,7 @@ import { buildSurahListSchema } from '../src/data/surahListSchema.js';
 import { buildJuzListSchema } from '../src/data/juzListSchema.js';
 import { buildAboutSchema } from '../src/data/aboutSchema.js';
 import { CITIES, getCitySeo } from '../src/data/prayerCities.js';
+import { juzFromSurahs, packQuran } from '../src/lib/quranFormat.js';
 import { BLOG_PAGE_SIZE, blogListJsonPath, blogPostJsonPath, pickRelated } from '../src/lib/blogShared.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -287,7 +288,7 @@ if (typeof globalThis.window === 'undefined') {
       addEventListener: () => {},
       removeEventListener: () => {},
       matchMedia: () => ({ matches: false, addListener: () => {}, removeListener: () => {} }),
-      __PRELOADED_SURAH_DATA__: undefined,
+      __PRELOADED_QURAN__: undefined,
     },
     writable: true,
     configurable: true,
@@ -679,38 +680,30 @@ async function run() {
 
   // /surah snapshot — same approach as the homepage, so the intro text and all
   // 114 Surah links are in the initial HTML. SurahList is lazy, so it's preloaded
-  // first (otherwise this render would only contain <PageLoader />), and the
-  // Surah list is embedded as #preloaded-surah-list so the client's first render
-  // matches without waiting on the API. Title/meta/canonical/JSON-LD were already
-  // written into dist/surah/index.html by writeRoute above.
+  // first (otherwise this render would only contain <PageLoader />). The names are
+  // in the page's own code (data/surahIndex.js). Title/meta/canonical/JSON-LD were
+  // already written into dist/surah/index.html by writeRoute above.
   console.log('Prerendering /surah snapshot...');
   {
     const surahListPath = pageSeo.surahList.path;
-    const surahList = readCachedSurahList();
     let surahListHtml = '';
     try {
       await preloadRoute[surahListPath]();
-      globalThis.window.__PRELOADED_SURAH_LIST__ = surahList;
       surahListHtml = renderAppAt(surahListPath, {});
     } catch (renderErr) {
       console.error('❌ Failed to SSR render /surah snapshot:', renderErr);
       await vite.close();
       process.exit(1);
-    } finally {
-      delete globalThis.window.__PRELOADED_SURAH_LIST__;
     }
-    const linkCount = (surahListHtml.match(/class="surah-card card"/g) || []).length;
+    const linkCount = (surahListHtml.match(/class="star-card star-row quran-tile"/g) || []).length;
     if (!surahListHtml.includes('sl-intro') || linkCount !== 114) {
       console.error(`❌ /surah snapshot is incomplete (intro: ${surahListHtml.includes('sl-intro')}, Surah cards: ${linkCount}/114) — refusing to ship it.`);
       await vite.close();
       process.exit(1);
     }
     const surahListFile = path.join(distPath, surahListPath, 'index.html');
-    // `<` escaped so the embedded JSON can never close its <script> early.
-    const preloadedJson = JSON.stringify(surahList).replace(/</g, '\\u003c');
     // (Its lazy page <link>s were added by the linking pass above.)
     const surahListPage = fs.readFileSync(surahListFile, 'utf-8')
-      .replace('</head>', () => `  <script id="preloaded-surah-list" type="application/json">${preloadedJson}</script>\n</head>`)
       .replace('<div id="root"></div>', () => `<div id="root" data-prerender="snapshot">${surahListHtml}</div>`);
     if (!surahListPage.includes('data-prerender="snapshot"')) {
       console.error('❌ Could not find an empty #root in dist/surah/index.html.');
@@ -724,9 +717,10 @@ async function run() {
   // at `route` (lazy page preloaded first), optionally with build-time data in
   // window[globalName] (embedded as <script id=scriptId> for the client), check
   // it, and bake it into #root. Same approach as /surah above.
+  // dataKey: which data it is ('juz-30'), for pages that share one scriptId.
   // withHelmet: also bake the page's own <Helmet> tags (meta, JSON-LD) into
   // <head>, as the Surah pages do, for tags writeRoute can't know about.
-  const writeSnapshot = async ({ route, pattern, globalName, scriptId, data, check, withHelmet = false }) => {
+  const writeSnapshot = async ({ route, pattern, globalName, scriptId, data, dataKey, check, withHelmet = false }) => {
     let appHtml = '';
     const helmetContext = {};
     try {
@@ -740,7 +734,9 @@ async function run() {
     } finally {
       if (globalName) delete globalThis.window[globalName];
     }
-    const problem = appHtml.includes('class="spinner"') ? 'it shows a loading spinner' : check(appHtml);
+    const problem = appHtml.includes('class="spinner"') ? 'it shows a loading spinner'
+      : appHtml.includes('ghost-line') ? 'its content is still loading'
+      : check(appHtml);
     if (problem) {
       console.error(`❌ ${route} snapshot is incomplete (${problem}) — refusing to ship it.`);
       await vite.close();
@@ -751,7 +747,7 @@ async function run() {
     if (globalName) {
       // `<` escaped so the embedded JSON can never close its <script> early.
       const json = JSON.stringify(data).replace(/</g, '\\u003c');
-      page = page.replace('</head>', () => `  <script id="${scriptId}" type="application/json">${json}</script>\n</head>`);
+      page = page.replace('</head>', () => `  <script id="${scriptId}"${dataKey ? ` data-key="${dataKey}"` : ''} type="application/json">${json}</script>\n</head>`);
     }
     page = page.replace('<div id="root"></div>', () => `<div id="root" data-prerender="snapshot">${appHtml}</div>`);
     if (withHelmet) page = injectHelmet(page, helmetContext.helmet);
@@ -798,7 +794,7 @@ async function run() {
   await writeSnapshot({
     route: TOPICS_HUB_SEO.path,
     check: (html) => {
-      const cards = (html.match(/class="qt-hub-card"/g) || []).length;
+      const cards = (html.match(/class="star-card star-row topic-tile"/g) || []).length;
       if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
       return cards === QURAN_TOPICS.length ? null : `${cards}/${QURAN_TOPICS.length} topic cards`;
     },
@@ -812,7 +808,7 @@ async function run() {
       scriptId: 'preloaded-quran-topic',
       data,
       check: (html) => {
-        const cards = (html.match(/class="qt-card"/g) || []).length;
+        const cards = (html.match(/class="star-card qt-card"/g) || []).length;
         if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
         if (!hasArabic(html)) return 'no Arabic text';
         return cards === data.entries.length ? null : `${cards}/${data.entries.length} verses`;
@@ -843,9 +839,8 @@ async function run() {
   // Juz pages — full snapshots like the Surah pages. They used to be meta-only
   // (empty #root), so crawlers saw no verses and no intro, and Google left most
   // of them "Crawled – currently not indexed". The data is built from the
-  // committed Surah cache exactly as backend/routes/juz.js buildLocalJuz() does
-  // (Alafasy audio, which is what the cache holds), and embedded so the page
-  // shows at once without the API call.
+  // committed Surah cache, and embedded in the same compact form the site's own
+  // /quran-data files have (lib/quranFormat.js), so the page shows at once.
   console.log('Prerendering Juz snapshots (1-30)...');
   {
     const surahsByNumber = new Map();
@@ -859,38 +854,8 @@ async function run() {
       process.exit(1);
     }
 
-    const juzData = Array.from({ length: 30 }, (_, i) => ({
-      juzNumber: i + 1, preloadedReciter: 'alafasy', verses: [],
-    }));
-    for (let n = 1; n <= 114; n++) {
-      const surah = surahsByNumber.get(n);
-      for (const v of surah.verses) {
-        const juz = juzData[v.juz - 1];
-        if (!juz) {
-          console.error(`❌ ${surah.surahName}:${v.number} has no valid juz (${v.juz}).`);
-          await vite.close();
-          process.exit(1);
-        }
-        juz.verses.push({
-          number:          v.number,
-          globalNumber:    v.globalNumber,
-          surahNumber:     surah.surahNumber,
-          surahName:       surah.surahName,
-          arabicSurahName: surah.arabicName,
-          arabic:          v.arabic,
-          translation:     v.translation,
-          urduTranslation: v.urduTranslation,
-          audioUrl:        v.audioUrl,
-          englishAudioUrl: v.englishAudioUrl,
-          urduAudioUrl:    v.urduAudioUrl,
-          words:           v.words,
-          indopakEnd:      v.indopakEnd,
-          juz:             v.juz,
-          page:            v.page,
-          sajda:           v.sajda,
-        });
-      }
-    }
+    const surahFiles = Array.from({ length: 114 }, (_, i) => surahsByNumber.get(i + 1));
+    const juzData = Array.from({ length: 30 }, (_, i) => packQuran('juz', i + 1, juzFromSurahs(i + 1, surahFiles)));
     const totalVerses = juzData.reduce((sum, j) => sum + j.verses.length, 0);
     if (totalVerses !== 6236) {
       console.error(`❌ Juz data has ${totalVerses}/6236 verses.`);
@@ -899,13 +864,14 @@ async function run() {
     }
 
     for (const juz of juzData) {
-      juz.totalVerses = juz.verses.length;
-      const content = getJuzContent(juz.juzNumber);
+      const totalVerses = juz.verses.length;
+      const content = getJuzContent(juz.number);
       await writeSnapshot({
-        route: `/juz/${juz.juzNumber}`,
+        route: `/juz/${juz.number}`,
         pattern: '/juz/:id',
-        globalName: '__PRELOADED_JUZ_DATA__',
-        scriptId: 'preloaded-juz-data',
+        globalName: '__PRELOADED_QURAN__',
+        scriptId: 'preloaded-quran',
+        dataKey: `juz-${juz.number}`,
         data: juz,
         withHelmet: true,
         check: (html) => {
@@ -914,7 +880,7 @@ async function run() {
           if (!hasArabic(html)) return 'no Arabic text';
           if (content?.intro?.length && !html.includes('surah-intro__para')) return 'no intro';
           if (!html.includes('href="/surah/')) return 'no Surah links';
-          return cards === juz.totalVerses ? null : `${cards}/${juz.totalVerses} verses`;
+          return cards === totalVerses ? null : `${cards}/${totalVerses} verses`;
         },
       });
     }
@@ -942,7 +908,7 @@ async function run() {
   await writeSnapshot({
     route: pageSeo.juzList.path,
     check: (html) => {
-      const cards = (html.match(/class="juz-card /g) || []).length;
+      const cards = (html.match(/class="star-card star-row quran-tile quran-tile--juz"/g) || []).length;
       if (countH1(html) !== 1) return `${countH1(html)} <h1>s`;
       return cards === 30 ? null : `${cards}/30 Juz cards`;
     },
@@ -1086,9 +1052,9 @@ async function run() {
       }
     }
 
-    // Set preloaded variables
-    fullSurah.preloadedReciter = 'alafasy';
-    globalThis.window.__PRELOADED_SURAH_DATA__ = fullSurah;
+    // The page's data, in the compact form the client reads (lib/quranFormat.js)
+    const packedSurah = packQuran('surah', fullSurah.surahNumber, fullSurah);
+    globalThis.window.__PRELOADED_QURAN__ = packedSurah;
 
     // Render using ReactDOMServer
     const helmetContext = {};
@@ -1102,7 +1068,7 @@ async function run() {
     }
 
     // Cleanup globals
-    delete globalThis.window.__PRELOADED_SURAH_DATA__;
+    delete globalThis.window.__PRELOADED_QURAN__;
 
     const { helmet } = helmetContext;
 
@@ -1110,7 +1076,9 @@ async function run() {
     let html = template;
     html = html.replace('<div id="root"></div>', () => `<div id="root" data-prerender="snapshot">${appHtml}</div>`);
 
-    const preloadedScript = `\n  <script id="preloaded-surah-data" type="application/json">${JSON.stringify(fullSurah)}</script>`;
+    // `<` escaped so the embedded JSON can never close its <script> early.
+    const packedJson = JSON.stringify(packedSurah).replace(/</g, '\\u003c');
+    const preloadedScript = `\n  <script id="preloaded-quran" data-key="surah-${packedSurah.number}" type="application/json">${packedJson}</script>`;
     html = html.replace('</head>', () => `  ${surahViewLinks}\n  ${preloadedScript}\n</head>`);
     html = injectHelmet(html, helmet);
 
@@ -1152,7 +1120,7 @@ async function run() {
 
     // Verify root contains every verse & no error/loading fallbacks
     const rootContent = rootMatches[1];
-    if (rootContent.includes('Failed to load Surah') || rootContent.includes('class="spinner"') || rootContent.includes('>Loading...<')) {
+    if (rootContent.includes('Failed to load Surah') || rootContent.includes('class="spinner"') || rootContent.includes('ghost-line') || rootContent.includes('>Loading...<')) {
       console.error(`❌ Validation failed: ${filePath} contains error fallback or loading spinner.`);
       validationPassed = false;
       continue;

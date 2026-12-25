@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useParams } from 'react-router-dom';
 import {
-  IconArrowRight, IconCopy, IconPlayerPauseFilled, IconPlayerPlayFilled,
+  IconArrowRight, IconBook2, IconCopy, IconPlayerPauseFilled, IconPlayerPlayFilled,
 } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 import SelectMenu from '../components/SelectMenu';
@@ -23,6 +23,7 @@ import { useAudio } from '../context/AudioContext';
 import { useQari } from '../context/QariContext';
 import { ayahAudioUrl } from '../lib/reciterAudio';
 import { copyText } from '../lib/verseShare';
+import TopicTile from '../components/TopicTile';
 import { VOTD_THEMES } from '../data/verseOfDay';
 import {
   QURAN_TOPICS, TOPICS_PATH, getTopicBySlug, topicPath, buildTopicSchema,
@@ -205,10 +206,13 @@ function TopicView({ topic }) {
             const playingHere = isCurrentPassage(e) && isPlaying;
             return (
               <li key={e.ref}>
-                {/* className stays exactly "qt-card": scripts/prerender.js counts it */}
-                <article className="qt-card" id={anchorId(e.ref)}>
+                {/* className stays exactly this: scripts/prerender.js counts it */}
+                <article className="star-card qt-card" id={anchorId(e.ref)}>
                   <h2 className="qt-ref">
-                    <Link to={`/surah/${e.surahName}#verse-${e.from}`}>Surah {e.surahName} {e.ref}</Link>
+                    <Link to={`/surah/${e.surahName}#verse-${e.from}`} className="star-row">
+                      <span className="star" aria-hidden="true"><span>{e.from}</span></span>
+                      <span className="star-card__title">Surah {e.surahName} {e.ref}</span>
+                    </Link>
                   </h2>
                   <p className="qt-arabic" lang="ar" dir="rtl">
                     {e.verses.map((v) => {
@@ -267,22 +271,22 @@ function TopicView({ topic }) {
           })}
         </ol>
 
-        <section className="qt-cta" aria-labelledby="qt-cta-title">
-          <h2 id="qt-cta-title">A new ayah every day</h2>
-          <p>Read one ayah each day with its translation and recitation, and share it with your family.</p>
-          <Link to="/verse-of-the-day" className="btn btn-primary">See today&apos;s Verse of the Day</Link>
+        <section className="star-card star-cta" aria-labelledby="qt-cta-title">
+          <div className="star-row star-cta__main">
+            <span className="star star--icon" aria-hidden="true"><IconBook2 stroke={1.7} /></span>
+            <div>
+              <h2 id="qt-cta-title" className="star-card__title">A new ayah every day</h2>
+              <p className="star-card__sub">Read one ayah each day with its translation and recitation, and share it with your family.</p>
+            </div>
+          </div>
+          <Link to="/verse-of-the-day" className="btn btn-primary">See today&apos;s verse</Link>
         </section>
 
         <section className="qt-related" aria-labelledby="qt-related-title">
           <h2 id="qt-related-title">More Quran verses by topic</h2>
-          <ul className="qt-topic-grid">
+          <ul className="qt-topic-grid list-cards">
             {related.map((t) => (
-              <li key={t.slug}>
-                <Link to={topicPath(t)} className="qt-topic">
-                  <span>{VOTD_THEMES[t.theme]?.en}</span>
-                  <span className="qt-topic-ur" lang="ur" dir="rtl">{VOTD_THEMES[t.theme]?.ur}</span>
-                </Link>
-              </li>
+              <li key={t.slug}><TopicTile topic={t} title={VOTD_THEMES[t.theme]?.en} /></li>
             ))}
           </ul>
         </section>

@@ -73,14 +73,12 @@ function DailyReminder() {
   const Icon = subscribed ? IconBellCheck : permission === 'denied' ? IconBellOff : IconBell;
 
   return (
-    <section className="votd-reminder" aria-labelledby="votd-reminder-title">
-      <div className="votd-reminder-main">
-        <span className={`votd-reminder-icon${subscribed ? ' votd-reminder-icon--on' : ''}`} aria-hidden="true">
-          <Icon size={20} stroke={1.7} />
-        </span>
+    <section className="star-card star-cta" aria-labelledby="votd-reminder-title">
+      <div className="star-row star-cta__main">
+        <span className="star star--icon" aria-hidden="true"><Icon stroke={1.7} /></span>
         <div>
-          <h2 id="votd-reminder-title">Get the Verse of the Day every morning</h2>
-          <p className="text-muted">One ayah with its translation, delivered as a notification. Free, no account needed.</p>
+          <h2 id="votd-reminder-title" className="star-card__title">Get the Verse of the Day every morning</h2>
+          <p className="star-card__sub">One ayah with its translation, delivered as a notification. Free, no account needed.</p>
         </div>
       </div>
       <div className="votd-reminder-action">{body}</div>

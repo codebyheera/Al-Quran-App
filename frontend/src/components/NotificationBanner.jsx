@@ -1,9 +1,11 @@
+import { IconBell } from '@tabler/icons-react';
 import usePushNotification from '../hooks/usePushNotification';
 import { usePopupTurn } from '../lib/popupQueue';
 import './NotificationBanner.css';
 
 const DISMISS_KEY  = 'notif_dismissed_until';
 const DISMISS_DAYS = 7;
+const TIMING = { afterMs: 10 * 60 * 1000 };
 
 function isSnoozed() {
   try {
@@ -20,7 +22,7 @@ export default function NotificationBanner() {
     && permission !== 'granted' && permission !== 'denied' && !subscribed
     && !isSnoozed();
   // Waits its turn in the popup queue instead of showing on page load.
-  const [visible, done] = usePopupTurn('notifications', wanted);
+  const [visible, done] = usePopupTurn('notifications', wanted, TIMING);
 
   function dismiss() {
     try {
@@ -42,7 +44,7 @@ export default function NotificationBanner() {
 
   return (
     <div className="notif-banner" role="alert">
-      <span className="notif-banner-icon">🌙</span>
+      <span className="star star--icon" aria-hidden="true"><IconBell stroke={1.7} /></span>
       <p className="notif-banner-text">
         Get daily Quran reminders. Free, no ads, always.
       </p>

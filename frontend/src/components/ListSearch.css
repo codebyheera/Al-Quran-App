@@ -21,7 +21,7 @@
   height: 44px;
   padding: 0 2.6rem 0 2.6rem;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem; /* 16px: no iOS zoom on focus */
   color: var(--text-primary);
   background: var(--bg-card);
   border: 1px solid var(--border);

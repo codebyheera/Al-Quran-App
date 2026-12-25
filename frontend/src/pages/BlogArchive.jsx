@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { IconBook2 } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 import { BlogCard, SkeletonCard } from '../components/BlogCard';
 import { pageSeo } from '../data/pageSeo';
@@ -86,8 +87,7 @@ export default function BlogArchive() {
 
       {/* ── Hero Banner ───────────────────────────────────── */}
       <div className="blog-hero">
-        <div className="blog-hero-bg" />
-        <div className="container blog-hero-content">
+        <div className="container">
           <Breadcrumb crumbs={[
             { label: 'Home', href: '/' },
             { label: 'Blog', href: '/blog' },
@@ -106,7 +106,6 @@ export default function BlogArchive() {
         {/* Error */}
         {error && (
           <div className="blog-error">
-            <span>⚠️</span>
             <p>{error}</p>
             <button className="btn btn-secondary" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
           </div>
@@ -122,9 +121,9 @@ export default function BlogArchive() {
         {/* Empty state */}
         {!loading && !error && data?.blogs.length === 0 && (
           <div className="blog-empty">
-            <div className="blog-empty-icon">📚</div>
+            <span className="star star--icon" aria-hidden="true"><IconBook2 stroke={1.7} /></span>
             <h2>No articles yet</h2>
-            <p>Check back soon — new content is on its way, in shaa Allah.</p>
+            <p>New articles are on their way, in shaa Allah.</p>
             <Link to="/" className="btn btn-primary">Back to Home</Link>
           </div>
         )}
@@ -132,7 +131,7 @@ export default function BlogArchive() {
         {/* Cards */}
         {!loading && !error && data?.blogs.length > 0 && (
           <>
-            <div className="blog-grid">
+            <div className="blog-grid list-cards">
               {data.blogs.map((blog, i) => (
                 <BlogCard key={blog.id} blog={blog} priority={i < 3} />
               ))}

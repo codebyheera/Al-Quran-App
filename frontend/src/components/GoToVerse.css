@@ -12,15 +12,16 @@
   color: var(--text-secondary);
 }
 
-/* Same pill as the Arabic / Trans size controls */
+/* Same box as the Arabic / Translation size controls */
 .goto-verse-box {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.2rem 0.25rem 0.2rem 0.75rem;
+  height: 36px;
+  padding: 0 3px 0 0.75rem;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -50,13 +51,13 @@
 
 .goto-verse-btn {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 50%;
+  border-radius: 6px;
   background: var(--accent-gold);
   color: var(--on-accent-gold);
   cursor: pointer;
@@ -66,36 +67,44 @@
 .goto-verse-btn:hover { background: var(--accent-gold-light, var(--accent-gold)); }
 .goto-verse-btn:active { transform: scale(0.92); }
 
-/* The verse that was jumped to glows gold for a moment */
-.verse-card.verse-card--jump {
-  animation: verseJumpGlow 2.2s ease-out;
+@media (max-width: 1024px) {
+  .goto-verse-input { font-size: 16px; } /* 16px: no iOS zoom on focus */
 }
 
-@keyframes verseJumpGlow {
-  0%, 35% {
-    border-color: var(--accent-gold);
-    box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.35), var(--shadow-gold);
-  }
-  100% {
-    box-shadow: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .verse-card.verse-card--jump {
-    animation: none;
-    border-color: var(--accent-gold);
-  }
-}
-
-/* Phones: its own row in the controls card, centered (same breakpoint as SurahView.css) */
+/* Phones: "Verse" moves into the box, which fills its place in the controls
+   card (ReadingToolbar.css) */
 @media (max-width: 640px) {
   .goto-verse {
-    justify-content: center;
     width: 100%;
-    padding-top: 0.4rem;
-    border-top: 1px solid var(--border);
+    height: 42px;
+    padding: 0 4px 0 0.75rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    transition: border-color 0.2s ease;
   }
+  .goto-verse:focus-within { border-color: var(--accent-gold); }
+  .goto-verse:has(.has-error) { border-color: var(--error); }
 
-  .goto-verse-input { width: 5.5rem; font-size: 16px; } /* 16px: no iOS zoom on focus */
+  .goto-verse-label { position: relative; top: 1px; font-size: 0.85rem; } /* level with the 16px input */
+  .goto-verse-box {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    background: none;
+    border: none;
+  }
+  .goto-verse-input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+  }
+  .goto-verse-input::placeholder { font-size: 0.85rem; }
+  .goto-verse-btn { width: 32px; height: 32px; }
+}
+@media (max-width: 359px) {
+  .goto-verse { gap: 0.35rem; padding-left: 0.5rem; }
 }

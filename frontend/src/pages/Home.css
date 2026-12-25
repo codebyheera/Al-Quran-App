@@ -11,71 +11,8 @@
   text-align: center;
   position: relative;
   z-index: 10;
-  background-color: var(--bg-primary);
-  border-bottom: 1px solid rgba(201, 168, 76, 0.12);
-}
-
-/* Background clipping layer */
-.hero-bg-orbs {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Rich animated glowing orbs / mesh gradient effect */
-.hero-bg-orbs::before,
-.hero-bg-orbs::after {
-  content: '';
-  position: absolute;
-  inset: -50%;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.hero-bg-orbs::before {
-  /* Rich gold and blue glowing orbs */
-  background: 
-    radial-gradient(circle at 35% 65%, rgba(201, 168, 76, 0.18) 0%, transparent 45%),
-    radial-gradient(circle at 75% 25%, rgba(74, 158, 255, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 15% 15%, rgba(201, 168, 76, 0.08) 0%, transparent 40%);
-}
-
-@media (min-width: 768px) {
-  .hero-bg-orbs::before {
-    animation: heroGlowFlow 20s infinite alternate ease-in-out;
-  }
-}
-
-.hero-bg-orbs::after {
-  /* Subtle structural glass grid overlay */
-  inset: 0;
-  background-image: 
-    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse at center, white 10%, transparent 80%);
-  -webkit-mask-image: radial-gradient(ellipse at center, white 10%, transparent 80%);
-}
-
-@keyframes heroGlowFlow {
-  0% { transform: scale(1) translate(0, 0); }
-  50% { transform: scale(1.05) translate(3%, -2%); }
-  100% { transform: scale(1.1) translate(-2%, 4%); }
-}
-
-/* Light mode overrides for the hero */
-[data-theme="light"] .hero-bg-orbs::before {
-  background: 
-    radial-gradient(circle at 35% 65%, rgba(201, 168, 76, 0.12) 0%, transparent 45%),
-    radial-gradient(circle at 75% 25%, rgba(74, 158, 255, 0.06) 0%, transparent 50%),
-    radial-gradient(circle at 15% 15%, rgba(201, 168, 76, 0.04) 0%, transparent 40%);
-}
-[data-theme="light"] .hero-bg-orbs::after {
-  background-image: 
-    linear-gradient(rgba(0, 0, 0, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.025) 1px, transparent 1px);
+  background: var(--bg-secondary); /* one flat colour, a shade off the page's own */
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-gold) 12%, transparent);
 }
 
 .hero-content {
@@ -91,19 +28,15 @@
   text-align: center !important;
   display: block;
   width: 100%;
-  text-shadow: 0 0 20px rgba(201, 168, 76, 0.28);
   letter-spacing: 0.02em;
 }
-[data-theme="light"] .hero-bismillah { text-shadow: none; }
 
 .hero-title {
   margin-bottom: 0.5rem;
   line-height: 1.15;
   font-size: clamp(1.8rem, 4.5vw, 2.8rem);
   letter-spacing: -0.025em;
-  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
 }
-[data-theme="light"] .hero-title { text-shadow: none; }
 
 .hero-subtitle {
   font-size: 0.98rem;
@@ -136,6 +69,7 @@
 }
 [data-theme="light"] .hero-search .input { box-shadow: var(--shadow); }
 .hero-search .input {
+  background: var(--bg-card); /* inputs are --bg-secondary, like the hero itself */
   padding-left: 1rem;
   flex: 1;
   height: 48px;
@@ -174,72 +108,37 @@
 
 .home-section { padding: 2rem 0; }
 
+/* How the cards ease in on scroll: .home-cards in styles/global.css */
+
+/* Space for the cards until they are built (Home.jsx, listsReady): rows x (card + gap) */
+.home .surah-grid.is-pending { min-height: calc(114 * 100px); }
+.home .home-cards--juz.is-pending { min-height: calc(30 * 100px); }
+@media (min-width: 641px) {
+  .home .surah-grid.is-pending { min-height: calc(57 * 100px); }
+  .home .home-cards--juz.is-pending { min-height: calc(15 * 100px); }
+}
+@media (min-width: 1024px) {
+  .home .surah-grid.is-pending { min-height: calc(38 * 100px); }
+  .home .home-cards--juz.is-pending { min-height: calc(10 * 100px); }
+}
+
+/* Start Reading: 4 cards, so 4, 2 or 1 in a row */
 .home-mode-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
-}
-
-.mode-card {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  color: var(--text-primary);
-  transition: var(--transition);
-}
-.mode-card:hover {
-  border-color: var(--accent-gold);
-  transform: translateY(-2px);
-  color: var(--text-primary);
-}
-.mode-card-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  color: var(--accent-gold);
-  background: var(--border);
-  border-radius: 50%;
-}
-.mode-card-icon svg { width: 1.15rem; height: 1.15rem; }
-.mode-card h3 { font-size: 1rem; margin-bottom: 0.15rem; }
-.mode-card p  { font-size: 0.8rem; color: var(--text-muted); }
-
-/* Popular surahs grid */
-.popular-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
 }
-.popular-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  text-decoration: none;
-  color: var(--text-primary);
-}
-.popular-card:hover { color: var(--text-primary); }
-.popular-num  { flex-shrink: 0; }
-.popular-info { flex: 1; min-width: 0; }
-.popular-english { display: block; font-size: 0.9rem; font-weight: 500; }
-.popular-arabic  { display: block; }
-.popular-verses  { font-size: 0.78rem; flex-shrink: 0; }
+.mode-card,
+.bookmark-preview,
+.feature-card { padding: 1.1rem 1rem; }
 
-/* Bookmarks preview */
-.recent-bookmarks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 0.75rem;
+/* More than one line of text: the star stays at the top */
+.star-row.bookmark-preview,
+.star-row.feature-card { align-items: flex-start; }
+
+@media (max-width: 1023px) {
+  .home-mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.bookmark-preview { text-decoration: none; color: var(--text-primary); display: block; }
-.bookmark-preview:hover { color: var(--text-primary); }
 
 /* ── Mobile ─────────────────────────────── */
 @media (max-width: 640px) {
@@ -270,29 +169,19 @@
   .home-mode-cards {
     grid-template-columns: 1fr;
   }
+}
 
-  .mode-card {
-    gap: 1rem;
-    padding: 1.25rem 1.5rem;
-  }
-  .mode-card h3 { font-size: 1.05rem; margin-bottom: 0.2rem; }
-  .mode-card p  { font-size: 0.85rem; }
-
-  .popular-grid {
-    grid-template-columns: 1fr;
-  }
-
-    .recent-bookmarks {
-      grid-template-columns: 1fr;
-    }
-  }
+/* Smallest phones: the whole placeholder fits */
+@media (max-width: 345px) {
+  .hero-search .input::placeholder { font-size: 0.875rem; }
+}
 
 /* ── Why Al-Quran Hub features section ─────────────────── */
 .features-badge {
   display: inline-block;
-  background: rgba(201, 168, 76, 0.14);
+  background: color-mix(in srgb, var(--accent-gold) 14%, transparent);
   color: var(--accent-gold);
-  border: 1px solid rgba(201, 168, 76, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 30%, transparent);
   border-radius: 100px;
   padding: 0.25rem 0.85rem;
   font-size: 0.72rem;
@@ -313,45 +202,22 @@
 .features-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-}
-
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.feature-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  color: var(--accent-gold);
-}
-.feature-icon svg { width: 100%; height: 100%; }
-
-.feature-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  margin: 0;
+  gap: 0.75rem;
 }
 
 .feature-desc {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  line-height: 1.55;
-  margin: 0;
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .features-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 640px) {
   .features-grid {
     grid-template-columns: 1fr;
   }
@@ -425,9 +291,6 @@
 
 /* Countdown card */
 .prayer-countdown-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   padding: 1.2rem 1.4rem 1.1rem;
   display: flex;
   flex-direction: column;
@@ -435,10 +298,10 @@
 }
 
 .prayer-cd-label {
-  font-size: 0.63rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
   margin-bottom: 0.1rem;
 }
@@ -486,7 +349,7 @@
 }
 
 .prayer-clock-cap {
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -497,7 +360,7 @@
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--accent-gold);
-  margin-bottom: 0.95rem; /* align with digit boxes, not labels */
+  margin-bottom: 1.15rem; /* align with digit boxes, not labels */
   line-height: 1;
 }
 
@@ -525,22 +388,14 @@
   gap: 0.5rem;
   padding: 1.3rem 0.4rem;
   text-align: center;
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  border: 0.5px solid rgba(201, 168, 76, 0.1);
-  transition: transform 0.2s ease, background 0.2s ease;
   position: relative;
 }
 
-.prayer-card-active {
-  background: linear-gradient(
-    150deg,
-    rgba(201, 168, 76, 0.18) 0%,
-    rgba(201, 168, 76, 0.06) 100%
-  );
-  border-color: rgba(201, 168, 76, 0.5) !important;
-  transform: scale(1.04);
-  z-index: 1;
+/* The next prayer: gold border, the star's colour behind it */
+.star-card.prayer-card-active {
+  background: var(--bg-secondary); /* browsers without color-mix */
+  background: color-mix(in srgb, var(--accent-gold) 18%, var(--bg-card));
+  border-color: var(--accent-gold);
 }
 
 .prayer-name {
@@ -551,7 +406,7 @@
 }
 
 .prayer-card-active .prayer-name {
-  color: var(--accent-gold);
+  color: var(--text-primary);
 }
 
 .prayer-time {
@@ -564,7 +419,7 @@
 }
 
 .prayer-ampm {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -573,7 +428,7 @@
 }
 
 .prayer-card-active .prayer-ampm {
-  color: rgba(201, 168, 76, 0.65);
+  color: var(--text-secondary);
 }
 
 /* Asr info icon + tooltip */
@@ -603,7 +458,7 @@
   width: 210px;
   max-width: calc(100vw - 2rem);
   background: var(--bg-card);
-  border: 1px solid rgba(201, 168, 76, 0.4);
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 40%, transparent);
   border-radius: var(--radius-sm, 6px);
   padding: 0.5rem 0.7rem;
   font-size: 12px;
@@ -624,7 +479,7 @@
   left: 50%;
   transform: translateX(-50%);
   border: 6px solid transparent;
-  border-top-color: rgba(201, 168, 76, 0.4);
+  border-top-color: color-mix(in srgb, var(--accent-gold) 40%, transparent);
 }
 
 [data-theme="light"] .prayer-tooltip {
@@ -659,8 +514,6 @@
     flex: 0 0 min(130px, 28vw);
     padding: 1rem 0.5rem;
   }
-
-  .prayer-card-active { transform: none; }
 }
 
 /* Mobile (≤600px): drop scroll → all 5 cards visible in a grid */
@@ -681,10 +534,8 @@
 
   .prayer-clock-sep {
     font-size: 1rem;
-    margin-bottom: 0.8rem;
+    margin-bottom: 1.15rem;
   }
-
-  .prayer-clock-cap { font-size: 0.5rem; }
 
   /* Override the scroll layout: back to a grid where all 5 fit */
   .prayer-cards-row {
@@ -712,7 +563,7 @@
 
   .prayer-name { font-size: 11px; }
 
-  .prayer-ampm { font-size: 0.58rem; }
+  .prayer-ampm { font-size: 0.6875rem; letter-spacing: 0.03em; }
 
 }
 
@@ -723,8 +574,6 @@
   .prayer-card { padding: 0.75rem 0.15rem; }
 
   .prayer-time { font-size: 0.92rem; }
-
-  .prayer-name { font-size: 10px; }
 
   .prayer-clock-digit {
     font-size: 1rem;
@@ -777,7 +626,7 @@
   }
   
   .votd-translation {
-    border-left: 2px solid rgba(201, 168, 76, 0.3);
+    border-left: 2px solid color-mix(in srgb, var(--accent-gold) 30%, transparent);
     padding-left: 1rem;
     color: var(--text-secondary);
     font-size: 1.05rem;

@@ -37,7 +37,7 @@ export default function PrivacyPolicyPage() {
           <h2>Our Privacy Commitment</h2>
           <p>Assalamu Alaikum,</p>
           <p>
-            At Al-Quran Hub, we believe that your privacy is sacred — just as much as the knowledge we share. This
+            At Al-Quran Hub, we believe that your privacy is sacred, just as much as the knowledge we share. This
             Privacy Policy explains how we collect information about you, what we do with it, and how we protect
             your rights when you visit our website.
           </p>
@@ -94,11 +94,11 @@ export default function PrivacyPolicyPage() {
           <h2>Why We Collect This Information</h2>
           <p>We collect this data for honest, simple reasons:</p>
           <ul>
-            <li><strong>To Improve Your Experience</strong> — We want to know which Islamic topics interest you most so we can create better content.</li>
-            <li><strong>To Understand Our Audience</strong> — We need to know how many people visit, where they&apos;re from, and what devices they use.</li>
-            <li><strong>To Optimize Performance</strong> — If our site is slow or difficult to navigate, the data helps us fix problems.</li>
-            <li><strong>To Measure Growth</strong> — As a non-profit, we need to show that Al-Quran Hub is actually helping people learn about Islam.</li>
-            <li><strong>To Comply with Google&apos;s Requirements</strong> — Because we use Google Analytics and Search Console, Google requires us to have a Privacy Policy and be transparent.</li>
+            <li><strong>To Improve Your Experience:</strong> We want to know which Islamic topics interest you most so we can create better content.</li>
+            <li><strong>To Understand Our Audience:</strong> We need to know how many people visit, where they&apos;re from, and what devices they use.</li>
+            <li><strong>To Optimize Performance:</strong> If our site is slow or difficult to navigate, the data helps us fix problems.</li>
+            <li><strong>To Measure Growth:</strong> As a non-profit, we need to show that Al-Quran Hub is actually helping people learn about Islam.</li>
+            <li><strong>To Comply with Google&apos;s Requirements:</strong> Because we use Google Analytics and Search Console, Google requires us to have a Privacy Policy and be transparent.</li>
           </ul>
 
           <p><strong>What we DON&apos;T do:</strong></p>
@@ -136,7 +136,7 @@ export default function PrivacyPolicyPage() {
           <p><strong>When you log in, we store:</strong></p>
           <ul>
             <li>Your name and email address (from your Google or GitHub account)</li>
-            <li>Your profile photo, if you upload one, plus the bio and social links you choose to add</li>
+            <li>Your profile photo and bio, if you choose to add them</li>
             <li>Your bookmarked verses (only the Surah and verse number)</li>
             <li>Your reading progress, reading streak and Tasbih / Durood counts</li>
             <li>Your reader settings (theme, fonts, reciter, translation language and similar)</li>
@@ -215,10 +215,10 @@ export default function PrivacyPolicyPage() {
           <h2>Your Rights as a Visitor</h2>
           <p>Islamic values teach us that privacy is a fundamental right. Here&apos;s what you can do:</p>
           <ul>
-            <li><strong>Right to Know</strong> — You can ask us what data we have about you</li>
-            <li><strong>Right to Delete</strong> — You can request that your data be deleted</li>
-            <li><strong>Right to Opt-Out</strong> — You can opt out of Google Analytics tracking</li>
-            <li><strong>Right to Access</strong> — You can request a copy of the data we collect</li>
+            <li><strong>Right to Know:</strong> You can ask us what data we have about you</li>
+            <li><strong>Right to Delete:</strong> You can request that your data be deleted</li>
+            <li><strong>Right to Opt-Out:</strong> You can opt out of Google Analytics tracking</li>
+            <li><strong>Right to Access:</strong> You can request a copy of the data we collect</li>
           </ul>
           <p>
             To exercise these rights, please reach out through our{' '}
@@ -255,7 +255,7 @@ export default function PrivacyPolicyPage() {
           <h2>How to Contact Us</h2>
           <p>
             If you have questions about this Privacy Policy or concerns about your privacy, we want to hear from
-            you — visit our <Link to="/contact">Contact page</Link> and send us a message.
+            you. Visit our <Link to="/contact">Contact page</Link> and send us a message.
           </p>
           <p>We&apos;ll respond to privacy requests within 30 days.</p>
 

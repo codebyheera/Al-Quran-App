@@ -1,6 +1,10 @@
 /**
- * SupportPopup.jsx: asks for support 1 minute after the visitor arrives and
- * again 10 minutes after each time it is closed (lib/popupQueue.js), with everything needed to pay right there.
+ * SupportPopup.jsx: asks for support 1 minute after the visitor arrives, then
+ * not again for 24 hours after it is closed (lib/popupQueue.js), with everything
+ * needed to pay right there.
+ *
+ * It speaks for the site, not the founder: no photo or greeting (his story is on
+ * /support). His name is only there because banks show it as the account name.
  *
  * On a computer it is a wide card and the visitor scans the QR with their
  * phone. On a phone it is a sheet at the bottom: they can't scan their own
@@ -11,13 +15,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { IconArrowRight, IconCheck, IconCopy, IconQrcode, IconX } from '@tabler/icons-react';
 import { usePopupTurn } from '../lib/popupQueue';
 import { ACCOUNT_NAME, HBL, trackDonation } from '../data/donation';
 import './SupportPopup.css';
 
-const TIMING = { afterMs: 60 * 1000, everyMs: 10 * 60 * 1000 };
+const TIMING = { afterMs: 60 * 1000, everyMs: 24 * 60 * 60 * 1000, modal: true };
 const CLOSE_MS = 200; // same as the closing animation in the CSS
+const IBAN_GROUPS = HBL.iban.match(/.{1,4}/g); // in fours, as banks print it
 
 export default function SupportPopup() {
   // Not over the support page, which has the same details
@@ -26,7 +30,6 @@ export default function SupportPopup() {
   const [copyState, setCopyState] = useState('idle'); // 'idle' | 'copied' | 'failed'
   const [closing, setClosing] = useState(false);
   const contentRef = useRef(null);
-  const closeBtnRef = useRef(null);
   const previouslyFocusedRef = useRef(null);
 
   function finish() {
@@ -57,7 +60,8 @@ export default function SupportPopup() {
 
     trackDonation('support_popup_view');
     previouslyFocusedRef.current = document.activeElement;
-    closeBtnRef.current?.focus();
+    // The dialog itself, not a button, so nothing opens with a focus mark on it
+    contentRef.current?.focus();
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -71,7 +75,7 @@ export default function SupportPopup() {
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
 
-        if (e.shiftKey && document.activeElement === first) {
+        if (e.shiftKey && [first, contentRef.current].includes(document.activeElement)) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
@@ -106,45 +110,34 @@ export default function SupportPopup() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="support-popup-heading"
+        tabIndex={-1}
         ref={contentRef}
         onClick={(e) => e.stopPropagation()} // Prevent clicks inside from closing
       >
-        <button
-          ref={closeBtnRef}
-          type="button"
-          className="support-popup-close"
-          onClick={handleClose}
-          aria-label="Close"
-        >
-          <IconX size={20} stroke={2} aria-hidden="true" />
-        </button>
-
-        <div className="support-popup-note">
-          <div className="support-popup-hello">
-            <img
-              src="https://avatars.githubusercontent.com/codebyheera?s=120"
-              alt=""
-              width="48"
-              height="48"
-            />
-            <h2 id="support-popup-heading">Assalamu Alaikum, I&apos;m Subhan</h2>
-          </div>
-          <p>
-            I run this site on my own and keep it free of ads, so nothing comes between you and the
-            Quran. If it helps you, please help me keep it going. Even a small amount counts.
-          </p>
+        <div className="support-popup-head">
+          <h2 id="support-popup-heading">Support <span className="text-gold">Al-Quran Hub</span></h2>
+          <button type="button" className="support-popup-close" onClick={handleClose}>Close</button>
         </div>
 
+        <p className="support-popup-note">
+          The Quran here is free, with no ads. Your sadaqah pays for the servers that keep it online
+          for everyone. Even a small amount helps.
+        </p>
+
         <div className="support-popup-pay">
-          <p className="support-popup-account">
-            <span>HBL, {ACCOUNT_NAME}</span>
-            <strong>{HBL.iban}</strong>
-          </p>
+          <dl className="support-popup-account">
+            <div><dt>Bank</dt><dd>HBL</dd></div>
+            <div><dt>Account name</dt><dd>{ACCOUNT_NAME}</dd></div>
+            <div>
+              <dt>IBAN</dt>
+              {/* The gaps are CSS, so selecting it by hand copies no spaces */}
+              <dd className="support-popup-iban">
+                {IBAN_GROUPS.map((group, i) => <span key={i}>{group}</span>)}
+              </dd>
+            </div>
+          </dl>
           <div className="support-popup-actions">
             <button type="button" className="btn btn-primary" onClick={copyIban}>
-              {copyState === 'copied'
-                ? <IconCheck size={18} stroke={2.2} aria-hidden="true" />
-                : <IconCopy size={18} stroke={2} aria-hidden="true" />}
               {copyState === 'copied' ? 'IBAN copied' : 'Copy IBAN'}
             </button>
             <a
@@ -153,7 +146,6 @@ export default function SupportPopup() {
               download="Al-Quran-Hub-HBL-QR.png"
               onClick={() => trackDonation('donate_qr_save', { place: 'popup' })}
             >
-              <IconQrcode size={18} stroke={1.9} aria-hidden="true" />
               Save QR
             </a>
           </div>
@@ -166,15 +158,14 @@ export default function SupportPopup() {
                 to="/support"
                 onClick={() => { trackDonation('support_popup_more'); finish(); }}
               >
-                Outside Pakistan? More ways
-                <IconArrowRight size={16} stroke={2} aria-hidden="true" />
+                Outside Pakistan? See other ways
               </Link>
             )}
           </p>
         </div>
 
         <div className="support-popup-qr">
-          <img src={HBL.qr} alt={`QR code to pay ${ACCOUNT_NAME}'s HBL account`} width="176" height="176" />
+          <img src={HBL.qr} alt={`QR code to pay ${ACCOUNT_NAME}'s HBL account`} width="200" height="200" />
           <p>For Pakistani bank apps</p>
         </div>
       </div>

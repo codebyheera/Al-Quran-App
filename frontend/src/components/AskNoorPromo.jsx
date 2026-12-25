@@ -37,14 +37,14 @@ export default function AskNoorPromo() {
         <Link to={ASK_PATH} className="btn btn-ghost" style={{ fontSize: '0.85rem' }}>Open Chat →</Link>
       </div>
 
-      <div className="noor-promo">
+      <div className="star-card home-card noor-promo">
         <div className="noor-promo-head">
-          <div className="mode-card-icon" aria-hidden="true">
+          <div className="star star--icon" aria-hidden="true">
             <IconMoonStars stroke={1.6} />
           </div>
           <div>
-            <h3>Islamic AI Chatbot</h3>
-            <p className="noor-promo-meta">
+            <h3 className="star-card__title">Islamic AI Chatbot</h3>
+            <p className="star-card__sub noor-promo-meta">
               <span>Ask in English or Urdu</span> <span>{ASK_DAILY_LIMIT} free questions a day</span>
             </p>
           </div>
@@ -58,7 +58,7 @@ export default function AskNoorPromo() {
             value={question}
             maxLength={MAX_LENGTH}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about Islam…"
+            placeholder="Ask about Islam"
             autoComplete="off"
             enterKeyHint="send"
             dir="auto"

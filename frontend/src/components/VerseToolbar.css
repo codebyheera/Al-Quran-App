@@ -6,8 +6,11 @@
    Breakpoints
      > 1024px   large: roomy padding
      641–1024   tablet: same bar, slightly tighter
-     ≤ 640      phone: Copy/Share move into ⋯, bigger tap targets
-     ≤ 400      small phone: icon-only buttons, reference shows "1:1"
+     ≤ 640      phone: Copy/Share move into ⋯, bigger tap targets, the Surah's
+                name above "1:1" so it has room for the whole name
+     ≤ 480      icon-only buttons
+     ≤ 400      small phone: everything a little closer
+     < 360      reference shows only "1:1"
    ============================================================ */
 
 /* ── Card ─────────────────────────────────────────────── */
@@ -15,34 +18,16 @@
   flex-direction: column;
   gap: 0;
   padding: 1.5rem 1.75rem;
-  margin-bottom: 1rem;
-  border-left: 1px solid var(--border);
-  box-shadow: none;
-  transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  margin-bottom: 0.75rem;
 }
 
 /* Surah page spaces cards with the list's gap, not margins */
-.verse-list { gap: 1rem; }
+.verse-list { gap: 0.75rem; }
 .verse-list > .verse-card { margin-bottom: 0; }
 
-/* No jump on hover, just a gentle border change */
-.verse-card:hover {
-  transform: none;
-  border-color: var(--border-hover);
-  border-left-color: var(--border-hover);
-  box-shadow: none;
-}
-
-/* Only the playing ayah gets the gold edge */
-.verse-card.active-playing {
-  transform: none;
-  border-left: 3px solid var(--accent-gold) !important;
-  background: rgba(201, 168, 76, 0.05) !important;
-  box-shadow: var(--shadow-gold) !important;
-}
-
-/* The footer (old play + bookmark) is replaced by the top bar */
-.verse-card .verse-card-footer { display: none; }
+/* The playing ayah: gold star and border (.star-card.is-active), and the
+   border is thicker than on hover */
+.verse-card.active-playing { box-shadow: inset 0 0 0 1px var(--accent-gold); }
 
 /* No extra empty space under the last line (translation or Arabic) */
 .verse-card-main > :last-child { margin-bottom: 0 !important; }
@@ -64,25 +49,6 @@
   min-width: 0;
 }
 
-.vt-num {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 6px;
-  border-radius: 999px;
-  border: 1px solid var(--border-hover);
-  background: rgba(201, 168, 76, 0.08);
-  color: var(--accent-gold);
-  font-family: var(--font-ui);
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
 .vt-ref-text {
   min-width: 0;
   font-family: var(--font-ui);
@@ -96,12 +62,6 @@
 }
 
 .vt-dot { opacity: 0.6; }
-
-.active-playing .vt-num {
-  background: var(--accent-gold);
-  border-color: var(--accent-gold);
-  color: var(--on-accent-gold);
-}
 
 .active-playing .vt-ref-text { color: var(--accent-gold); }
 
@@ -135,7 +95,7 @@
   gap: 0.4rem;
   height: 34px;
   padding: 0 0.85rem 0 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-family: var(--font-ui);
   font-size: 0.8rem;
   font-weight: 600;
@@ -152,7 +112,7 @@
 }
 
 .vt-play:hover:not(:disabled) {
-  background: rgba(201, 168, 76, 0.12);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
   border-color: var(--accent-gold);
 }
 
@@ -178,7 +138,7 @@
 
 .vt-translate.is-on {
   border-color: var(--accent-gold);
-  background: rgba(201, 168, 76, 0.12);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
   color: var(--accent-gold);
 }
 
@@ -294,11 +254,7 @@
 @media (max-width: 640px) {
   .verse-card {
     padding: 0.9rem 1rem 1.1rem;
-    border-radius: var(--radius-md);
   }
-
-  .verse-list { gap: 0.75rem; }
-  .verse-card { margin-bottom: 0.75rem; }
 
   .vt-bar {
     gap: 0.5rem;
@@ -308,31 +264,54 @@
   /* Copy and Share are in the ⋯ sheet on phones */
   .vt-wide-only { display: none; }
 
+  .vt-ref { gap: 0.55rem; }
+  .vt-ref-name,
+  .vt-ref-num { display: block; }
+  .vt-ref-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.84rem;
+    line-height: 1.35;
+    color: var(--text-primary);
+  }
+  .active-playing .vt-ref-name { color: inherit; }
+  .vt-ref-num { font-size: 0.75rem; line-height: 1.35; }
+  .vt-dot { display: none; }
+
   /* Bigger tap targets */
   .vt-icon { width: 40px; height: 40px; border-radius: var(--radius-md); }
   .vt-play,
   .vt-translate { height: 36px; }
-  .vt-num { min-width: 32px; height: 32px; }
   .vt-actions { gap: 0.1rem; }
+
+  /* The Translation button is only its icon */
+  .vt-translate { width: 36px; padding: 0; }
+  .vt-translate .vt-label { display: none; }
+}
+
+@media (max-width: 480px) {
+  .vt-play { width: 36px; padding: 0; gap: 0; }
+  .vt-play :is(.vt-label, .vt-eq) { display: none; }
 }
 
 /* ── Small phones ─────────────────────────────────────── */
 @media (max-width: 400px) {
-  .verse-card { padding: 0.8rem 0.85rem 1rem; }
+  .verse-card { padding: 0.8rem 0.75rem 1rem; }
 
-  /* Icon-only pills, short reference */
-  .vt-label,
-  .vt-ref-name { display: none; }
-
+  .vt-bar { gap: 0.3rem; }
+  .vt-ref { gap: 0.4rem; }
+  .vt-ref .star { width: 36px; height: 36px; font-size: 0.8rem; }
+  .vt-ref-name { font-size: 0.8rem; }
   .vt-play,
-  .vt-translate {
-    width: 36px;
-    padding: 0;
-    gap: 0;
-    margin-right: 0.15rem;
-  }
-
-  .vt-play.is-playing { width: auto; padding: 0 0.6rem; gap: 0.3rem; }
+  .vt-translate { margin-right: 0.15rem; }
+  .vt-icon { width: 36px; }
+}
+@media (max-width: 374px) {
+  .vt-ref-name { font-size: 0.77rem; }
+}
+@media (max-width: 359px) {
+  .vt-ref-name { display: none; }
+  .vt-ref-num { font-size: 0.82rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

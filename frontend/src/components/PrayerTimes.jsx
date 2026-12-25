@@ -191,11 +191,11 @@ export default function PrayerTimes() {
       </div>
 
       {/* ── Body: countdown left | cards right ────────────── */}
-      <div className="prayer-body">
+      <div className="prayer-body home-cards">
 
         {/* Left: countdown box only — height determines card height */}
         <div className="prayer-body-left">
-          <div className="prayer-countdown-box">
+          <div className="star-card prayer-countdown-box">
             <span className="prayer-cd-label">Next Prayer</span>
             <span className="prayer-cd-name">{nextKey || '—'}</span>
             <span className="prayer-cd-time">{nextKey && timings ? to12h(timings[nextKey]) : '—'}</span>
@@ -228,7 +228,7 @@ export default function PrayerTimes() {
               return (
                 <div
                   key={p.key}
-                  className={`prayer-card${nextKey === p.key ? ' prayer-card-active' : ''}`}
+                  className={`star-card prayer-card${nextKey === p.key ? ' prayer-card-active' : ''}`}
                 >
                   <span className="prayer-name">
                     {p.key}

@@ -1,6 +1,7 @@
 /**
  * components/SearchSuggestions.jsx — Instant Surah / Ayah / Juz results from
- * lib/searchEngine.js. Shared by the homepage search dropdown and /search.
+ * lib/searchEngine.js, in the homepage's search dropdown. /search shows the same
+ * results as cards (QuranTile.jsx) and shares moveActive below.
  *
  * Keyboard focus stays in the search input; the parent tracks `activeIndex`
  * (↑/↓) and the list is linked to it with aria-activedescendant.
@@ -12,20 +13,20 @@ import './SearchSuggestions.css';
 function itemText(item) {
   if (item.type === 'ayah') {
     return {
-      badge: `${item.surah.number}:${item.ayah}`,
+      badge: item.ayah,
       title: item.label || `${item.surah.englishName}, Ayah ${item.ayah}`,
       meta: item.label ? `${item.surah.englishName} ${item.surah.number}:${item.ayah}` : `Go to Ayah ${item.ayah} of ${item.surah.versesCount}`,
       arabic: item.surah.name,
     };
   }
   if (item.type === 'juz') {
-    return { badge: `J${item.juz}`, title: `Juz ${item.juz}`, meta: `Para ${item.juz}`, arabic: null };
+    return { badge: item.juz, title: `Juz ${item.juz}`, meta: `Para ${item.juz}`, arabic: null };
   }
   const s = item.surah;
   return {
-    badge: String(s.number),
+    badge: s.number,
     title: s.englishName,
-    meta: `${s.nameTranslation} · ${s.versesCount} verses · ${s.revelation}`,
+    meta: `${s.nameTranslation}, ${s.versesCount} verses, ${s.revelation}`,
     arabic: s.name,
   };
 }
@@ -50,11 +51,11 @@ export default function SearchSuggestions({ id, items, didYouMean, activeIndex =
             <li key={item.key} id={`${id}-${i}`} role="option" aria-selected={i === activeIndex}>
               <Link
                 to={item.url}
-                className={`ss-item${i === activeIndex ? ' is-active' : ''}`}
+                className={`star-row ss-item${i === activeIndex ? ' is-active' : ''}`}
                 onClick={onPick}
                 tabIndex={-1}
               >
-                <span className={`ss-badge ss-badge--${item.type}`}>{t.badge}</span>
+                <span className="star star--sm"><span>{t.badge}</span></span>
                 <span className="ss-main">
                   <span className="ss-title">{t.title}</span>
                   <span className="ss-meta">{t.meta}</span>

@@ -19,7 +19,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import {
-  IconVolume, IconVolumeOff, IconDeviceMobileVibration, IconMaximize, IconX,
+  IconVolume, IconVolumeOff, IconDeviceMobileVibration, IconMaximize, IconX, IconBook2, IconCircleCheck,
 } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 import SurahFaqSection from '../components/SurahFaqSection';
@@ -191,7 +191,7 @@ function WeekChart({ days }) {
   const max = Math.max(1, ...days.map((d) => d.total));
   const weekTotal = days.reduce((s, d) => s + d.total, 0);
   return (
-    <div className="tb-card tb-week">
+    <div className="panel-card tb-card tb-week">
       <div className="tb-card-head">
         <h2 className="tb-card-label">Last 7 days</h2>
         <span className="tb-week-total">{weekTotal.toLocaleString()} this week</span>
@@ -543,7 +543,7 @@ export default function TasbihPage() {
 
         <div className="tb-layout">
           {/* ── Counter (left on desktop) ── */}
-          <section className="tb-area-counter tb-card tb-counter-card" aria-label="Counter">
+          <section className="tb-area-counter panel-card tb-card tb-counter-card" aria-label="Counter">
             {sunnahMode && !sunnahDone && (
               <div className="tasbih-sunnah-progress">
                 <p className="sunnah-step-label">
@@ -562,7 +562,7 @@ export default function TasbihPage() {
 
             {!showCounter ? (
               <div className="tasbih-sunnah-complete">
-                <div className="sunnah-complete-icon">🤲</div>
+                <div className="sunnah-complete-icon" aria-hidden="true"><IconCircleCheck size={64} stroke={1.4} /></div>
                 <h2 className="sunnah-complete-title">MashaAllah!</h2>
                 <p className="sunnah-complete-sub">After-prayer dhikr complete</p>
                 <div className="sunnah-complete-summary">
@@ -607,7 +607,7 @@ export default function TasbihPage() {
                   )}
                   <div className="tasbih-ring-inner">
                     {(done || sunnahStepDone)
-                      ? <div className="tasbih-done-icon">🤲</div>
+                      ? <div className="tasbih-done-icon" aria-hidden="true"><IconCircleCheck size={72} stroke={1.4} /></div>
                       : <div className="tasbih-count-num" aria-live="polite" aria-atomic="true">{count}</div>}
                     <div className="tasbih-ring-arabic arabic" lang="ar" dir="rtl">{activeDhikr.arabic}</div>
                     <div className="tasbih-ring-translit">
@@ -684,7 +684,7 @@ export default function TasbihPage() {
 
           {/* ── Mode, dhikr and target (right on desktop, first on phones) ── */}
           {!focusMode && (
-            <section className="tb-area-select tb-card" aria-label="Choose dhikr">
+            <section className="tb-area-select panel-card tb-card" aria-label="Choose dhikr">
               <div className="tasbih-mode-toggle" role="radiogroup" aria-label="Mode">
                 <button
                   type="button"
@@ -702,7 +702,7 @@ export default function TasbihPage() {
                   className={`tasbih-mode-btn${sunnahMode ? ' active' : ''}`}
                   onClick={() => { if (!sunnahMode) enterSunnahMode(); }}
                 >
-                  🕌 Sunnah Mode
+                  Sunnah Mode
                 </button>
               </div>
 
@@ -783,7 +783,7 @@ export default function TasbihPage() {
           {/* ── Stats (right on desktop, last on phones) ── */}
           {!focusMode && (
             <section className="tb-area-stats" aria-label="Your dhikr">
-              <div className="tb-card tasbih-stats">
+              <div className="panel-card tb-card tasbih-stats">
                 <div className="tb-card-head">
                   <h2 className="tb-card-label">Today&apos;s dhikr</h2>
                   {streak >= 2 && (
@@ -838,10 +838,11 @@ export default function TasbihPage() {
               </ul>
 
               <div className="tasbih-related">
-                <Link to="/durood-sharif" className="tasbih-related-card">
-                  <span className="tasbih-related-icon" aria-hidden="true">🤲</span>
-                  <span className="tasbih-related-text">
-                    <strong>Reciting Durood Sharif?</strong> Read the full Durood-e-Ibrahim text with translation, audio, and its own daily counter.
+                <Link to="/durood-sharif" className="star-card star-row tasbih-related-card">
+                  <span className="star star--icon" aria-hidden="true"><IconBook2 stroke={1.7} /></span>
+                  <span>
+                    <strong className="star-card__title">Reciting Durood Sharif?</strong>
+                    <span className="star-card__sub">Read the full Durood-e-Ibrahim text with translation, audio, and its own daily counter.</span>
                   </span>
                 </Link>
               </div>

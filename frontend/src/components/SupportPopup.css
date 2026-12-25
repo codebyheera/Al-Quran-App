@@ -1,8 +1,8 @@
 /* SupportPopup.css: the support dialog (components/SupportPopup.jsx)
    Three layouts, each short enough not to scroll:
-   - computers and tablets: note and account on the left, QR on the right
+   - computers and tablets: text and account on the left, QR on the right
    - phones: a sheet at the bottom, no QR
-   - phones on their side: note on the left, account on the right */
+   - phones on their side: text on the left, account on the right */
 
 .support-popup-overlay {
   position: fixed;
@@ -20,15 +20,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
+    'head head'
     'note qr'
     'pay qr';
-  gap: 1.25rem 2rem;
+  gap: 0.75rem 2.25rem;
   width: 100%;
   max-width: 700px;
   max-height: 100%;
   overflow-y: auto; /* only for extreme zoom */
   overscroll-behavior: contain;
-  padding: 2rem;
+  padding: 1.75rem 2rem;
   background-color: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -53,57 +54,46 @@
   transition: transform 0.2s ease-in;
 }
 
-.support-popup-close {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+.support-popup-content:focus {
+  outline: none; /* only focused so the keyboard starts inside it */
+}
+
+.support-popup-head {
+  grid-area: head;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.support-popup-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+.support-popup-close {
+  min-height: 44px;
+  margin: -0.5rem -0.75rem -0.5rem 0; /* the text lines up with the card's edge */
+  padding: 0 0.75rem;
+  font: 500 0.92rem var(--font-ui);
   color: var(--text-secondary);
   background: none;
   border: 0;
-  border-radius: 50%;
   cursor: pointer;
-  transition: background 0.18s, color 0.18s;
 }
-.support-popup-close:hover {
+.support-popup-close:hover,
+.support-popup-close:focus-visible {
   color: var(--text-primary);
-  background: var(--bg-secondary);
-}
-.support-popup-close:focus-visible,
-.support-popup-status a:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 2px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  outline: none;
 }
 
 .support-popup-note {
   grid-area: note;
-}
-.support-popup-hello {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-}
-.support-popup-hello img {
-  flex-shrink: 0;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.support-popup-hello h2 {
   margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-.support-popup-note p {
-  margin: 0.8rem 0 0;
   font-size: 0.97rem;
   line-height: 1.6;
   text-wrap: pretty;
-  color: var(--text-secondary);
 }
 
 .support-popup-pay {
@@ -112,22 +102,36 @@
   min-width: 0;
 }
 .support-popup-account {
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.92rem;
 }
-.support-popup-account span {
-  display: block;
-  font-size: 0.85rem;
+.support-popup-account div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+}
+.support-popup-account div + div {
+  border-top: 1px solid var(--border);
+}
+.support-popup-account dt {
   color: var(--text-secondary);
 }
-.support-popup-account strong {
-  display: block;
-  margin-top: 0.1rem;
-  /* Shrinks with the screen, so the 24 characters stay on one line */
-  font-size: clamp(0.95rem, 4.6vw, 1.12rem);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.support-popup-account dd {
+  margin: 0;
+  font-weight: 600;
   color: var(--text-primary);
+}
+.support-popup-account .support-popup-iban {
+  /* Shrinks with the screen, so the 24 characters stay on one line */
+  font-size: clamp(0.8rem, 3.9vw, 0.98rem);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   user-select: all;
+}
+.support-popup-iban span + span {
+  margin-left: 0.35em;
 }
 .support-popup-actions {
   display: flex;
@@ -152,17 +156,18 @@
   color: var(--text-secondary);
 }
 .support-popup-status a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-weight: 600;
-  white-space: nowrap;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.support-popup-status a:hover,
+.support-popup-status a:focus-visible {
+  color: var(--text-primary);
 }
 
 .support-popup-qr {
   grid-area: qr;
   align-self: center;
-  margin-top: 1rem; /* clear of the close button */
   text-align: center;
 }
 /* The code stays black on white in every theme, or scanners can't read it */
@@ -173,7 +178,7 @@
   border-radius: var(--radius-sm);
 }
 .support-popup-qr p {
-  max-width: 176px;
+  max-width: 200px;
   margin: 0.6rem 0 0;
   font-size: 0.88rem;
   line-height: 1.4;
@@ -197,10 +202,11 @@
   .support-popup-content {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      'head'
       'note'
       'pay';
-    gap: 1.1rem;
-    padding: 1.4rem 1.15rem calc(1rem + env(safe-area-inset-bottom));
+    gap: 0.6rem;
+    padding: 1.25rem 1.15rem calc(1rem + env(safe-area-inset-bottom));
     border-width: 1px 0 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     animation-name: support-popup-sheet;
@@ -208,16 +214,8 @@
   .support-popup-overlay.is-closing .support-popup-content {
     transform: translateY(100%);
   }
-  .support-popup-hello {
-    gap: 0.7rem;
-    padding-right: 1.5rem;
-  }
-  .support-popup-hello img {
-    width: 42px;
-    height: 42px;
-  }
-  .support-popup-hello h2 {
-    font-size: 1.02rem;
+  .support-popup-head h2 {
+    font-size: 1.2rem;
   }
   .support-popup-status {
     justify-content: center;
@@ -226,32 +224,31 @@
 /* On its side, or a very short window */
 @media (max-height: 420px) and (min-width: 480px) {
   .support-popup-content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'note pay';
-    gap: 1.5rem;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); /* room for the IBAN */
+    grid-template-areas:
+      'head head'
+      'note pay';
+    gap: 0.5rem 1.75rem;
     max-width: 760px;
-    padding: 1.1rem 1.25rem;
+    padding: 1rem 1.25rem;
   }
-  .support-popup-hello {
-    padding-right: 0;
+  .support-popup-head h2 {
+    font-size: 1.15rem;
   }
-  .support-popup-hello img {
-    width: 38px;
-    height: 38px;
-  }
-  .support-popup-hello h2 {
-    font-size: 1rem;
-  }
-  .support-popup-note p {
-    margin-top: 0.6rem;
-    font-size: 0.88rem;
-    line-height: 1.5;
+  .support-popup-note {
+    font-size: 0.9rem;
   }
   .support-popup-pay {
-    padding-top: 1.5rem; /* clear of the close button */
+    align-self: start;
   }
-  .support-popup-account strong {
-    font-size: clamp(0.82rem, 2.5vw, 1.05rem);
+  .support-popup-account {
+    margin-bottom: 0.5rem;
+  }
+  .support-popup-account div {
+    padding: 0.35rem 0;
+  }
+  .support-popup-account .support-popup-iban {
+    font-size: clamp(0.76rem, 1.9vw, 0.95rem);
   }
 }
 @media (prefers-reduced-motion: reduce) {

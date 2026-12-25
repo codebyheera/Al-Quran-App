@@ -1,8 +1,5 @@
-/* components/StreakWidget.css — "Daily Reading Goal" section on Home
-   Same card language as the Home sections below it (.mode-card in
-   pages/Home.css): bg-card, 1px var(--border), radius-md, a 2.5rem round
-   icon on var(--border), h3 at 1rem, muted 0.8rem sub text. The section
-   header (h2 + ghost button) reuses .home-section / .flex-between / .mb-2. */
+/* components/StreakWidget.css: "Daily Reading Goal" section on Home.
+   The card, star icon, title and sub text are .star-card in styles/global.css. */
 
 .streak-section {
   font-family: var(--font-ui);
@@ -13,59 +10,30 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 1.25rem 2rem;
-  padding: 1.25rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition: var(--transition);
+  padding: 1.1rem 1rem;
 }
-.streak-card:hover { border-color: var(--border-hover); }
-.streak-card.is-complete { border-color: var(--border-hover); }
+.streak-card.is-complete:not(:hover) { border-color: var(--border-hover); }
 
 /* ── Today: icon | title, sub, bar ─────────────────────────────── */
 .streak-top {
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 0.9rem;
   min-width: 0;
 }
 
-/* Same as .mode-card-icon */
-.streak-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  border-radius: 50%;
-  color: var(--text-muted);
-  background: var(--border);
-}
-.streak-icon.is-lit { color: var(--accent-gold); }
+/* No reading yet: the flame is not lit */
+.star.is-unlit:not(:hover) { color: var(--text-muted); }
 
 .streak-info {
   flex: 1;
   min-width: 0;
 }
-.streak-title {
-  margin: 0 0 0.15rem;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--text-primary);
-}
 .streak-title b {
   color: var(--accent-gold);
   font-variant-numeric: tabular-nums;
 }
-.streak-sub {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
+.streak-sub { font-variant-numeric: tabular-nums; }
 
 .streak-bar {
   display: block;

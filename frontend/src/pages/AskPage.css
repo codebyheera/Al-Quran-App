@@ -5,7 +5,7 @@
 
 .ask-page {
   min-height: 80vh;
-  padding: 2rem 0 3rem;
+  padding: var(--page-top) 0 3rem;
 }
 
 /* Width and side padding come from .container (global.css), the same as
@@ -17,7 +17,7 @@
 }
 
 .ask-page-inner > .breadcrumb {
-  margin-bottom: -1rem;
+  margin-bottom: -0.75rem;
 }
 
 .ask-page-header h1 {
@@ -54,7 +54,9 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
+  transition: border-color 0.2s ease;
 }
+.ask-chat:hover { border-color: var(--accent-gold); }
 
 .ask-chat--live {
   --ask-nav-h: 64px;
@@ -66,8 +68,8 @@
 
 /* The audio player bar takes the bottom of the screen while it is open */
 .has-player .ask-chat--live {
-  height: calc(100vh - var(--ask-nav-h) - 2rem - 90px);
-  height: calc(100dvh - var(--ask-nav-h) - 2rem - 90px);
+  height: calc(100vh - var(--ask-nav-h) - 2rem - var(--player-h));
+  height: calc(100dvh - var(--ask-nav-h) - 2rem - var(--player-h));
 }
 
 .ask-chat--live .ask-log {
@@ -114,7 +116,7 @@
 
 .ask-quota {
   padding: 0.25rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   color: var(--text-secondary);
   font-size: 0.76rem;
@@ -769,26 +771,16 @@
   gap: 0.75rem;
 }
 
-.ask-about-item {
-  display: flex;
-  flex-direction: column;
+.star-row.ask-about-item {
+  align-items: flex-start;
   height: 100%;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-}
-
-.ask-about-item h3 {
-  margin: 0 0 0.35rem;
-  font-size: 1.02rem;
-  color: var(--text-primary);
+  padding: 1.1rem 1rem;
 }
 
 .ask-about-item p {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.65;
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.7;
 }
 
 .ask-about-more {
@@ -822,7 +814,7 @@
    so the conversation gets the whole width of the screen. */
 @media (max-width: 639px) {
   .ask-page {
-    padding: 1.5rem 0 2.5rem;
+    padding: var(--page-top) 0 2.5rem;
   }
 
   .ask-page-inner {
@@ -830,7 +822,7 @@
   }
 
   .ask-page-inner > .breadcrumb {
-    margin-bottom: -0.75rem;
+    margin-bottom: -0.25rem;
   }
 
   .ask-chat {
@@ -854,8 +846,8 @@
   }
 
   .has-player .ask-chat--live {
-    height: calc(100vh - var(--ask-nav-h) - 80px);
-    height: calc(100dvh - var(--ask-nav-h) - 80px);
+    height: calc(100vh - var(--ask-nav-h) - var(--player-h) - 10px);
+    height: calc(100dvh - var(--ask-nav-h) - var(--player-h) - 10px);
   }
 
   .ask-chat-head {

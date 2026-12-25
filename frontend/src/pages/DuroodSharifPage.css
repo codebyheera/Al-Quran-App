@@ -8,7 +8,6 @@
 /* ── Page wrapper ─────────────────────────────────────────── */
 .darood-page {
   min-height: 80vh;
-  padding: 2rem 0 4rem;
 }
 
 /* ── Header (same layout as the Surah/Juz/Tasbih pages) ───── */
@@ -48,11 +47,9 @@
 .dr-card-label {
   align-self: stretch;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  color: var(--text-primary);
   text-align: center;
 }
 
@@ -73,7 +70,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-  cursor: default; /* .card defaults to a pointer cursor for clickable cards */
 }
 
 /* ── Play recitation button ──────────────────────────────── */
@@ -84,8 +80,8 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0.5rem 1rem;
-  background: rgba(201, 168, 76, 0.1);
-  border: 1px solid rgba(201, 168, 76, 0.35);
+  background: transparent;
+  border: 1px solid var(--border-hover);
   border-radius: var(--radius-sm);
   color: var(--accent-gold);
   font-size: 0.85rem;
@@ -95,7 +91,6 @@
 }
 
 .darood-audio-btn:hover:not(:disabled) {
-  background: rgba(201, 168, 76, 0.18);
   border-color: var(--accent-gold);
 }
 
@@ -171,23 +166,10 @@
 }
 
 .darood-share-btn:hover {
-  border-color: var(--border-hover);
-  background: var(--bg-card-hover);
+  border-color: var(--accent-gold);
 }
 
-.darood-share-whatsapp {
-  color: var(--accent-green);
-  border-color: rgba(37, 211, 102, 0.35);
-}
-
-.darood-share-whatsapp:hover {
-  background: rgba(37, 211, 102, 0.08);
-  border-color: var(--accent-green);
-}
-
-.darood-share-copy {
-  color: var(--accent-gold);
-}
+.darood-share-btn svg { color: var(--accent-gold); }
 
 /* ── Counter ──────────────────────────────────────────────── */
 .darood-counter {
@@ -195,9 +177,6 @@
   flex-direction: column;
   align-items: center;
   gap: 1.25rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 20px);
   padding: 1.75rem 1.5rem;
 }
 
@@ -237,7 +216,7 @@
   display: flex;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .darood-ctrl {
@@ -253,8 +232,8 @@
   white-space: nowrap;
 }
 .darood-ctrl:last-child  { border-right: none; color: var(--accent-gold); }
-.darood-ctrl:first-child { color: rgba(201, 168, 76, 0.65); }
-.darood-ctrl:hover       { background: rgba(201, 168, 76, 0.08); color: var(--text-primary); }
+.darood-ctrl:first-child { color: var(--accent-gold); }
+.darood-ctrl:hover       { background: var(--bg-secondary); color: var(--text-primary); }
 
 .darood-ctrl,
 .darood-reset-yes,
@@ -313,9 +292,8 @@
 /* ── Lifetime stat card ──────────────────────────────────── */
 .darood-lifetime-card {
   width: 100%;
-  background: var(--bg-secondary, var(--bg-card));
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 1.1rem;
   display: flex;
   flex-direction: column;
@@ -323,10 +301,8 @@
   gap: 4px;
 }
 .lifetime-label {
-  font-size: 10px;
+  font-size: 0.85rem;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   font-weight: 600;
 }
 .lifetime-val {
@@ -337,87 +313,19 @@
   margin-top: 4px;
 }
 .lifetime-sub {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   opacity: 0.7;
 }
 
-/* ── Related features: icon tile, title, one line, arrow ─── */
+/* ── Related features: .star-card ─────────────────────────── */
 .darood-related-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0.85rem;
+  gap: 0.75rem;
 }
 
-.darood-related-card {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 1rem 1.1rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  text-decoration: none;
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
-}
-.darood-related-card:hover {
-  border-color: var(--border-hover);
-  background: var(--bg-card-hover);
-  transform: translateY(-2px);
-}
-.darood-related-card:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 2px;
-}
-
-.darood-related-icon {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  color: var(--accent-gold);
-  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
-}
-
-.darood-related-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-.darood-related-text {
-  font-size: 0.95rem;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--text-primary);
-}
-.darood-related-desc {
-  font-size: 0.8rem;
-  line-height: 1.4;
-  color: var(--text-muted);
-}
-
-.darood-related-arrow {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: transform 0.2s ease, color 0.2s ease;
-}
-.darood-related-card:hover .darood-related-arrow {
-  color: var(--accent-gold);
-  transform: translateX(3px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .darood-related-card,
-  .darood-related-arrow { transition: none; }
-  .darood-related-card:hover { transform: none; }
-}
-
+.darood-related-card { padding: 0.9rem 1rem; }
 @media (max-width: 640px) {
   .darood-share-row {
     flex-direction: column;
@@ -436,7 +344,7 @@
 @media (max-width: 360px) {
   .darood-tap { width: 110px; height: 110px; }
   .darood-count-num { font-size: 2.1rem; }
-  .darood-tap-hint { font-size: 0.62rem; }
+  .darood-tap-hint { font-size: 0.6875rem; letter-spacing: 0.02em; }
 
   .darood-ctrl { padding: 0.6rem 0.9rem; font-size: 0.78rem; }
 
@@ -444,7 +352,7 @@
 }
 
 /* ── One type scale and spacing rhythm for the whole page ──── */
-.darood-page { padding: 2rem 0 3rem; }
+.darood-page { padding: var(--page-top) 0 3rem; }
 
 /* About, FAQ and Continue Your Worship: same heading size and gap */
 .dr-content .dr-section-title,
@@ -465,17 +373,9 @@
 .dr-content .surah-faq,
 .dr-content .darood-related { margin-top: 2.5rem; }
 
-/* Durood card: not a link, so no hover lift; same radius as the counter */
 .darood-text-card {
   padding: 1.5rem;
   gap: 1rem;
-  border-radius: var(--radius-md);
-}
-.darood-text-card:hover {
-  transform: none;
-  box-shadow: none;
-  background: var(--bg-card);
-  border-color: var(--border);
 }
 .darood-text-translit {
   font-size: 0.95rem;
@@ -487,12 +387,10 @@
   font-size: 1rem;
   line-height: 1.75;
 }
-.darood-counter { border-radius: var(--radius-md); }
-
 @media (max-width: 640px) {
-  .darood-page { padding: 1.5rem 0 2.5rem; }
+  .darood-page { padding: var(--page-top) 0 2.5rem; }
   .darood-text-card { padding: 1.15rem; }
   .dr-content .surah-faq,
   .dr-content .darood-related { margin-top: 2rem; }
-  .darood-related-grid { grid-template-columns: 1fr; gap: 0.65rem; }
+  .darood-related-grid { grid-template-columns: 1fr; }
 }

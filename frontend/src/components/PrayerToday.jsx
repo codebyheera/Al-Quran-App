@@ -87,7 +87,7 @@ export function Today({ name, timesFor, now }) {
 
   return (
     <>
-      <section className="pt-city-hero" aria-label="Next prayer">
+      <section className="panel-card pt-city-hero" aria-label="Next prayer">
         <div className="pt-city-hero__main">
           <p className="pt-city-hero__label">{IS_SSR ? 'Next prayer in' : label}</p>
           <p className="pt-city-hero__count" role="timer">{IS_SSR ? '--:--:--' : countdown(left)}</p>
@@ -112,7 +112,7 @@ export function Today({ name, timesFor, now }) {
           const isPast = !IS_SSR && !isNext && key !== current && today[key] * 60 <= now.seconds;
           return (
             <li key={key} className={isNext ? 'is-next' : isPast ? 'is-past' : undefined}>
-              <Icon size={24} stroke={1.6} aria-hidden="true" />
+              <span className="star star--icon star--sm" aria-hidden="true"><Icon stroke={1.7} /></span>
               <span className="pt-city-day__name">
                 {key}
                 {isNext && <span className="pt-city-day__tag">Next</span>}

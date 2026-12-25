@@ -122,13 +122,13 @@ const ByCity = memo(function ByCity({ y, m, d }) {
         <TextTabs tabs={TABS} value={prayer} onChange={setPrayer} label="Prayer" panelId="pt-hub-cities" />
       </div>
       <div id="pt-hub-cities" role="tabpanel" aria-labelledby={`pt-tab-${prayer}`}>
-        <ul className="pt-city-others">
+        <ul className="pt-city-others list-cards">
           {CITIES.map((city) => {
             const times = prayerTimes(city, today);
             const end = prayer === 'Isha' ? prayerTimes(city, addDays(today, 1)).Fajr : times[ENDS[prayer]];
             return (
               <li key={city.slug}>
-                <Link to={`/prayer-times/${city.slug}`} className="pt-city-panel">
+                <Link to={`/prayer-times/${city.slug}`} className="star-card">
                   <span className="pt-city-others__name">{city.name}</span>
                   <strong>{IS_SSR ? '--:--' : clock(times[prayer])}</strong>
                   <span>{IS_SSR ? 'Prayer times' : `Ends ${clock(end)}`}</span>
@@ -153,7 +153,7 @@ const Qibla = memo(function Qibla({ place }) {
   return (
     <section className="pt-city-section">
       <h2>Qibla direction from {from}</h2>
-      <div className="pt-city-panel pt-city-qibla">
+      <div className="panel-card pt-city-qibla">
         <QiblaCompass lat={lat} lng={lng} size={190} />
         <div className="pt-city-text">
           <p className="pt-city-qibla__degree">{Math.round(calcQiblaBearing(lat, lng))}° from north</p>

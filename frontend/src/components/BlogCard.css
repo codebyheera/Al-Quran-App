@@ -2,7 +2,7 @@
 .blog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
+  gap: 0.75rem;
 }
 
 @media (max-width: 1024px) {
@@ -14,11 +14,10 @@
 @media (max-width: 640px) {
   .blog-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
   }
 }
 
-/* ── Card (matches the global .card: radius, border, hover) ── */
+/* ── Card: same surface and hover as .star-card (global.css) ── */
 .blog-card {
   display: flex;
   flex-direction: column;
@@ -29,13 +28,11 @@
   overflow: hidden;
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.2s ease;
 }
 
 .blog-card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
+  border-color: var(--accent-gold);
 }
 
 .blog-card:focus-visible {
@@ -77,14 +74,13 @@
   left: 0.85rem;
   z-index: 1;
   padding: 0.35rem 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--accent-gold);
   color: var(--on-accent-gold);
   font-size: 0.74rem;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.01em;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 /* Body: title → excerpt → button (footer pinned to the bottom so buttons
@@ -163,7 +159,7 @@
   font-weight: 600;
   color: var(--on-accent-gold);
   white-space: nowrap;
-  transition: filter 0.25s ease, box-shadow 0.25s ease;
+  transition: filter 0.25s ease;
 }
 
 .blog-card-arrow {
@@ -186,7 +182,6 @@
     transition: none;
   }
 
-  .blog-card:hover,
   .blog-card:hover .blog-card-media img,
   .blog-card:hover .blog-card-arrow {
     transform: none;

@@ -110,7 +110,7 @@ export default function SurahIntro({
 
       {hasIntro && (
         <section
-          className="surah-intro"
+          className="panel-card surah-intro"
           aria-label={surahName ? `About ${surahName}` : "About this Surah"}
         >
           {intro.map((paragraph, index) => (

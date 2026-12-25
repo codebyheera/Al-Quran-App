@@ -2,7 +2,7 @@
 
 .bookmarks-page {
   min-height: 80vh;
-  padding: 2rem 0 3rem;
+  padding: var(--page-top) 0 3rem;
 }
 
 .bp-inner {
@@ -12,7 +12,7 @@
 }
 
 .bp-inner > .breadcrumb {
-  margin-bottom: -1rem;
+  margin-bottom: -0.75rem;
 }
 
 .bp-header h1 {
@@ -23,38 +23,6 @@
   margin: 0.4rem 0 0;
   max-width: 720px;
   line-height: 1.6;
-}
-
-/* ── Plain card (same as the Support and Verse of the Day cards) ── */
-.bp-panel {
-  margin: 0;
-  padding: 1.25rem 1.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-
-.bp-panel h2 {
-  margin: 0 0 0.15rem;
-  font-size: 1rem;
-}
-
-.bp-panel p {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.5;
-}
-
-.bp-panel-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  color: var(--accent-gold);
-  background: var(--border);
 }
 
 /* ── Sync status / login invite ───────────────────────────── */
@@ -68,27 +36,7 @@
 }
 .bp-sync-on svg { color: var(--accent-green); flex-shrink: 0; }
 
-.bp-sync-invite {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  flex-wrap: wrap;
-}
-
-.bp-panel-main {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex: 1 1 320px;
-  min-width: 0;
-}
-
-.bp-sync-btn {
-  flex-shrink: 0;
-  min-width: 120px;
-  justify-content: center;
-}
+.bp-sync-btn { min-width: 120px; }
 
 /* ── Empty state ──────────────────────────────────────────── */
 .bp-empty {
@@ -100,19 +48,17 @@
   padding: 3rem 1.5rem;
 }
 
-.bp-empty-icon {
-  width: 3.25rem;
-  height: 3.25rem;
-  margin-bottom: 0.25rem;
-}
-
 .bp-empty h2 {
   margin: 0;
   font-size: 1.15rem;
+  color: var(--text-primary);
 }
 
 .bp-empty p {
   max-width: 380px;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
 }
 
 .bp-empty .btn {
@@ -126,7 +72,7 @@
 .bookmark-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 @media (min-width: 700px) {
@@ -141,15 +87,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 1.1rem 1.25rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition: border-color 0.2s ease;
-}
-
-.bookmark-card:hover {
-  border-color: var(--border-hover);
+  padding: 1.1rem 1rem;
 }
 
 /* Header: reference + remove */
@@ -163,27 +101,16 @@
 }
 
 .bm-ref {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
   text-decoration: none;
 }
 
-.bm-ref-name {
+.bm-ref-text { min-width: 0; }
+.bm-ref-text .star-card__title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
-  color: var(--text-primary);
 }
-
-.bm-ref-verse {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent-gold);
-}
-
-.bm-ref:hover .bm-ref-name { color: var(--accent-gold-light); }
 
 /* Arabic snippet: two lines at most so the cards stay even */
 .bm-arabic {
@@ -263,7 +190,7 @@
 .bm-delete:hover,
 .bm-delete:focus-visible {
   color: var(--accent-gold-light, var(--accent-gold));
-  background: rgba(201, 168, 76, 0.12);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
 }
 
 /* Filled = saved; hover/focus swaps to "bookmark off" (= remove) */
@@ -308,11 +235,7 @@
 
 /* ── Mobile ─────────────────────────────── */
 @media (max-width: 640px) {
-  .bookmarks-page { padding: 1.5rem 0 2.5rem; }
+  .bookmarks-page { padding: var(--page-top) 0 2.5rem; }
   .bp-inner { gap: 1.5rem; }
-  .bp-inner > .breadcrumb { margin-bottom: -0.75rem; }
-  .bp-panel { padding: 1rem 1.1rem; }
-  .bp-panel-main { align-items: flex-start; }
-  .bp-sync-btn { width: 100%; }
-  .bookmark-grid { gap: 0.75rem; }
+  .bp-inner > .breadcrumb { margin-bottom: -0.25rem; }
 }

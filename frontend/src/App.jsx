@@ -12,6 +12,7 @@ import { useBookmarks } from './context/BookmarkContext';
 import { useAuth } from './context/AuthContext';
 import { pageSeo } from './data/pageSeo';
 import { getStreakData } from './lib/streakUtils';
+import useLinkPrefetch from './hooks/useLinkPrefetch';
 
 // ── Lazy load heavy global components ────────────────────────────────────────
 const BottomPlayer        = lazy(() => import('./components/BottomPlayer'));
@@ -128,7 +129,9 @@ export function getRoutePreload(pathname) {
 
 // Prefetched once the browser is idle, so navigating to them from the Navbar
 // renders instantly instead of showing <PageLoader />.
-const PREFETCH_PAGES = [SurahList, SurahView, JuzList, JuzView, TasbihPage, PrayerTimesHub, BlogArchive, BookmarksPage];
+// One after the other, the readers first, so a page the visitor opens meanwhile
+// doesn't have to share the connection with all of them.
+const PREFETCH_PAGES = [SurahView, SurahList, JuzView, JuzList, TasbihPage, PrayerTimesHub, BlogArchive, BookmarksPage];
 
 // A lazy, optional widget (player, chat, popups): renders nothing while its
 // code downloads, and nothing if that download or the widget itself fails.
@@ -138,12 +141,17 @@ const OptionalWidget = ({ children }) => (
   </QuietBoundary>
 );
 
-// ── Lightweight loader ───────────────────────────────────────────────────────
-// Same spinner as the pages' own loading states, in the active theme's colors;
-// fades in after a short delay (see .page-loader) so a quick load shows nothing.
+// ── While a page's code downloads ────────────────────────────────────────────
+// The place of the page instead of a spinner: every page starts with a
+// breadcrumb, a title and cards. Shown only when the download takes a moment
+// (see .ghost-line), which the prefetching below makes rare.
 const PageLoader = () => (
-  <div className="loading-center page-loader" role="status" aria-label="Loading">
-    <div className="spinner" />
+  <div className="container page-ghost" role="status" aria-label="Loading">
+    <span className="ghost-line page-ghost-crumbs" />
+    <span className="ghost-line page-ghost-title" />
+    <span className="ghost-line" />
+    <span className="ghost-line ghost-line--short" />
+    {[1, 2, 3].map((n) => <span key={n} className="ghost-line page-ghost-card" />)}
   </div>
 );
 
@@ -151,6 +159,7 @@ export default function App() {
   const { currentVerse } = useAudio();
   const { toast } = useBookmarks();
   const { loginOpen } = useAuth();
+  useLinkPrefetch(getRoutePreload);
   const location = useLocation();
   const canonicalUrl = `https://alquranhub.org${location.pathname === '/' ? '' : location.pathname}`;
   // Static routes' og:title/og:description, from the same pageSeo entry that
@@ -175,8 +184,14 @@ export default function App() {
     if (navigator.connection?.saveData) return;
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2000));
     const cancel = window.cancelIdleCallback || clearTimeout;
-    const id = idle(() => PREFETCH_PAGES.forEach((Page) => Page.preload().catch(() => {})));
-    return () => cancel(id);
+    let open = true;
+    const id = idle(async () => {
+      for (const Page of PREFETCH_PAGES) {
+        if (!open) return;
+        await Page.preload().catch(() => {});
+      }
+    });
+    return () => { open = false; cancel(id); };
   }, []);
 
   return (

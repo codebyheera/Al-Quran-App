@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { IconMoonStars } from '@tabler/icons-react';
 import { Link, useLocation } from 'react-router-dom';
 import { usePopupTurn } from '../lib/popupQueue';
 import './DaroodReminderToast.css';
 
 const DISMISS_KEY = 'darood-toast-dismissed-date';
+const TIMING = { afterMs: 20 * 60 * 1000 };
 
 const DEFAULT_MESSAGE = 'Missed your Durood today? Take a moment to recite it now.';
 const DEFAULT_BUTTON_LABEL = 'Recite Now →';
@@ -38,13 +39,14 @@ export default function DaroodReminderToast({
   buttonLabel = DEFAULT_BUTTON_LABEL,
 }) {
   const location = useLocation();
-  const [dismissedToday] = useState(isDismissedToday);
+  // Read on every render: once dismissed, it must stay away on the next page too
+  const dismissedToday = isDismissedToday();
 
   // Never show on the Durood page itself — the visitor is already there.
   const onDuroodPage = location.pathname === '/durood-sharif';
 
   // Waits its turn in the popup queue instead of showing on page load.
-  const [visible, done] = usePopupTurn('durood', !onDuroodPage && !dismissedToday);
+  const [visible, done] = usePopupTurn('durood', !onDuroodPage && !dismissedToday, TIMING);
 
   function handleDismiss() {
     markDismissedToday();
@@ -72,7 +74,7 @@ export default function DaroodReminderToast({
       </button>
 
       <div className="darood-toast-row">
-        <span className="darood-toast-icon" aria-hidden="true">🌙</span>
+        <span className="star star--icon" aria-hidden="true"><IconMoonStars stroke={1.7} /></span>
         <p className="darood-toast-message">{message}</p>
       </div>
 

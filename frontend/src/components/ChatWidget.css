@@ -11,7 +11,7 @@
 
 /* Sit above the persistent bottom audio player when it's visible */
 .app-root.has-player .chat-widget {
-  bottom: 6.5rem;
+  bottom: calc(var(--player-h) + 1.25rem);
 }
 
 .chat-widget__backdrop {
@@ -30,7 +30,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: var(--shadow), var(--shadow-gold);
+  box-shadow: var(--shadow);
   transition: var(--transition);
   flex-shrink: 0;
   /* Draggable: stop touch-drags from scrolling the page underneath. */
@@ -52,7 +52,6 @@
 
 .chat-widget__toggle:hover {
   background: var(--accent-gold-light);
-  transform: translateY(-2px);
 }
 
 .chat-widget__toggle:focus-visible {
@@ -73,7 +72,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.45);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-gold) 45%, transparent);
   animation: chatWidgetPulse 2.6s ease-out infinite;
   pointer-events: none;
 }
@@ -83,9 +82,9 @@
 }
 
 @keyframes chatWidgetPulse {
-  0% { box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.4); }
-  70% { box-shadow: 0 0 0 12px rgba(201, 168, 76, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(201, 168, 76, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-gold) 40%, transparent); }
+  70% { box-shadow: 0 0 0 12px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 .chat-widget__panel {
@@ -121,7 +120,6 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.9rem 1rem;
-  background: linear-gradient(180deg, rgba(201, 168, 76, 0.08) 0%, transparent 100%);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
@@ -155,7 +153,7 @@
   text-transform: uppercase;
   color: var(--accent-gold);
   border: 1px solid var(--accent-gold);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   padding: 0.1rem 0.45rem;
   flex-shrink: 0;
 }
@@ -273,9 +271,9 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.4rem 0.8rem;
-  background: rgba(201, 168, 76, 0.1);
+  background: color-mix(in srgb, var(--accent-gold) 10%, transparent);
   border: 1px solid var(--border-hover);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   color: var(--accent-gold);
   font-size: 0.8rem;
   font-weight: 600;
@@ -284,7 +282,7 @@
 }
 
 .chat-widget__link-btn:hover {
-  background: rgba(201, 168, 76, 0.18);
+  background: color-mix(in srgb, var(--accent-gold) 18%, transparent);
   color: var(--accent-gold-light);
 }
 
@@ -356,7 +354,7 @@
 .chat-widget__chip:hover {
   border-color: var(--border-hover);
   color: var(--accent-gold);
-  background: rgba(201, 168, 76, 0.08);
+  background: color-mix(in srgb, var(--accent-gold) 8%, transparent);
 }
 
 .chat-widget__chip:focus-visible {

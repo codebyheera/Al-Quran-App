@@ -70,7 +70,7 @@
   height: 38px;
   border-radius: 50%;
   border: 1px solid var(--border-hover);
-  background: rgba(201, 168, 76, 0.1);
+  background: color-mix(in srgb, var(--accent-gold) 10%, transparent);
   color: var(--accent-gold);
   font-family: var(--font-ui);
   font-size: 0.85rem;
@@ -157,7 +157,7 @@
   width: 38px;
   height: 38px;
   border-radius: var(--radius-sm);
-  background: rgba(201, 168, 76, 0.1);
+  background: color-mix(in srgb, var(--accent-gold) 10%, transparent);
   color: var(--accent-gold);
 }
 

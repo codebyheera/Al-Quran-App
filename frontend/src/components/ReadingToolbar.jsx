@@ -11,7 +11,7 @@ import {
   ARABIC_FONT_MIN,
   ARABIC_FONT_MAX,
   ARABIC_FONT_STEP,
-  getArabicFontDefault,
+  ARABIC_FONT_DEFAULT,
 } from '../hooks/useArabicFontSize';
 import {
   TRANSLATION_FONT_MIN,
@@ -129,7 +129,7 @@ export default function ReadingToolbar({
           min={ARABIC_FONT_MIN}
           max={ARABIC_FONT_MAX}
           step={ARABIC_FONT_STEP}
-          base={getArabicFontDefault()}
+          base={ARABIC_FONT_DEFAULT}
           onChange={onArabicSizeChange}
         />
         <SizeStepper

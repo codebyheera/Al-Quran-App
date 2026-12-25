@@ -93,9 +93,11 @@
 }
 .acct-item:hover,
 .acct-item:focus-visible {
-  outline: none;
-  background: var(--bg-card-hover);
   color: var(--accent-gold);
+}
+.acct-item:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
 }
 .acct-item-danger:hover,
 .acct-item-danger:focus-visible { color: var(--error, #e0554f); }
@@ -105,62 +107,10 @@
   to   { opacity: 1; transform: none; }
 }
 
-/* Phones: account lives in the slide-in menu instead (Navbar.jsx). */
+/* Phones: account lives in the ☰ menu instead (MobileMenu.jsx). */
 @media (max-width: 767px) {
   .hdr-actions .acct-btn,
   .hdr-actions .acct-menu { display: none; }
-}
-
-/* ── Mobile sidebar account card ─────────────────────────── */
-.sidebar-account {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  width: calc(100% - 2.5rem); /* same 1.25rem side gutter as the menu below */
-  margin: 1rem 1.25rem 0;
-  padding: 12px 12px 12px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.sidebar-account:hover { border-color: var(--accent-gold); }
-
-.sidebar-account-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-.sidebar-account-title {
-  font-weight: 600;
-  font-size: 0.95rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sidebar-account-sub {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sidebar-account-icon {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--bg-card);
-  color: var(--accent-gold);
-  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -177,14 +127,3 @@
 .hdr-actions .acct-btn[data-tip]:focus-visible::after {
   transform: translate(0, 0);
 }
-
-.sidebar-account-chevron {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: transform 150ms ease-out, color 150ms ease-out;
-}
-.sidebar-account:hover .sidebar-account-chevron {
-  color: var(--accent-gold);
-  transform: translateX(2px);
-}
-.sidebar-account:disabled { opacity: 0.6; cursor: default; }

@@ -24,6 +24,7 @@ import api from '../lib/api';
 import { useAuth } from './AuthContext';
 import { getSupabase } from '../lib/supabaseClient';
 import { getSurah } from '../data/surahIndex';
+import { loadQuran } from '../lib/quranData';
 
 const BookmarkContext = createContext({
   bookmarks: [],
@@ -262,10 +263,10 @@ export function BookmarkProvider({ children }) {
     const surahNums = [...new Set(missing.map((b) => b.surahNumber))];
     await Promise.all(surahNums.map((num) => {
       if (!textLoadsRef.current.has(num)) {
-        const p = api.get(`/api/surah/${num}`)
-          .then(({ data }) => {
+        const p = loadQuran('surah', num)
+          .then((data) => {
             const wanted = new Set(missing.filter((b) => b.surahNumber === num).map((b) => b.verseNumber));
-            const found = (data?.verses || [])
+            const found = data.verses
               .filter((v) => wanted.has(v.number))
               .map((v) => ({
                 postId: `${num}:${v.number}`,

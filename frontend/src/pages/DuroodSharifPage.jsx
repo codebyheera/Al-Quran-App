@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { IconArrowRight, IconBook2, IconBuildingMosque, IconCircleDotted } from '@tabler/icons-react';
+import { IconBook2, IconBuildingMosque, IconCircleDotted } from '@tabler/icons-react';
 import Breadcrumb from '../components/Breadcrumb';
 import SurahIntro from '../components/SurahIntro';
 import { pageSeo } from '../data/pageSeo';
@@ -248,7 +248,7 @@ export default function DuroodSharifPage() {
         <div className="dr-layout">
           {/* ── Durood text (left on desktop) ── */}
           <section className="dr-area-text" aria-label="Durood-e-Ibrahim">
-            <div className="darood-text-card card">
+            <div className="panel-card darood-text-card">
               <button
                 type="button"
                 className={`darood-audio-btn${audioState === 'error' ? ' darood-audio-btn--disabled' : ''}`}
@@ -275,17 +275,17 @@ export default function DuroodSharifPage() {
             </div>
 
             <div className="darood-share-row">
-              <button type="button" className="darood-share-btn darood-share-whatsapp" onClick={handleShareWhatsApp}>
+              <button type="button" className="darood-share-btn" onClick={handleShareWhatsApp}>
                 <WhatsAppIcon /> Share on WhatsApp
               </button>
-              <button type="button" className="darood-share-btn darood-share-copy" onClick={handleCopyLink}>
+              <button type="button" className="darood-share-btn" onClick={handleCopyLink}>
                 <CopyIcon /> {copyLabel}
               </button>
             </div>
           </section>
 
           {/* ── Counter (right on desktop, stays in view while reading) ── */}
-          <section className="dr-area-counter darood-counter" aria-label="Durood counter">
+          <section className="dr-area-counter panel-card darood-counter" aria-label="Durood counter">
             <h2 className="dr-card-label">Today&apos;s count</h2>
             <button
               type="button"
@@ -332,7 +332,7 @@ export default function DuroodSharifPage() {
             </div>
 
             <div className="darood-lifetime-card">
-              <div className="lifetime-label">Total Durood Recited</div>
+              <div className="lifetime-label">Total Durood recited</div>
               <div className="lifetime-val">{lifetime.toLocaleString()}</div>
               <div className="lifetime-sub">since you started</div>
             </div>
@@ -347,24 +347,21 @@ export default function DuroodSharifPage() {
           {/* TODO: verify hadith reference before publishing */}
           <section className="dr-about" aria-labelledby="dr-about-title">
             <h2 id="dr-about-title" className="dr-section-title">About Durood Sharif</h2>
-            <div className="surah-intro">
+            <div className="panel-card surah-intro">
               <p className="surah-intro__para">{INTRO_TEXT}</p>
             </div>
           </section>
 
           <section className="darood-related" aria-labelledby="dr-related-title">
             <h2 id="dr-related-title" className="darood-related-title">Continue Your Worship</h2>
-            <div className="darood-related-grid">
+            <div className="darood-related-grid list-cards">
               {RELATED.map(({ to, title, desc, Icon }) => (
-                <Link key={to} to={to} className="darood-related-card">
-                  <span className="darood-related-icon" aria-hidden="true">
-                    <Icon size={22} stroke={1.8} />
+                <Link key={to} to={to} className="star-card star-row darood-related-card">
+                  <span className="star star--icon" aria-hidden="true"><Icon stroke={1.7} /></span>
+                  <span>
+                    <span className="star-card__title">{title}</span>
+                    <span className="star-card__sub">{desc}</span>
                   </span>
-                  <span className="darood-related-body">
-                    <span className="darood-related-text">{title}</span>
-                    <span className="darood-related-desc">{desc}</span>
-                  </span>
-                  <IconArrowRight className="darood-related-arrow" size={18} stroke={2} aria-hidden="true" />
                 </Link>
               ))}
             </div>

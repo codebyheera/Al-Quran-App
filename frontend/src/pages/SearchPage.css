@@ -1,6 +1,7 @@
-/* SearchPage.css — Search results page */
+/* SearchPage.css: /search. The cards are .star-card (styles/global.css) and
+   QuranTile.css, the row above a list and the empty box ListSearch.css. */
 
-.search-page { padding: 2rem 0; }
+.search-page { padding: var(--page-top) 0 3rem; }
 .sp-title { margin-bottom: 1.5rem; }
 
 /* Search form */
@@ -9,10 +10,9 @@
   align-items: center;
   gap: 0.5rem;
   max-width: 620px;
-  position: relative;
-  margin-bottom: 1.75rem;
 }
 .sp-input {
+  background: var(--bg-card);
   padding-left: 1rem;
   flex: 1;
   height: 48px;
@@ -25,27 +25,26 @@
 }
 
 /* Sections */
-.sp-section { margin-bottom: 2rem; }
-.sp-section-title {
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-  margin-bottom: 0.75rem;
-}
+.sp-section { margin-top: 2.5rem; }
+.sp-section h2 { margin-top: 0; }
+.list-toolbar.sp-head { margin: 0 0 1rem; }
+.sp-head h2 { margin: 0; }
 
-/* Instant Surah / Ayah results */
-.sp-suggestions {
-  max-width: 620px;
+/* Instant Surah / Ayah / Juz results */
+.sp-instant {
+  list-style: none;
+  margin: 0;
   padding: 0;
-  overflow: hidden;
 }
+.sp-instant .quran-tile { height: 100%; }
 
-.sp-hint {
-  margin-top: 0.75rem;
-  font-size: 0.85rem;
+.sp-hint,
+.sp-dym {
+  margin: 0.9rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.75;
 }
+.sp-dym { margin: 0 0 0.9rem; }
 
 .sp-hint kbd {
   display: inline-block;
@@ -57,77 +56,30 @@
   background: var(--bg-card);
 }
 
-.sp-try {
-  border: none;
-  background: none;
-  padding: 0;
-  color: var(--accent-gold);
-  font: inherit;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-/* Popular shortcuts */
-.sp-chips {
+/* Example searches under the box */
+.sp-examples {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-top: 0.75rem;
 }
-
-.sp-chip {
-  padding: 0.45rem 0.95rem;
+.sp-example {
+  height: 38px;
+  padding: 0 0.9rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--bg-card);
-  color: var(--text-primary);
-  font-size: 0.88rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color 0.15s ease, color 0.15s ease;
-}
-
-.sp-chip:hover {
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
-}
-
-/* Browse all Surahs */
-.sp-browse-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
-}
-
-.sp-browse-head .sp-section-title { margin-bottom: 0; }
-
-.sp-filter {
-  display: inline-flex;
-  gap: 0.25rem;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg-card);
-}
-
-.sp-filter-btn {
-  border: none;
-  background: transparent;
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
 }
-
-.sp-filter-btn.active {
-  background: var(--accent-gold);
-  color: var(--on-accent-gold);
+.sp-example:hover,
+.sp-example:focus-visible {
+  border-color: var(--accent-gold);
+  color: var(--text-primary);
 }
 
 /* Load more */
@@ -141,9 +93,6 @@
   .sp-form .btn { padding: 0 1rem; }
 }
 
-/* Result count / status */
-.sp-count { margin-bottom: 1rem; font-size: 0.9rem; }
-
 /* Error */
 .sp-error {
   color: var(--error);
@@ -151,33 +100,42 @@
   font-size: 0.9rem;
 }
 
-/* Results grid */
-.sp-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 0.75rem;
+/* A verse: long text, so the star stays at the top */
+.star-row.sp-verse {
+  align-items: flex-start;
+  padding: 1.1rem 1rem;
 }
-
-/* Individual result card */
-.sp-card {
-  text-decoration: none;
-  color: var(--text-primary);
-  display: block;
-}
-.sp-card:hover { color: var(--text-primary); }
-
 .sp-text {
+  margin: 0.15rem 0 0;
   font-size: 0.9rem;
-  line-height: 1.7;
-  color: var(--text-secondary);
-  margin-top: 0.4rem;
+  line-height: 1.75;
 }
 
-/* Highlighted keyword */
+/* The words that were searched for */
 .sp-highlight {
-  background: rgba(201,168,76,0.25);
-  color: var(--accent-gold-light);
-  border-radius: 3px;
   padding: 0 2px;
-  font-style: normal;
+  border-radius: 3px;
+  color: var(--text-primary);
+  background: rgba(201, 168, 76, 0.25); /* browsers without color-mix */
+  background: color-mix(in srgb, var(--accent-gold) 28%, transparent);
+}
+
+/* The clear button takes space even while the box is empty */
+.sp-input:placeholder-shown::-webkit-search-cancel-button { display: none; }
+
+/* Phones: button under the box, like the homepage */
+@media (max-width: 640px) {
+  .search-page { padding: var(--page-top) 0 2.5rem; }
+  .sp-section { margin-top: 2rem; }
+  .sp-examples { gap: 0.4rem; margin-top: 0.6rem; }
+  .sp-example { flex: 1 1 auto; padding: 0 0.55rem; font-size: 0.82rem; }
+  .sp-form { flex-direction: column; gap: 0.6rem; }
+  .sp-form .sp-input,
+  .sp-form .btn { flex: none; width: 100%; height: 44px; justify-content: center; }
+}
+
+/* Smallest phones: the whole placeholder and the examples fit */
+@media (max-width: 345px) {
+  .sp-input::placeholder { font-size: 0.875rem; }
+  .sp-example { padding: 0 0.35rem; font-size: 0.78rem; }
 }

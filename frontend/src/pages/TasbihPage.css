@@ -26,7 +26,7 @@
 /* ── Page wrapper (same rhythm as the Surah/Juz pages) ───── */
 .tasbih-page {
   min-height: 80vh;
-  padding: 2rem 0 4rem;
+  padding: var(--page-top) 0 4rem;
 }
 
 .tb-header {
@@ -132,9 +132,6 @@ body.tasbih-focus footer {
 
 /* Cards */
 .tb-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 20px);
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -152,11 +149,9 @@ body.tasbih-focus footer {
   flex-wrap: wrap;
 }
 .tb-card-label {
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  color: var(--text-primary);
   margin: 0.25rem 0 -0.25rem;
 }
 .tb-card-head .tb-card-label { margin: 0; }
@@ -190,11 +185,11 @@ body.tasbih-focus footer {
 /* ── Mode toggle ─────────────────────────────────────────── */
 .tasbih-mode-toggle {
   display: flex;
-  background: var(--bg-secondary, var(--bg-card));
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 100px;
-  padding: 3px;
-  gap: 3px;
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  gap: 4px;
   width: 100%;
 }
 
@@ -202,18 +197,20 @@ body.tasbih-focus footer {
   flex: 1;
   background: transparent;
   border: none;
-  border-radius: 100px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.82rem;
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.2s;
   text-align: center;
 }
+/* Same tabs as on /support */
 .tasbih-mode-btn.active {
-  background: var(--accent-gold);
-  color: #0a1628;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 .tasbih-mode-btn:not(.active):hover {
   color: var(--text-primary);
@@ -249,7 +246,7 @@ body.tasbih-focus footer {
   gap: 5px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.2s;
   padding: 0 0.5rem;
@@ -266,11 +263,11 @@ body.tasbih-focus footer {
 .tasbih-pill.active .pill-arabic { color: var(--on-accent-gold); }
 
 .pill-translit {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   font-weight: 600;
 }
-.tasbih-pill.active .pill-translit { color: rgba(15, 15, 26, 0.8); }
+.tasbih-pill.active .pill-translit { color: var(--on-accent-gold); }
 
 /* ── Sunnah step indicator ───────────────────────────────── */
 .tasbih-sunnah-progress {
@@ -304,7 +301,7 @@ body.tasbih-focus footer {
   transition: background 0.3s;
 }
 .sunnah-dot.current { background: var(--accent-gold); }
-.sunnah-dot.done    { background: rgba(201, 168, 76, 0.4); }
+.sunnah-dot.done    { background: color-mix(in srgb, var(--accent-gold) 40%, transparent); }
 
 /* ── Sunnah all-done completion ──────────────────────────── */
 .tasbih-sunnah-complete {
@@ -317,7 +314,7 @@ body.tasbih-focus footer {
   animation: tb-fadein 0.4s ease;
 }
 
-.sunnah-complete-icon { font-size: 4rem; line-height: 1; }
+.sunnah-complete-icon { color: var(--accent-gold); line-height: 0; }
 
 .sunnah-complete-title {
   font-size: 2rem;
@@ -401,7 +398,7 @@ body.tasbih-focus footer {
   line-height: 1;
 }
 
-.tasbih-done-icon { font-size: 4.5rem; line-height: 1; }
+.tasbih-done-icon { color: var(--accent-gold); line-height: 0; }
 
 .tasbih-ring-arabic {
   font-size: 1.4rem;
@@ -411,7 +408,7 @@ body.tasbih-focus footer {
 }
 
 .tasbih-ring-translit {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   font-weight: 500;
 }
@@ -435,11 +432,16 @@ body.tasbih-focus footer {
 
 /* Keyboard hint */
 .tasbih-kb-hint {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   text-align: center;
   margin: -0.5rem 0 0;
   opacity: 0.7;
+}
+
+/* Phones and tablets have no keyboard (focus mode's hint is about tapping) */
+@media (hover: none) and (pointer: coarse) {
+  .tasbih-page:not(.focus-mode) .tasbih-kb-hint { display: none; }
 }
 
 /* Controls */
@@ -447,7 +449,7 @@ body.tasbih-focus footer {
   display: flex;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .tasbih-ctrl {
@@ -455,6 +457,7 @@ body.tasbih-focus footer {
   border: none;
   border-right: 1px solid var(--border);
   padding: 0.6rem 1.5rem;
+  min-height: 44px;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -463,8 +466,8 @@ body.tasbih-focus footer {
   white-space: nowrap;
 }
 .tasbih-ctrl:last-child  { border-right: none; color: var(--accent-gold); }
-.tasbih-ctrl:first-child { color: rgba(201, 168, 76, 0.65); }
-.tasbih-ctrl:hover       { background: rgba(201, 168, 76, 0.08); color: var(--text-primary); }
+.tasbih-ctrl:first-child { color: var(--accent-gold); }
+.tasbih-ctrl:hover       { background: var(--bg-secondary); color: var(--text-primary); }
 .tasbih-ctrl-reset       { font-size: 0.78rem; letter-spacing: 0.03em; }
 
 /* Target pills */
@@ -477,17 +480,18 @@ body.tasbih-focus footer {
 .tasbih-tgt {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   padding: 0.35rem 1.1rem;
-  min-width: 52px;
+  min-width: 56px;
+  min-height: 36px;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.18s;
 }
-.tasbih-tgt.active              { background: var(--accent-gold); border-color: var(--accent-gold); color: #0a1628; }
-.tasbih-tgt:hover:not(.active)  { border-color: rgba(201, 168, 76, 0.4); color: var(--text-primary); }
+.tasbih-tgt.active              { background: var(--accent-gold); border-color: var(--accent-gold); color: var(--on-accent-gold); }
+.tasbih-tgt:hover:not(.active)  { border-color: var(--accent-gold); color: var(--text-primary); }
 
 /* Custom target: "Count to [ 500 ] times", centred under the pills */
 .tb-custom {
@@ -511,7 +515,7 @@ body.tasbih-focus footer {
   padding: 0 1rem 0 0.35rem;
   background: var(--bg-secondary, var(--bg-card));
   border: 1.5px solid var(--border-hover);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   transition: border-color 0.18s, box-shadow 0.18s;
 }
 .tb-custom-field:focus-within {
@@ -521,7 +525,7 @@ body.tasbih-focus footer {
   width: 5.5rem;
   height: 34px;
   border: none;
-  border-radius: 100px;
+  border-radius: 6px;
   background: var(--bg-card);
   color: var(--text-primary);
   font: inherit;
@@ -573,7 +577,7 @@ body.tasbih-focus footer {
   color: #fb923c;
   background: rgba(251, 146, 60, 0.1);
   border: 1px solid rgba(251, 146, 60, 0.25);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   padding: 0.2rem 0.65rem;
   white-space: nowrap;
 }
@@ -604,8 +608,8 @@ body.tasbih-focus footer {
 
 .tasbih-stat-card {
   background: var(--bg-card);
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -620,10 +624,8 @@ body.tasbih-focus footer {
   line-height: 1.5;
 }
 .stat-name {
-  font-size: 10px;
+  font-size: 0.8rem;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   font-weight: 600;
 }
 .stat-val {
@@ -638,8 +640,8 @@ body.tasbih-focus footer {
 .tasbih-lifetime-card {
   margin-top: 0.6rem;
   background: var(--bg-card);
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 1.1rem;
   display: flex;
   flex-direction: column;
@@ -647,10 +649,8 @@ body.tasbih-focus footer {
   gap: 4px;
 }
 .lifetime-label {
-  font-size: 10px;
+  font-size: 0.85rem;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   font-weight: 600;
 }
 .lifetime-val {
@@ -661,7 +661,7 @@ body.tasbih-focus footer {
   margin-top: 4px;
 }
 .lifetime-sub {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   opacity: 0.7;
 }
@@ -709,38 +709,7 @@ body.tasbih-focus footer {
   margin-top: 1.5rem;
 }
 
-.tasbih-related-card {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 1.1rem 1.25rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md, 12px);
-  text-decoration: none;
-  transition: var(--transition, all 0.18s);
-}
-.tasbih-related-card:hover {
-  border-color: var(--border-hover);
-  background: var(--bg-card-hover);
-  transform: translateY(-2px);
-}
-
-.tasbih-related-icon {
-  font-size: 1.6rem;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.tasbih-related-text {
-  font-size: 0.92rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-.tasbih-related-text strong {
-  color: var(--text-primary);
-}
-
+.tasbih-related-card { padding: 1.1rem 1rem; }
 /* ── Mobile ──────────────────────────────────────────────── */
 @media (max-width: 480px) {
   .tasbih-ring-wrap {
@@ -767,10 +736,9 @@ body.tasbih-focus footer {
     width: 100%;
     height: auto;
     min-height: 96px;
-    border-radius: var(--radius-lg, 16px);
+    border-radius: var(--radius-md);
     gap: 8px;
     padding: 1rem 0.5rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   }
 
   /* Same reasoning as .tasbih-stat-card above: with an odd dhikr count (5
@@ -799,8 +767,6 @@ body.tasbih-focus footer {
   .tasbih-pill.active {
     background: var(--accent-gold);
     border-color: var(--accent-gold);
-    box-shadow: var(--shadow-gold);
-    transform: scale(1.03);
   }
 
   /* Arabic text inside active pill */
@@ -810,7 +776,7 @@ body.tasbih-focus footer {
 
   /* Transliteration inside active pill */
   .tasbih-pill.active .pill-translit {
-    color: rgba(15, 15, 26, 0.8);
+    color: var(--on-accent-gold);
   }
 }
 
@@ -877,15 +843,16 @@ body.tasbih-focus footer {
   display: inline-flex;
   background: var(--bg-secondary, var(--bg-card));
   border: 1px solid var(--border);
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   padding: 3px;
   gap: 3px;
 }
 .tb-seg button {
   background: transparent;
   border: none;
-  border-radius: 100px;
-  padding: 0.35rem 0.95rem;
+  border-radius: 6px;
+  min-height: 30px;
+  padding: 0 0.95rem;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -893,18 +860,19 @@ body.tasbih-focus footer {
   transition: all 0.18s;
 }
 .tb-seg button.is-active {
-  background: var(--accent-gold);
-  color: var(--on-accent-gold);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 .tb-seg button:not(.is-active):hover { color: var(--text-primary); }
 
 .tb-icon-toggle {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary, var(--bg-card));
   border: 1px solid var(--border);
   color: var(--text-muted);

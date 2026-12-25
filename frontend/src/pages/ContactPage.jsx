@@ -104,13 +104,13 @@ export default function ContactPage() {
 
         <div className="contact-grid">
           {/* Form */}
-          <section className="contact-card contact-form-card" aria-labelledby="contact-form-title">
+          <section className="panel-card contact-card contact-form-card" aria-labelledby="contact-form-title">
             <h2 id="contact-form-title" className="contact-card-title">Send Us a Message</h2>
 
             {submitted ? (
               <div className="contact-success" role="status">
                 <span className="contact-success-icon" aria-hidden="true">
-                  <IconCircleCheck size={24} stroke={1.8} />
+                  <IconCircleCheck size={40} stroke={1.6} />
                 </span>
                 <h3>JazakAllah Khair!</h3>
                 <p className="text-muted">
@@ -197,14 +197,12 @@ export default function ContactPage() {
 
           {/* Sidebar */}
           <aside className="contact-side" aria-label="More ways to get in touch">
-            <div className="contact-card">
+            <div className="panel-card contact-card">
               <h2 className="contact-card-title">What you can write about</h2>
               <ul className="contact-topics">
                 {TOPICS.map(({ Icon, title, text }) => (
                   <li key={title} className="contact-topic">
-                    <span className="contact-topic-icon" aria-hidden="true">
-                      <Icon size={19} stroke={1.8} />
-                    </span>
+                    <span className="star star--icon star--sm" aria-hidden="true"><Icon stroke={1.8} /></span>
                     <div>
                       <p className="contact-topic-title">{title}</p>
                       <p className="contact-topic-text">{text}</p>
@@ -214,7 +212,7 @@ export default function ContactPage() {
               </ul>
             </div>
 
-            <div className="contact-card">
+            <div className="panel-card contact-card">
               <h2 className="contact-card-title">Follow Al-Quran Hub</h2>
               <div className="contact-socials">
                 {SOCIAL_LINKS.map(({ id, label, href, Icon }) => (

@@ -72,7 +72,7 @@ export default function TermsPage() {
           <h2>2. How You Can Use This Website</h2>
           <p>When you visit Al-Quran Hub, you agree to the following:</p>
 
-          <p><strong>✅ You CAN:</strong></p>
+          <p><strong>You CAN:</strong></p>
           <ul>
             <li>Read and learn from all content freely</li>
             <li>Share content with family and friends for educational purposes</li>
@@ -83,7 +83,7 @@ export default function TermsPage() {
             <li>Listen to audio for personal learning</li>
           </ul>
 
-          <p><strong>❌ You CANNOT:</strong></p>
+          <p><strong>You CANNOT:</strong></p>
           <ul>
             <li>Republish our website layout or design without permission</li>
             <li>Scrape or download large portions of the website using automated tools</li>
@@ -114,12 +114,12 @@ export default function TermsPage() {
             <li>The IndoPak script uses the font <strong>&ldquo;AlQuran IndoPak by QuranWBW&rdquo;</strong> from <a href="https://quranwbw.com" target="_blank" rel="noopener noreferrer">QuranWBW.com</a>, made by Ayman Siddiqui</li>
             <li>Font credits: &copy; Al Qalam, &copy; Ghandhara, &copy; KFGQPC (King Fahad Glorious Quran Printing Complex), &copy; Ayman Siddiqui. Credits: Abdul Majeed Khan, Arif Karim, Shakir-ul-Qadree, Jawad, and other contributors</li>
             <li>The Quran text and the font are used unmodified, under restricted permission from QuranWBW, only to display the Quran text</li>
-            <li>The font is not for sale, modification or redistribution — please do not copy it from this site</li>
+            <li>The font is not for sale, modification or redistribution. Please do not copy it from this site</li>
           </ul>
 
           <p><strong>Translations</strong></p>
           <ul>
-            <li>Our English translation is <strong>Saheeh International</strong>, and our Urdu translation is by <strong>Fateh Muhammad Jalandhry</strong> — both sourced via the Al Quran Cloud API</li>
+            <li>Our English translation is <strong>Saheeh International</strong>, and our Urdu translation is by <strong>Fateh Muhammad Jalandhry</strong>, both sourced via the Al Quran Cloud API</li>
             <li>We do NOT claim ownership of these translations</li>
             <li>Credit belongs to the original translators</li>
             <li>We present these translations for educational purposes under fair use</li>
@@ -151,7 +151,7 @@ export default function TermsPage() {
           <h3>B. Audio Content (Tilawat &amp; Urdu Audio)</h3>
           <p><strong>Quranic Recitations (Tilawat)</strong></p>
           <ul>
-            <li>Streamed from third-party sources — the Al Quran Cloud audio API (via the Islamic Network CDN) and everyayah.com — not stored on our own servers</li>
+            <li>Streamed from third-party sources: the Al Quran Cloud audio API (via the Islamic Network CDN) and everyayah.com. It is not stored on our own servers</li>
             <li>Available reciters: Abdul Basit Abdul Samad, Abdul Rahman Al-Sudais, Saad Al-Ghamidi, Mishary Rashid Alafasy, and Yasser Al-Dossari</li>
             <li>Reciter credit is shown wherever audio plays</li>
             <li>Recordings belong to the original reciters/rights holders; we use them for educational purposes</li>
@@ -204,7 +204,7 @@ export default function TermsPage() {
           <p>
             Ask Noor and our AI-assisted chatbot are powered by third-party AI services (Groq, with Google
             Gemini as a backup). Their answers are generated automatically, can contain mistakes, and are not a
-            fatwa or a substitute for a qualified Islamic scholar — see Section 4 below. Each visitor can ask a
+            fatwa or a substitute for a qualified Islamic scholar (see Section 4 below). Each visitor can ask a
             limited number of questions per day; please don&apos;t try to get around this limit or use the
             service automatically.
           </p>
@@ -222,7 +222,7 @@ export default function TermsPage() {
           <ul>
             <li>Access for personal learning</li>
             <li>Share individual pages with proper attribution</li>
-            <li>Quote small sections (1–2 sentences) with attribution</li>
+            <li>Quote small sections (1 or 2 sentences) with attribution</li>
           </ul>
 
           <p><strong>You Cannot:</strong></p>
@@ -247,7 +247,7 @@ export default function TermsPage() {
           </div>
           <p><strong>In print:</strong></p>
           <div className="legal-example">
-            &ldquo;Quranic text and translation from Al-Quran Hub — alquranhub.org&rdquo;
+            &ldquo;Quranic text and translation from Al-Quran Hub (alquranhub.org)&rdquo;
           </div>
 
           <h3>G. For Publishers, Educators &amp; Content Creators</h3>
@@ -256,7 +256,7 @@ export default function TermsPage() {
             <li>Reach out through our <Link to="/contact">Contact page</Link></li>
             <li>Describe your intended use</li>
             <li>Explain scope (audience, platform, commercial/non-commercial)</li>
-            <li>Wait for our response (5–7 business days)</li>
+            <li>Wait for our response (5 to 7 business days)</li>
           </ol>
           <p><strong>We may grant permission for:</strong></p>
           <ul>
@@ -320,7 +320,7 @@ export default function TermsPage() {
 
           <h2>5. What We&apos;re NOT Responsible For</h2>
           <p>Al-Quran Hub is provided &ldquo;as-is&rdquo; without any guarantees.</p>
-          <p><strong>❌ We are NOT responsible for:</strong></p>
+          <p><strong>We are NOT responsible for:</strong></p>
           <ul>
             <li>Consequences of decisions made based on our content</li>
             <li>Personal religious rulings or fatwas you derive from our site</li>
@@ -341,7 +341,7 @@ export default function TermsPage() {
           <h2>6. Your Behavior on Our Website</h2>
           <p>You agree to use Al-Quran Hub responsibly:</p>
 
-          <p><strong>✅ Respectful behavior:</strong></p>
+          <p><strong>Respectful behavior:</strong></p>
           <ul>
             <li>Treat Islam and Islamic scholars with respect</li>
             <li>Don&apos;t mock or disrespect Islamic teachings</li>
@@ -350,7 +350,7 @@ export default function TermsPage() {
             <li>Appreciate the sacred nature of Quranic content</li>
           </ul>
 
-          <p><strong>❌ Prohibited behavior:</strong></p>
+          <p><strong>Prohibited behavior:</strong></p>
           <ul>
             <li>Hateful content toward any religion or group</li>
             <li>Disrespect toward the Quran or Islamic teachings</li>
@@ -482,11 +482,13 @@ export default function TermsPage() {
           <h2>16. Our Islamic Values</h2>
           <p>Al-Quran Hub is built on Islamic principles:</p>
           <div className="legal-example">
-            📖 Quran 5:2 — &ldquo;Help one another in righteousness and piety, but do not help one another in sin
+            <strong>Quran 5:2</strong>{' '}
+            &ldquo;Help one another in righteousness and piety, but do not help one another in sin
             and transgression.&rdquo;
           </div>
           <div className="legal-example">
-            📖 Quran 49:12 — &ldquo;Do not spy on one another, nor backbite one another.&rdquo;
+            <strong>Quran 49:12</strong>{' '}
+            &ldquo;Do not spy on one another, nor backbite one another.&rdquo;
           </div>
           <p><strong>Our commitment:</strong></p>
           <ul>
@@ -526,12 +528,12 @@ export default function TermsPage() {
           <h2>20. Last Words</h2>
           <p>Al-Quran Hub exists to serve knowledge, faith, and the Islamic community. We ask that you:</p>
           <ul>
-            <li>✅ Use this resource wisely and respectfully</li>
-            <li>✅ Respect Islamic teachings and the Quran</li>
-            <li>✅ Consult qualified scholars for personal matters</li>
-            <li>✅ Share this knowledge responsibly with attribution</li>
-            <li>✅ Help us keep the platform respectful and constructive</li>
-            <li>✅ Report errors or concerns so we can improve</li>
+            <li>Use this resource wisely and respectfully</li>
+            <li>Respect Islamic teachings and the Quran</li>
+            <li>Consult qualified scholars for personal matters</li>
+            <li>Share this knowledge responsibly with attribution</li>
+            <li>Help us keep the platform respectful and constructive</li>
+            <li>Report errors or concerns so we can improve</li>
           </ul>
 
           <h2>21. Fair Use &amp; Educational Purposes</h2>
@@ -556,7 +558,7 @@ export default function TermsPage() {
             <strong>Effective Date:</strong> {LAST_UPDATED}
           </p>
           <p className="legal-agreement">By using Al-Quran Hub, you agree to these Terms &amp; Conditions.</p>
-          <p className="legal-agreement">Assalamu Alaikum wa Rahmatullahi wa Barakatuh 🕌</p>
+          <p className="legal-agreement">Assalamu Alaikum wa Rahmatullahi wa Barakatuh</p>
         </section>
       </div>
     </div>

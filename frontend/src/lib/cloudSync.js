@@ -26,8 +26,8 @@ const META_KEY = 'alqh-sync-meta'; // { uid, t: { key: lastLocalChangeMs } }
 // Reader preferences → user_settings
 const SETTINGS_KEYS = new Set([
   'quran-theme-choice',
-  'arabicFontSize',
-  'translationFontSize',
+  'arabicTextSize',
+  'translationTextSize',
   'quranScript',
   'urduFont',
   'tasbih_view',

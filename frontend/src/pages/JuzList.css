@@ -1,8 +1,8 @@
 /* JuzList.css — Juz grid list page */
 
 /* Same page layout as the Surah list (SurahList.css); the search row is
-   components/ListSearch.css. */
-.juz-list { padding: 2rem 0 3rem; }
+   components/ListSearch.css, the cards components/QuranTile.css. */
+.juz-list { padding: var(--page-top) 0 3rem; }
 
 .jl-inner {
   display: flex;
@@ -10,7 +10,7 @@
   gap: 2rem;
 }
 
-.jl-inner > .breadcrumb { margin-bottom: -1rem; }
+.jl-inner > .breadcrumb { margin-bottom: -0.75rem; }
 
 .jl-header h1 { margin: 0; }
 
@@ -20,124 +20,9 @@
   line-height: 1.7;
 }
 
-.juz-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 1.25rem;
-}
-
-.juz-grid[hidden] { display: none; }
-
-.juz-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 1.5rem;
-  text-decoration: none;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  min-height: 160px;
-  overflow: hidden;
-}
-
-/* Hover comes from .card (global.css): the same gold border, lift and
-   shadow as the Surah cards. */
-.juz-card:hover { color: var(--text-primary); }
-
-.juz-card-content {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.85rem;
-}
-
-.juz-info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-}
-
-.juz-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--accent-gold);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.juz-number {
-  font-size: 2.75rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--text-primary);
-  transition: color 0.3s ease;
-}
-.juz-card:hover .juz-number {
-  color: var(--accent-gold);
-}
-
-.juz-para-name {
-  margin-top: 0.35rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.juz-divider {
-  width: 32px;
-  height: 2px;
-  background: var(--border);
-  border-radius: 2px;
-  transition: width 0.3s ease, background 0.3s ease;
-}
-.juz-card:hover .juz-divider {
-  width: 48px;
-  background: rgba(201, 168, 76, 0.4);
-}
-
-.juz-start {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 0.85rem;
-  line-height: 1.4;
-  text-align: center;
-}
-.juz-start-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.15rem;
-}
-.juz-start-value {
-  color: var(--text-primary);
-  font-weight: 500;
-}
-
 /* ── Mobile ─────────────────────────────── */
 @media (max-width: 640px) {
-  .juz-list { padding: 1.5rem 0 2.5rem; }
+  .juz-list { padding: var(--page-top) 0 2.5rem; }
   .jl-inner { gap: 1.5rem; }
-  .jl-inner > .breadcrumb { margin-bottom: -0.75rem; }
-  .juz-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-  }
-  .juz-card {
-    min-height: 130px;
-    padding: 1.1rem 0.85rem;
-  }
-  .juz-number { font-size: 2.2rem; }
+  .jl-inner > .breadcrumb { margin-bottom: -0.25rem; }
 }
-
-@media (max-width: 360px) {
-  .juz-grid { grid-template-columns: 1fr; }
-}
-

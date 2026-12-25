@@ -1,38 +1,30 @@
 /**
  * hooks/useArabicFontSize.js — Shared Arabic text size preference.
  *
- * Persisted in localStorage ('arabicFontSize', rem). Every instance stays in
+ * Persisted in localStorage ('arabicTextSize', rem). Every instance stays in
  * sync via a window event, so changing the size from the header Settings
  * drawer updates an open Surah/Juz page immediately.
+ *
+ * The key was 'arabicFontSize' until December 2026. It was renamed so that every
+ * reader, old ones included, started again from the new default: sizes saved
+ * under the old name (on the device or in the cloud) are ignored on purpose.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 
-const STORAGE_KEY = 'arabicFontSize';
+const STORAGE_KEY = 'arabicTextSize'; // also in lib/cloudSync.js
 const CHANGE_EVENT = 'arabic-font-size-change';
 
 export const ARABIC_FONT_MIN = 1.4;
 export const ARABIC_FONT_MAX = 4.0;
 export const ARABIC_FONT_STEP = 0.2;
-// Default size for visitors who haven't picked one: bigger on desktop.
-export const ARABIC_FONT_DEFAULT = 2.0;          // phones & tablets
-export const ARABIC_FONT_DEFAULT_DESKTOP = 2.4;  // ≥ 1024px wide
-
-/** The default size for this screen (no saved preference). */
-export function getArabicFontDefault() {
-  try {
-    if (window.matchMedia('(min-width: 1024px)').matches) return ARABIC_FONT_DEFAULT_DESKTOP;
-  } catch {
-    // no window (build-time prerender)
-  }
-  return ARABIC_FONT_DEFAULT;
-}
+export const ARABIC_FONT_DEFAULT = 2.0; // shown as 4 in Settings, on every screen
 
 function readSize() {
   try {
-    return parseFloat(localStorage.getItem(STORAGE_KEY)) || getArabicFontDefault();
+    return parseFloat(localStorage.getItem(STORAGE_KEY)) || ARABIC_FONT_DEFAULT;
   } catch {
-    return getArabicFontDefault();
+    return ARABIC_FONT_DEFAULT;
   }
 }
 
